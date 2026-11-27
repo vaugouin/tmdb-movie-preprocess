@@ -2643,7 +2643,7 @@ SET
                                     strsqlitem += "  ON v1.ID_WIKIDATA = k.ID_WIKIDATA AND v1.LANG = 'en' "
                                     strsqlitem += "LEFT JOIN T_WC_WIKIPEDIA_PAGE_LANG pl "
                                     strsqlitem += "  ON pl.ID_WIKIDATA = k.ID_WIKIDATA AND pl.LANG = 'en' "
-                                    strsqlitem += "  AND COALESCE(pl.MAIN_IMAGE_URL,'') <> ''"
+                                    strsqlitem += "  AND COALESCE(pl.MAIN_IMAGE_URL,'') <> '' AND pl.PAGE_EXISTS = 1"
                                     arrvalues = cp.f_fieldsfromquery(
                                         strsqlitem,
                                         "strrecordname|strrecordoverview|strrecordposterpath",
@@ -2939,7 +2939,7 @@ SET
                         strsqlitem += "  ON v1.ID_WIKIDATA = k.ID_WIKIDATA AND v1.LANG = 'en' "
                         strsqlitem += "LEFT JOIN T_WC_WIKIPEDIA_PAGE_LANG pl "
                         strsqlitem += "  ON pl.ID_WIKIDATA = k.ID_WIKIDATA AND pl.LANG = 'en' "
-                        strsqlitem += "  AND COALESCE(pl.MAIN_IMAGE_URL,'') <> ''"
+                        strsqlitem += "  AND COALESCE(pl.MAIN_IMAGE_URL,'') <> '' AND pl.PAGE_EXISTS = 1"
                         arrvalues = cp.f_fieldsfromquery(
                             strsqlitem,
                             "strawardname|strawardoverview|strawardimagepath",
@@ -3173,7 +3173,7 @@ SET
                         strsqlitem += "  ON v1.ID_WIKIDATA = k.ID_WIKIDATA AND v1.LANG = 'en' "
                         strsqlitem += "LEFT JOIN T_WC_WIKIPEDIA_PAGE_LANG pl "
                         strsqlitem += "  ON pl.ID_WIKIDATA = k.ID_WIKIDATA AND pl.LANG = 'en' "
-                        strsqlitem += "  AND COALESCE(pl.MAIN_IMAGE_URL,'') <> ''"
+                        strsqlitem += "  AND COALESCE(pl.MAIN_IMAGE_URL,'') <> '' AND pl.PAGE_EXISTS = 1"
                         arrvalues = cp.f_fieldsfromquery(
                             strsqlitem,
                             "strnominationname|strnominationoverview|strnominationimagepath",
@@ -3717,7 +3717,7 @@ SET
                                 strsqlitem += "  ON v1.ID_WIKIDATA = k.ID_WIKIDATA AND v1.LANG = 'en' "
                                 strsqlitem += "LEFT JOIN T_WC_WIKIPEDIA_PAGE_LANG pl "
                                 strsqlitem += "  ON pl.ID_WIKIDATA = k.ID_WIKIDATA AND pl.LANG = 'en' "
-                                strsqlitem += "  AND COALESCE(pl.MAIN_IMAGE_URL,'') <> ''"
+                                strsqlitem += "  AND COALESCE(pl.MAIN_IMAGE_URL,'') <> '' AND pl.PAGE_EXISTS = 1"
                                 arrvalues = cp.f_fieldsfromquery(
                                     strsqlitem,
                                     "strrecordname|strrecordoverview|strrecordimagepath",
@@ -8191,7 +8191,7 @@ INNER JOIN T_WC_WIKIPEDIA_PAGE_LANG pl
     ON  pl.ID_WIKIDATA = t2s.ID_WIKIDATA
     AND pl.LANG = '{strlang}'
 SET t2s.{strcolumn} = pl.MAIN_IMAGE_URL
-WHERE pl.MAIN_IMAGE_URL IS NOT NULL """
+WHERE pl.MAIN_IMAGE_URL IS NOT NULL AND pl.PAGE_EXISTS = 1 """
                             try:
                                 cursor2.execute(strsqlmainimage)
                                 lngwikipediaimagerows = cursor2.rowcount

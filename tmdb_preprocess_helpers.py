@@ -353,6 +353,7 @@ WHERE  ID_WIKIDATA = %s
   AND  LANG = %s
   AND  MAIN_IMAGE_URL IS NOT NULL
   AND  MAIN_IMAGE_URL <> ''
+  AND  PAGE_EXISTS = 1
 LIMIT 1
 """
     cursor2.execute(strsqlpagelang, (strwikidataid, strlang))
@@ -3289,8 +3290,8 @@ def f_buildlocationtables():
         # que tronquee : une URL coupee est une image cassee a l'ecran.
         _f_locationstep(cursor, "4c. UPDATE de WIKIPEDIA_IMAGE_PATH", (
             "UPDATE T_WC_T2S_LOCATION_BUILD loc\n"
-            "LEFT JOIN T_WC_WIKIPEDIA_PAGE_LANG pen ON pen.ID_WIKIDATA = loc.ID_WIKIDATA AND pen.LANG = 'en'\n"
-            "LEFT JOIN T_WC_WIKIPEDIA_PAGE_LANG pfr ON pfr.ID_WIKIDATA = loc.ID_WIKIDATA AND pfr.LANG = 'fr'\n"
+            "LEFT JOIN T_WC_WIKIPEDIA_PAGE_LANG pen ON pen.ID_WIKIDATA = loc.ID_WIKIDATA AND pen.LANG = 'en' AND pen.PAGE_EXISTS = 1\n"
+            "LEFT JOIN T_WC_WIKIPEDIA_PAGE_LANG pfr ON pfr.ID_WIKIDATA = loc.ID_WIKIDATA AND pfr.LANG = 'fr' AND pfr.PAGE_EXISTS = 1\n"
             "SET loc.WIKIPEDIA_IMAGE_PATH = CASE\n"
             "    WHEN pen.MAIN_IMAGE_URL IS NULL AND pfr.MAIN_IMAGE_URL IS NULL THEN loc.WIKIPEDIA_IMAGE_PATH\n"
             "    ELSE COALESCE(IF(CHAR_LENGTH(pen.MAIN_IMAGE_URL) BETWEEN 1 AND 500, pen.MAIN_IMAGE_URL, NULL),\n"
