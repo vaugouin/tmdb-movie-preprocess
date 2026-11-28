@@ -4040,6 +4040,23 @@ CREATE TABLE IF NOT EXISTS T_WC_T2S_MOVIE_LANG (
                         cursor2.execute(strsqlmovies)
                         cp.connectioncp.commit()
 
+                        # TMDB-MOVIE-PREPROCESS-076: critics scores, written by the chunk loop below
+                        # only when the three columns exist (doc/sql/migration-t2s-movie-critic-scores.sql)
+                        # and both source tables are there (T_WC_OMDB_TITLE from omdb-crawler,
+                        # T_WC_T2S_MOVIE_RECEPTION from wikipedia-crawler). Without this check, a run
+                        # before the migration would fail on an unknown column and lose the watermark.
+                        cursor2.execute("""
+SELECT
+  (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'T_WC_T2S_MOVIE'
+     AND COLUMN_NAME IN ('RT_SCORE', 'RT_SCORE_SOURCE', 'METACRITIC_SCORE')) AS NCOLS,
+  (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()
+     AND TABLE_NAME IN ('T_WC_OMDB_TITLE', 'T_WC_T2S_MOVIE_RECEPTION')) AS NTABLES """)
+                        rowscores = cursor2.fetchone()
+                        blncriticscores = int(rowscores["NCOLS"]) == 3 and int(rowscores["NTABLES"]) == 2
+                        if not blncriticscores:
+                            print("Critics scores skipped: T_WC_T2S_MOVIE.RT_SCORE / RT_SCORE_SOURCE / METACRITIC_SCORE "
+                                  "or a source table (T_WC_OMDB_TITLE, T_WC_T2S_MOVIE_RECEPTION) is missing")
+
                         for lngmovierangestart in range(1, lngmovierangemax + 1, lngchunksize):
                             lngmovierangeend = min(lngmovierangestart + lngchunksize - 1, lngmovierangemax)
                             cp.f_setservervariable("strtmdbmoviepreprocesscurrentmovieid",str(lngmovierangestart),"Current movie ID in the TMDb database movie preprocess (enrichment)",0)
@@ -4090,6 +4107,34 @@ WHERE t2s.ID_MOVIE BETWEEN {lngmovierangestart} AND {lngmovierangeend}
     AND t.LANG = 'fr' """
                             cursor2.execute(strsqlmovies)
                             cp.connectioncp.commit()
+
+                            # TMDB-MOVIE-PREPROCESS-076: critics scores. Rotten Tomatoes from OMDb (the
+                            # current score); where OMDb has none, the figure the English Wikipedia page
+                            # quoted, read by the reception labelling of wikipedia-crawler (dated, but
+                            # within 0.6 point of OMDb on average where both exist, 2026-11-28). The
+                            # source is kept in RT_SCORE_SOURCE. Metacritic from OMDb only. Every movie of
+                            # the chunk is rewritten, LEFT JOINs included, so a score that disappears from
+                            # its source goes back to NULL instead of lingering. The reception table can
+                            # hold two Wikidata pages for one ID_MOVIE: MAX keeps one value per movie.
+                            if blncriticscores:
+                                strsqlmovies = f"""
+UPDATE T_WC_T2S_MOVIE t2s
+LEFT JOIN T_WC_OMDB_TITLE o
+    ON o.ID_IMDB = t2s.ID_IMDB AND o.RESPONSE_OK = 1
+LEFT JOIN (
+    SELECT ID_MOVIE, MAX(ROTTEN_TOMATOES_PCT) AS RT
+    FROM T_WC_T2S_MOVIE_RECEPTION
+    WHERE ID_MOVIE BETWEEN {lngmovierangestart} AND {lngmovierangeend}
+      AND COALESCE(DELETED, 0) = 0 AND ROTTEN_TOMATOES_PCT IS NOT NULL
+    GROUP BY ID_MOVIE
+) r ON r.ID_MOVIE = t2s.ID_MOVIE
+SET t2s.RT_SCORE = COALESCE(o.RT_SCORE, r.RT),
+    t2s.RT_SCORE_SOURCE = CASE WHEN o.RT_SCORE IS NOT NULL THEN 'omdb'
+                               WHEN r.RT IS NOT NULL THEN 'wikipedia' END,
+    t2s.METACRITIC_SCORE = COALESCE(o.METACRITIC_SCORE, o.METASCORE)
+WHERE t2s.ID_MOVIE BETWEEN {lngmovierangestart} AND {lngmovierangeend} """
+                                cursor2.execute(strsqlmovies)
+                                cp.connectioncp.commit()
 
                             # TMDB-MOVIE-PREPROCESS-030: localized TEXT fields into T_WC_T2S_MOVIE_LANG,
                             # row-per-(movie,language). Language-AGNOSTIC (no LANG='fr' literal so a future
