@@ -1,0 +1,11 @@
+-- migration-t2s-movie-critic-scores.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-11-28 19:31:25 +0100
+--
++------------------+---------------------+--------------------+-----------------------------------------------------------------------------------+
+| COLUMN_NAME      | COLUMN_TYPE         | COLLATION_NAME     | COLUMN_COMMENT                                                                    |
++------------------+---------------------+--------------------+-----------------------------------------------------------------------------------+
+| IMDB_VOTES       | int(11)             | NULL               |                                                                                   |
+| RT_SCORE         | tinyint(3) unsigned | NULL               | Rotten Tomatoes 0-100: OMDb, else the figure quoted by the English Wikipedia page |
+| RT_SCORE_SOURCE  | varchar(10)         | utf8mb4_unicode_ci | omdb or wikipedia                                                                 |
+| METACRITIC_SCORE | tinyint(3) unsigned | NULL               | Metacritic 0-100, from OMDb                                                       |
++------------------+---------------------+--------------------+-----------------------------------------------------------------------------------+
