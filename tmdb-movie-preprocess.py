@@ -1719,7 +1719,9 @@ SET
                             target_field_name = "COLLECTION_NAME_FR"
                         elif intcollection == 3:
                             strcurrentprocess = f"{intcollection}: Copying from TMDB_COLLECTION to T2S_COLLECTION"
-                            strsql += "SELECT 'collection' AS COLLECTION_SOURCE, 'collection' AS COLLECTION_TYPE, T_WC_TMDB_COLLECTION.ID_COLLECTION AS ID_RECORD, T_WC_TMDB_COLLECTION.NAME, T_WC_TMDB_COLLECTION.OVERVIEW, 'en' AS LANG, T_WC_TMDB_COLLECTION.POSTER_PATH, NULL AS ID_WIKIDATA "
+                            cursor.execute("SELECT COUNT(*) AS N FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'T_WC_T2S_COLLECTION' AND COLUMN_NAME = 'BACKDROP_PATH'")
+                            intcollectionbackdropcolumn = bool(cursor.fetchone()['N'])
+                            strsql += "SELECT 'collection' AS COLLECTION_SOURCE, 'collection' AS COLLECTION_TYPE, T_WC_TMDB_COLLECTION.ID_COLLECTION AS ID_RECORD, T_WC_TMDB_COLLECTION.NAME, T_WC_TMDB_COLLECTION.OVERVIEW, 'en' AS LANG, T_WC_TMDB_COLLECTION.POSTER_PATH, T_WC_TMDB_COLLECTION.BACKDROP_PATH, NULL AS ID_WIKIDATA "
                             strsql += "FROM T_WC_TMDB_COLLECTION "
                             strsql += "ORDER BY ID_RECORD ASC "
                             #strsql += "LIMIT 10 "
@@ -1777,6 +1779,11 @@ SET
                                     }
                                     if intcollection == 5:
                                         arrcollectioncouples['COLLECTION_NAME_FR'] = row['NAME_FR'] or ''
+                                    # The backdrop of a TMDb collection, shown by the collection page of
+                                    # the web front, is copied once doc/sql/migration-t2s-collection-backdrop.sql
+                                    # has added the column; before, the copy stays as it was.
+                                    if intcollection == 3 and intcollectionbackdropcolumn:
+                                        arrcollectioncouples['BACKDROP_PATH'] = row['BACKDROP_PATH']
                                 elif target_field_name == "COLLECTION_NAME_FR":
                                     arrcollectioncouples = {
                                         'ID_RECORD': lngrecordid,
