@@ -34,7 +34,7 @@ Core preprocessing stage of **Cinephile App** (owner `vaugouin`; sibling roster 
 
 ## Pipeline / process steps
 
-**Process selection is the dict `arrprocessscopemain` (or another scope chosen by `TMDB_PREPROCESS_SCOPE`), and execution order is dict insertion order, not numeric order.** The run executes once and exits; scheduling is external. Ordering constraints: 74 after 43 and 9, 10, 29, 31; 75 after 72; 72 and 73 before 71; 71 (image copier) last. Process 60 is not in `main` (own scope and cron). Step 64 never writes a movie signed `COLOR_SOURCE = 'format_line'` or carrying a non-empty Format line: the line always wins.
+**Process selection is the dict `arrprocessscopemain` (or another scope chosen by `TMDB_PREPROCESS_SCOPE`), and execution order is dict insertion order, not numeric order.** The run executes once and exits; scheduling is external. Ordering constraints: 74 after 43 and 9, 10, 29, 31; 75 after 72; 76 after every T2S copy (4 to 35); 72 and 73 before 71; 71 (image copier) last. Process 60 is not in `main` (own scope and cron). Step 64 never writes a movie signed `COLOR_SOURCE = 'format_line'` or carrying a non-empty Format line: the line always wins.
 
 **⚠ `strdesc` est la variable de boucle du pipeline, ne la masquez pas dans un bloc de processus.** Elle est relue **apres** le bloc (classement des durees, description de la variable serveur du temps ecoule), et une boucle `for ... strdesc in ...` interne survit a sa boucle : le rapport titre alors le processus avec une autre valeur, sans erreur visible. Prefixer les variables de boucle locales par l'entite (`strlocationdesc`).
 
@@ -82,7 +82,7 @@ Env vars: `.env.example` and README § Secrets handling. Secrets are never commi
 ---
 
 **Last Updated**: 2026-11-30
-**Current Version**: 1.1.85
+**Current Version**: 1.1.86
 
 ## Backlog (Nestor second-brain)
 

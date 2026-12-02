@@ -43,6 +43,7 @@ from tmdb_preprocess_helpers import (
     f_personaliaswikidatacarryover,
     f_buildgroupworktables,
     f_buildworkfinancetable,
+    f_buildpagedetails,
     INT_GROUP_WORK_MIN_MEMBERS,
     DBL_GROUP_WORK_MIN_SHARE,
     f_awarddrivingsql,
@@ -146,7 +147,7 @@ try:
             # Process 3 (T2S_TOPIC) only reads the ID_WIKIDATA that 60 stamps on
             # T_WC_TMDB_KEYWORD and is itself a rolling idempotent batch, so the two need not
             # run in the same invocation. The default scope ("main") excludes Process 60.
-            arrprocessscopemain = {0: 'T_WC_CUSTOM_LIST_UNESCAPE', 1: 'WIKIPEDIA_FORMAT_LINE', 64: 'WIKIDATA_COLOR', 2: 'T2S_MOVIE_TECHNICAL', 62: 'Link Wikidata items to T2S technical', 3: 'T2S_TOPIC', 41: 'T2S_COLLECTION', 61: 'Link Wikidata items to collections', 42: 'T2S_LIST', 43: 'T2S_GROUP', 44: 'T2S_AWARD', 47: 'T2S_NOMINATION', 45: 'T2S_MOVEMENT', 46: 'T2S_DEATH', 4: 'T2S_MOVIE', 5: 'T2S_SERIE', 52: 'T2S_TITLE_ALIAS', 6: 'T2S_PERSON', 51: 'T2S_PERSON_ALSO_KNOWN_AS', 7: 'T2S_COMPANY', 8: 'T2S_NETWORK', 9: 'T2S_PERSON_MOVIE', 10: 'T2S_PERSON_SERIE', 50: 'T2S_GENRE', 11: 'T2S_MOVIE_GENRE', 12: 'T2S_SERIE_GENRE', 36: 'T2S_MOVIE_SIMILAR', 37: 'T2S_MOVIE_RECOMMENDATION', 38: 'T2S_SERIE_SIMILAR', 39: 'T2S_SERIE_RECOMMENDATION', 13: 'T2S_MOVIE_COMPANY', 14: 'T2S_SERIE_COMPANY', 15: 'T2S_SERIE_NETWORK', 16: 'T2S_MOVIE_PRODUCTION_COUNTRY', 17: 'T2S_SERIE_PRODUCTION_COUNTRY', 18: 'T2S_MOVIE_SPOKEN_LANGUAGE', 19: 'T2S_SERIE_SPOKEN_LANGUAGE', 20: 'T2S_COMPANY_IMAGE', 21: 'T2S_MOVIE_IMAGE', 22: 'T2S_NETWORK_IMAGE', 23: 'T2S_PERSON_IMAGE', 24: 'T2S_SERIE_IMAGE', 25: 'T2S_MOVIE_VIDEO', 26: 'T2S_SERIE_VIDEO', 27: 'T2S_SEASON', 28: 'T2S_EPISODE', 29: 'T2S_PERSON_SEASON', 31: 'T2S_PERSON_EPISODE', 32: 'T2S_SEASON_IMAGE', 33: 'T2S_EPISODE_IMAGE', 34: 'T2S_SEASON_VIDEO', 35: 'T2S_EPISODE_VIDEO', 40: 'T2S_ITEM', 72: 'T2S_LOCATION', 73: 'T2S_SOURCE_WORK', 74: 'T2S_GROUP_WORK', 75: 'T2S_WORK_FINANCE', 70: 'T2S_EVALUATION_ASSERTION_REFRESH', 71: 'T2S_WIKIPEDIA_MAIN_IMAGE'}
+            arrprocessscopemain = {0: 'T_WC_CUSTOM_LIST_UNESCAPE', 1: 'WIKIPEDIA_FORMAT_LINE', 64: 'WIKIDATA_COLOR', 2: 'T2S_MOVIE_TECHNICAL', 62: 'Link Wikidata items to T2S technical', 3: 'T2S_TOPIC', 41: 'T2S_COLLECTION', 61: 'Link Wikidata items to collections', 42: 'T2S_LIST', 43: 'T2S_GROUP', 44: 'T2S_AWARD', 47: 'T2S_NOMINATION', 45: 'T2S_MOVEMENT', 46: 'T2S_DEATH', 4: 'T2S_MOVIE', 5: 'T2S_SERIE', 52: 'T2S_TITLE_ALIAS', 6: 'T2S_PERSON', 51: 'T2S_PERSON_ALSO_KNOWN_AS', 7: 'T2S_COMPANY', 8: 'T2S_NETWORK', 9: 'T2S_PERSON_MOVIE', 10: 'T2S_PERSON_SERIE', 50: 'T2S_GENRE', 11: 'T2S_MOVIE_GENRE', 12: 'T2S_SERIE_GENRE', 36: 'T2S_MOVIE_SIMILAR', 37: 'T2S_MOVIE_RECOMMENDATION', 38: 'T2S_SERIE_SIMILAR', 39: 'T2S_SERIE_RECOMMENDATION', 13: 'T2S_MOVIE_COMPANY', 14: 'T2S_SERIE_COMPANY', 15: 'T2S_SERIE_NETWORK', 16: 'T2S_MOVIE_PRODUCTION_COUNTRY', 17: 'T2S_SERIE_PRODUCTION_COUNTRY', 18: 'T2S_MOVIE_SPOKEN_LANGUAGE', 19: 'T2S_SERIE_SPOKEN_LANGUAGE', 20: 'T2S_COMPANY_IMAGE', 21: 'T2S_MOVIE_IMAGE', 22: 'T2S_NETWORK_IMAGE', 23: 'T2S_PERSON_IMAGE', 24: 'T2S_SERIE_IMAGE', 25: 'T2S_MOVIE_VIDEO', 26: 'T2S_SERIE_VIDEO', 27: 'T2S_SEASON', 28: 'T2S_EPISODE', 29: 'T2S_PERSON_SEASON', 31: 'T2S_PERSON_EPISODE', 32: 'T2S_SEASON_IMAGE', 33: 'T2S_EPISODE_IMAGE', 34: 'T2S_SEASON_VIDEO', 35: 'T2S_EPISODE_VIDEO', 40: 'T2S_ITEM', 72: 'T2S_LOCATION', 73: 'T2S_SOURCE_WORK', 74: 'T2S_GROUP_WORK', 75: 'T2S_WORK_FINANCE', 76: 'T2S_PAGE_DETAILS', 70: 'T2S_EVALUATION_ASSERTION_REFRESH', 71: 'T2S_WIKIPEDIA_MAIN_IMAGE'}
             arrprocessscopewikidatatopics = {60: 'Link Wikidata items to topics'}
             # Pilot: the same decoupled, rate-limited pattern as Process 60, for
             # companies (Process 63). Run with TMDB_PREPROCESS_SCOPE=wikidata-companies.
@@ -210,6 +211,12 @@ try:
             # In main it runs after 72, whose locations it links the places to.
             # Run with TMDB_PREPROCESS_SCOPE=finance.
             arrprocessscopefinance = {75: 'T2S_WORK_FINANCE'}
+            # What the entity pages of the web front show and the read-model lacked
+            # (Process 76): page columns of movies, series, persons, seasons and episodes,
+            # keywords, watch providers, release dates, country and language names,
+            # translated season and episode titles. In main it runs after every T2S copy.
+            # Run with TMDB_PREPROCESS_SCOPE=page-details.
+            arrprocessscopepagedetails = {76: 'T2S_PAGE_DETAILS'}
             # Process 64 alone, for the first backfill and for reruns on demand
             # (TMDB-MOVIE-PREPROCESS-049). In main it sits between 1 and 2.
             arrprocessscopewikidatacolour = {64: 'WIKIDATA_COLOR'}
@@ -246,6 +253,8 @@ try:
                 arrprocessscope = arrprocessscopegroupworks
             elif strprocessscope in ("finance", "work-finance", "box-office"):
                 arrprocessscope = arrprocessscopefinance
+            elif strprocessscope in ("page-details", "page-detail"):
+                arrprocessscope = arrprocessscopepagedetails
             elif strprocessscope in ("wikidata-colour", "wikidata-color"):
                 arrprocessscope = arrprocessscopewikidatacolour
             elif strprocessscope in ("genre-alias", "genres-aliases"):
@@ -350,6 +359,7 @@ try:
                 35: ("episodevideo", "episode video"),
                 40: ("item", "item"),
                 49: ("characteralt", "character (alt) source build"),
+                76: ("pagedetails", "entity page details"),
                 60: ("topicwikidatalink", "topic Wikidata linking"),
                 61: ("collectionwikidatalink", "collection Wikidata linking"),
                 62: ("technicalwikidatalink", "technical Wikidata linking"),
@@ -8019,6 +8029,31 @@ ORDER BY COMPTE DESC
                     telworkfinance.deleted(arrworkfinancecounts.get("deleted", 0))
                     telworkfinance.set_processed(arrworkfinancecounts.get("rows", 0))
                     telworkfinance.finish()
+                elif intindex == 76:
+                    #----------------------------------------------------
+                    # T2S_PAGE_DETAILS: what the entity pages of the web front show and the
+                    # read-model lacked (f_buildpagedetails explains both parts). Runs after
+                    # the copies of movies, series, persons, seasons and episodes, whose rows
+                    # it completes and filters on. A failure is isolated: the rest of the
+                    # pipeline continues, and the tables keep their previous content.
+                    print("T2S_PAGE_DETAILS processing")
+                    arrpagedetailscounts = {}
+                    try:
+                        arrpagedetailscounts = f_buildpagedetails()
+                        cp.f_setservervariable("strtmdbmoviepreprocesspagedetailserror", "", "Last error of the page details rebuild (process 76), empty when it succeeded", 0)
+                    except Exception as pagedetailserror:
+                        strpagedetailserror = f"{type(pagedetailserror).__name__}: {pagedetailserror}"
+                        print(f"76: FAILED: {strpagedetailserror}")
+                        print("76: the rest of the pipeline continues. Re-run with TMDB_PREPROCESS_SCOPE=page-details.")
+                        try:
+                            cp.connectioncp.rollback()
+                        except Exception:
+                            pass
+                        cp.f_setservervariable("strtmdbmoviepreprocesspagedetailserror", strpagedetailserror, "Last error of the page details rebuild (process 76), empty when it succeeded", 0)
+                    cp.f_setservervariable("strtmdbmoviepreprocesspagedetailscolumnsmissing", str(arrpagedetailscounts.get("columns_missing", 0)), "Page columns the migration doc/sql/migration-t2s-page-details.sql has not added yet (process 76), 0 once applied", 0)
+                    print(f"76: {arrpagedetailscounts.get('columns', 0)} columns written, "
+                          f"{arrpagedetailscounts.get('columns_missing', 0)} not added yet, "
+                          f"{arrpagedetailscounts.get('rows', 0)} rows matched")
                 elif intindex == 64:
                     #----------------------------------------------------
                     # WIKIDATA_COLOR : les flags couleur depuis Wikidata P462 quand la

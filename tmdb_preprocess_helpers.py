@@ -4833,3 +4833,277 @@ def f_personaliaswikidatacarryover(cursor, strbuild, strlive):
         "WHERE a.ALIAS_SOURCE = 'wikidata'"
     )
     return cursor.rowcount
+
+
+# ---------------------------------------------------------------------------
+# Process 76: what the entity pages of the web front show and the read-model lacked
+# ---------------------------------------------------------------------------
+# The movie, series, person, season and episode pages of the web front read their data
+# from the API, which reads the read-model only. Process 76 copies what those pages show
+# and the read-model did not hold, in two parts:
+#
+# 1. Columns of T_WC_T2S_MOVIE, _SERIE, _PERSON, _SEASON and _EPISODE added by
+#    doc/sql/migration-t2s-page-details.sql (refresh dates, social ids, Wikipedia format
+#    line, place of birth, OMDb awards and US box office, series critics scores). Each
+#    column is written only once it exists, so code and migration deploy in any order.
+# 2. Tables the process creates itself and rebuilds in full on every run (a _BUILD copy,
+#    then an atomic RENAME, so readers never see a half-filled table): keywords, watch
+#    providers, release dates, country and language names, translated season and episode
+#    titles. Rows are kept only for the movies, series, seasons and episodes of the
+#    read-model.
+#
+# None of these tables is in the list of tables the text-to-SQL search may query
+# (READ_MODEL_TABLES in fastapi-text2sql, generated_sql_guard.py): they serve the entity
+# endpoints of the API only.
+
+STR_PAGE_DETAILS_CHARSET = "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+
+# Columns copied onto existing read-model rows: (target table, key column, source table,
+# source join written for alias s, [(target column, source expression), ...]). The OMDb
+# join is a LEFT JOIN so that a title OMDb no longer answers goes back to NULL.
+ARR_PAGE_DETAILS_COLUMNS = [
+    ("T_WC_T2S_MOVIE", "ID_MOVIE", "T_WC_TMDB_MOVIE",
+     "JOIN T_WC_TMDB_MOVIE s ON s.ID_MOVIE = t.ID_MOVIE",
+     [("TIM_CREDITS_COMPLETED", "s.TIM_CREDITS_COMPLETED"),
+      ("TIM_RELEASE_DATES_COMPLETED", "s.TIM_RELEASE_DATES_COMPLETED"),
+      ("TIM_WATCH_PROVIDERS_COMPLETED", "s.TIM_WATCH_PROVIDERS_COMPLETED"),
+      ("WIKIPEDIA_FORMAT_LINE", "s.WIKIPEDIA_FORMAT_LINE"),
+      ("DAT_WIKIPEDIA_FORMAT_LINE", "s.DAT_WIKIPEDIA_FORMAT_LINE"),
+      ("FACEBOOK_ID", "s.FACEBOOK_ID"),
+      ("INSTAGRAM_ID", "s.INSTAGRAM_ID"),
+      ("TWITTER_ID", "s.TWITTER_ID"),
+      ("TIM_EXTERNAL_IDS", "s.TIM_EXTERNAL_IDS")]),
+    ("T_WC_T2S_MOVIE", "ID_MOVIE", "T_WC_OMDB_TITLE",
+     "LEFT JOIN T_WC_OMDB_TITLE s ON s.ID_IMDB = t.ID_IMDB AND s.RESPONSE_OK = 1",
+     [("OMDB_AWARDS", "NULLIF(TRIM(s.AWARDS), '')"),
+      ("OMDB_BOX_OFFICE_USD", "s.BOX_OFFICE_USD")]),
+    ("T_WC_T2S_SERIE", "ID_SERIE", "T_WC_TMDB_SERIE",
+     "JOIN T_WC_TMDB_SERIE s ON s.ID_SERIE = t.ID_SERIE",
+     [("TIM_CREDITS_COMPLETED", "s.TIM_CREDITS_COMPLETED"),
+      ("TIM_WATCH_PROVIDERS_COMPLETED", "s.TIM_WATCH_PROVIDERS_COMPLETED"),
+      ("FACEBOOK_ID", "s.FACEBOOK_ID"),
+      ("INSTAGRAM_ID", "s.INSTAGRAM_ID"),
+      ("TWITTER_ID", "s.TWITTER_ID"),
+      ("TIM_EXTERNAL_IDS", "s.TIM_EXTERNAL_IDS")]),
+    # Series take their critics scores from OMDb only: the Wikipedia reception figures
+    # that complete the movie scores (process 4) exist for movies only.
+    ("T_WC_T2S_SERIE", "ID_SERIE", "T_WC_OMDB_TITLE",
+     "LEFT JOIN T_WC_OMDB_TITLE s ON s.ID_IMDB = t.ID_IMDB AND s.RESPONSE_OK = 1",
+     [("RT_SCORE", "s.RT_SCORE"),
+      ("METACRITIC_SCORE", "COALESCE(s.METACRITIC_SCORE, s.METASCORE)"),
+      ("OMDB_AWARDS", "NULLIF(TRIM(s.AWARDS), '')"),
+      ("OMDB_BOX_OFFICE_USD", "s.BOX_OFFICE_USD")]),
+    ("T_WC_T2S_PERSON", "ID_PERSON", "T_WC_TMDB_PERSON",
+     "JOIN T_WC_TMDB_PERSON s ON s.ID_PERSON = t.ID_PERSON",
+     [("PLACE_OF_BIRTH", "s.PLACE_OF_BIRTH"),
+      ("TIM_CREDITS_COMPLETED", "s.TIM_CREDITS_COMPLETED"),
+      ("FACEBOOK_ID", "s.FACEBOOK_ID"),
+      ("INSTAGRAM_ID", "s.INSTAGRAM_ID"),
+      ("TWITTER_ID", "s.TWITTER_ID"),
+      ("TIKTOK_ID", "s.TIKTOK_ID"),
+      ("YOUTUBE_ID", "s.YOUTUBE_ID"),
+      ("TIM_EXTERNAL_IDS", "s.TIM_EXTERNAL_IDS")]),
+    ("T_WC_T2S_SEASON", "ID_SEASON", "T_WC_TMDB_SEASON",
+     "JOIN T_WC_TMDB_SEASON s ON s.ID_SEASON = t.ID_SEASON",
+     [("TIM_CREDITS_COMPLETED", "s.TIM_CREDITS_COMPLETED")]),
+    ("T_WC_T2S_EPISODE", "ID_EPISODE", "T_WC_TMDB_EPISODE",
+     "JOIN T_WC_TMDB_EPISODE s ON s.ID_EPISODE = t.ID_EPISODE",
+     [("TIM_CREDITS_COMPLETED", "s.TIM_CREDITS_COMPLETED")]),
+]
+
+INT_PAGE_DETAILS_CHUNK = 50000
+
+# Countries the country selector of the web front offers: every country of
+# T_WC_COUNTRY not flagged deleted. Watch providers are kept for those countries only.
+STR_PAGE_DETAILS_COUNTRIES = (
+    "SELECT UPPER(COUNTRY_CODE) FROM T_WC_COUNTRY"
+    " WHERE COUNTRY_CODE IS NOT NULL AND COUNTRY_CODE <> '' AND COALESCE(DELETED, 0) = 0")
+
+STR_PAGE_DETAILS_PROVIDER_DDL = (
+    " COUNTRY_CODE char(2) NOT NULL, MONETIZATION_TYPE varchar(20) DEFAULT NULL,"
+    " ID_PROVIDER int(11) DEFAULT NULL, PROVIDER_NAME varchar(250) DEFAULT NULL,"
+    " LOGO_PATH varchar(200) DEFAULT NULL, PROVIDER_DISPLAY_PRIORITY int(11) DEFAULT NULL,"
+    " TMDB_LINK varchar(1000) DEFAULT NULL, DISPLAY_ORDER int(11) DEFAULT NULL,"
+    " TIM_PROVIDER_UPDATED datetime DEFAULT NULL, PRIMARY KEY (ID_ROW)")
+STR_PAGE_DETAILS_PROVIDER_COLUMNS = (
+    "COUNTRY_CODE, MONETIZATION_TYPE, ID_PROVIDER, PROVIDER_NAME, LOGO_PATH,"
+    " PROVIDER_DISPLAY_PRIORITY, TMDB_LINK, DISPLAY_ORDER, TIM_PROVIDER_UPDATED")
+STR_PAGE_DETAILS_PROVIDER_SELECT = (
+    "UPPER(w.COUNTRY_CODE), w.MONETIZATION_TYPE, w.ID_PROVIDER, w.PROVIDER_NAME, w.LOGO_PATH,"
+    " w.PROVIDER_DISPLAY_PRIORITY, w.TMDB_LINK, w.DISPLAY_ORDER, w.TIM_PROVIDER_UPDATED")
+
+# Tables rebuilt in full: (table, DDL body, column list, SELECT feeding the columns).
+ARR_PAGE_DETAILS_TABLES = [
+    ("T_WC_T2S_COUNTRY",
+     "COUNTRY_CODE char(2) NOT NULL, COUNTRY_NAME_EN varchar(100) DEFAULT NULL,"
+     " COUNTRY_NAME_FR varchar(100) DEFAULT NULL, PRIMARY KEY (COUNTRY_CODE)",
+     "COUNTRY_CODE, COUNTRY_NAME_EN, COUNTRY_NAME_FR",
+     "SELECT UPPER(COUNTRY_CODE), MAX(COUNTRY_NAME_EN), MAX(COUNTRY_NAME_FR) FROM T_WC_COUNTRY"
+     " WHERE COUNTRY_CODE IS NOT NULL AND COUNTRY_CODE <> '' AND COALESCE(DELETED, 0) = 0"
+     " GROUP BY UPPER(COUNTRY_CODE)"),
+    # LANG is the language named, LANG_DISPLAY the language the name is written in.
+    ("T_WC_T2S_LANGUAGE",
+     "LANG varchar(10) NOT NULL, LANG_DISPLAY varchar(10) NOT NULL,"
+     " LANGUAGE_NAME varchar(100) DEFAULT NULL, PRIMARY KEY (LANG, LANG_DISPLAY)",
+     "LANG, LANG_DISPLAY, LANGUAGE_NAME",
+     "SELECT LANG, LANG_DISPLAY, MIN(DESCRIPTION) FROM T_WC_TMDB_LANG_LANG"
+     " WHERE COALESCE(DELETED, 0) = 0 AND LANG IS NOT NULL AND LANG_DISPLAY IS NOT NULL"
+     " GROUP BY LANG, LANG_DISPLAY"),
+    # Only the keywords of the movies and series of the read-model. The French name
+    # comes from the TMDb translation; a keyword with none keeps KEYWORD_NAME_FR NULL.
+    ("T_WC_T2S_KEYWORD",
+     "ID_KEYWORD int(11) NOT NULL, KEYWORD_NAME varchar(250) DEFAULT NULL,"
+     " KEYWORD_NAME_FR varchar(250) DEFAULT NULL, PRIMARY KEY (ID_KEYWORD), KEY KEYWORD_NAME (KEYWORD_NAME)",
+     "ID_KEYWORD, KEYWORD_NAME, KEYWORD_NAME_FR",
+     "SELECT k.ID_KEYWORD, k.NAME,"
+     " (SELECT MIN(kl.NAME) FROM T_WC_TMDB_KEYWORD_LANG kl WHERE kl.ID_KEYWORD = k.ID_KEYWORD"
+     "  AND kl.LANG = 'fr' AND COALESCE(kl.DELETED, 0) = 0 AND kl.NAME <> '')"
+     " FROM T_WC_TMDB_KEYWORD k WHERE COALESCE(k.DELETED, 0) = 0 AND k.ID_KEYWORD IN ("
+     "  SELECT mk.ID_KEYWORD FROM T_WC_TMDB_MOVIE_KEYWORD mk JOIN T_WC_T2S_MOVIE m ON m.ID_MOVIE = mk.ID_MOVIE"
+     "  WHERE COALESCE(mk.DELETED, 0) = 0"
+     "  UNION SELECT sk.ID_KEYWORD FROM T_WC_TMDB_SERIE_KEYWORD sk JOIN T_WC_T2S_SERIE s ON s.ID_SERIE = sk.ID_SERIE"
+     "  WHERE COALESCE(sk.DELETED, 0) = 0)"),
+    ("T_WC_T2S_MOVIE_KEYWORD",
+     "ID_ROW int(11) NOT NULL AUTO_INCREMENT, ID_MOVIE int(11) NOT NULL, ID_KEYWORD int(11) NOT NULL,"
+     " DISPLAY_ORDER int(5) DEFAULT NULL, PRIMARY KEY (ID_ROW), KEY ID_MOVIE (ID_MOVIE), KEY ID_KEYWORD (ID_KEYWORD)",
+     "ID_MOVIE, ID_KEYWORD, DISPLAY_ORDER",
+     "SELECT mk.ID_MOVIE, mk.ID_KEYWORD, MIN(mk.DISPLAY_ORDER) FROM T_WC_TMDB_MOVIE_KEYWORD mk"
+     " JOIN T_WC_T2S_MOVIE m ON m.ID_MOVIE = mk.ID_MOVIE"
+     " JOIN T_WC_TMDB_KEYWORD k ON k.ID_KEYWORD = mk.ID_KEYWORD AND COALESCE(k.DELETED, 0) = 0"
+     " WHERE COALESCE(mk.DELETED, 0) = 0 GROUP BY mk.ID_MOVIE, mk.ID_KEYWORD"),
+    ("T_WC_T2S_SERIE_KEYWORD",
+     "ID_ROW int(11) NOT NULL AUTO_INCREMENT, ID_SERIE int(11) NOT NULL, ID_KEYWORD int(11) NOT NULL,"
+     " DISPLAY_ORDER int(5) DEFAULT NULL, PRIMARY KEY (ID_ROW), KEY ID_SERIE (ID_SERIE), KEY ID_KEYWORD (ID_KEYWORD)",
+     "ID_SERIE, ID_KEYWORD, DISPLAY_ORDER",
+     "SELECT sk.ID_SERIE, sk.ID_KEYWORD, MIN(sk.DISPLAY_ORDER) FROM T_WC_TMDB_SERIE_KEYWORD sk"
+     " JOIN T_WC_T2S_SERIE s ON s.ID_SERIE = sk.ID_SERIE"
+     " JOIN T_WC_TMDB_KEYWORD k ON k.ID_KEYWORD = sk.ID_KEYWORD AND COALESCE(k.DELETED, 0) = 0"
+     " WHERE COALESCE(sk.DELETED, 0) = 0 GROUP BY sk.ID_SERIE, sk.ID_KEYWORD"),
+    ("T_WC_T2S_MOVIE_WATCH_PROVIDER",
+     "ID_ROW int(11) NOT NULL AUTO_INCREMENT, ID_MOVIE int(11) NOT NULL," + STR_PAGE_DETAILS_PROVIDER_DDL
+     + ", KEY MOVIE_COUNTRY (ID_MOVIE, COUNTRY_CODE)",
+     "ID_MOVIE, " + STR_PAGE_DETAILS_PROVIDER_COLUMNS,
+     "SELECT w.ID_MOVIE, " + STR_PAGE_DETAILS_PROVIDER_SELECT
+     + " FROM T_WC_TMDB_MOVIE_WATCH_PROVIDER w JOIN T_WC_T2S_MOVIE m ON m.ID_MOVIE = w.ID_MOVIE"
+     " WHERE COALESCE(w.DELETED, 0) = 0 AND UPPER(w.COUNTRY_CODE) IN (" + STR_PAGE_DETAILS_COUNTRIES + ")"),
+    ("T_WC_T2S_SERIE_WATCH_PROVIDER",
+     "ID_ROW int(11) NOT NULL AUTO_INCREMENT, ID_SERIE int(11) NOT NULL," + STR_PAGE_DETAILS_PROVIDER_DDL
+     + ", KEY SERIE_COUNTRY (ID_SERIE, COUNTRY_CODE)",
+     "ID_SERIE, " + STR_PAGE_DETAILS_PROVIDER_COLUMNS,
+     "SELECT w.ID_SERIE, " + STR_PAGE_DETAILS_PROVIDER_SELECT
+     + " FROM T_WC_TMDB_SERIE_WATCH_PROVIDER w JOIN T_WC_T2S_SERIE s ON s.ID_SERIE = w.ID_SERIE"
+     " WHERE COALESCE(w.DELETED, 0) = 0 AND UPPER(w.COUNTRY_CODE) IN (" + STR_PAGE_DETAILS_COUNTRIES + ")"),
+    # Release dates and certifications: every country, as the movie page lists them all.
+    # ID_SOURCE_ROW keeps the source row id, the last tie-breaker of the page order.
+    ("T_WC_T2S_MOVIE_RELEASE_DATE",
+     "ID_ROW int(11) NOT NULL AUTO_INCREMENT, ID_MOVIE int(11) NOT NULL, COUNTRY_CODE char(2) DEFAULT NULL,"
+     " LANG varchar(10) DEFAULT NULL, CERTIFICATION varchar(100) DEFAULT NULL, NOTE mediumtext DEFAULT NULL,"
+     " RELEASE_DATE_RAW varchar(40) DEFAULT NULL, TIM_RELEASE datetime DEFAULT NULL,"
+     " RELEASE_TYPE int(5) DEFAULT NULL, DESCRIPTORS_JSON mediumtext DEFAULT NULL,"
+     " DISPLAY_ORDER int(11) DEFAULT NULL, ID_SOURCE_ROW int(11) DEFAULT NULL,"
+     " PRIMARY KEY (ID_ROW), KEY ID_MOVIE (ID_MOVIE)",
+     "ID_MOVIE, COUNTRY_CODE, LANG, CERTIFICATION, NOTE, RELEASE_DATE_RAW, TIM_RELEASE, RELEASE_TYPE,"
+     " DESCRIPTORS_JSON, DISPLAY_ORDER, ID_SOURCE_ROW",
+     "SELECT r.ID_MOVIE, UPPER(r.COUNTRY_CODE), r.LANG, r.CERTIFICATION, r.NOTE, r.RELEASE_DATE_RAW, r.TIM_RELEASE,"
+     " r.RELEASE_TYPE, r.DESCRIPTORS_JSON, r.DISPLAY_ORDER, r.ID_ROW"
+     " FROM T_WC_TMDB_MOVIE_RELEASE_DATE r JOIN T_WC_T2S_MOVIE m ON m.ID_MOVIE = r.ID_MOVIE"
+     " WHERE COALESCE(r.DELETED, 0) = 0"),
+    # Translated season and episode titles and overviews, one row per language, the
+    # same shape as T_WC_T2S_MOVIE_LANG. Rows with neither a title nor an overview are
+    # left out.
+    ("T_WC_T2S_SEASON_LANG",
+     "ID_SEASON int(11) NOT NULL, LANG varchar(10) NOT NULL, SEASON_TITLE varchar(250) DEFAULT NULL,"
+     " OVERVIEW mediumtext DEFAULT NULL, PRIMARY KEY (ID_SEASON, LANG), KEY LANG (LANG)",
+     "ID_SEASON, LANG, SEASON_TITLE, OVERVIEW",
+     "SELECT l.ID_SEASON, l.LANG, MAX(NULLIF(l.TITLE, '')), MAX(NULLIF(l.OVERVIEW, ''))"
+     " FROM T_WC_TMDB_SEASON_LANG l JOIN T_WC_T2S_SEASON s ON s.ID_SEASON = l.ID_SEASON"
+     " WHERE COALESCE(l.DELETED, 0) = 0 AND l.LANG IS NOT NULL AND l.LANG <> ''"
+     " AND (COALESCE(l.TITLE, '') <> '' OR COALESCE(l.OVERVIEW, '') <> '')"
+     " GROUP BY l.ID_SEASON, l.LANG"),
+    ("T_WC_T2S_EPISODE_LANG",
+     "ID_EPISODE int(11) NOT NULL, LANG varchar(10) NOT NULL, EPISODE_TITLE varchar(250) DEFAULT NULL,"
+     " OVERVIEW mediumtext DEFAULT NULL, PRIMARY KEY (ID_EPISODE, LANG), KEY LANG (LANG)",
+     "ID_EPISODE, LANG, EPISODE_TITLE, OVERVIEW",
+     "SELECT l.ID_EPISODE, l.LANG, MAX(NULLIF(l.TITLE, '')), MAX(NULLIF(l.OVERVIEW, ''))"
+     " FROM T_WC_TMDB_EPISODE_LANG l JOIN T_WC_T2S_EPISODE e ON e.ID_EPISODE = l.ID_EPISODE"
+     " WHERE COALESCE(l.DELETED, 0) = 0 AND l.LANG IS NOT NULL AND l.LANG <> ''"
+     " AND (COALESCE(l.TITLE, '') <> '' OR COALESCE(l.OVERVIEW, '') <> '')"
+     " GROUP BY l.ID_EPISODE, l.LANG"),
+]
+
+
+def _f_pagedetailsstep(cursor, strstep, strsql):
+    """One step of process 76, named before it runs so that a failure points at its statement."""
+    print(f"76:   {strstep} ...", flush=True)
+    cursor.execute(strsql)
+    return cursor.rowcount
+
+
+def _f_pagedetailstableexists(cursor, strtable):
+    cursor.execute(
+        "SELECT COUNT(*) AS N FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()"
+        " AND TABLE_NAME = %s", (strtable,))
+    return int((cursor.fetchone() or {}).get("N") or 0) > 0
+
+
+def f_buildpagedetails():
+    """Run process 76: fill the page columns that exist and rebuild the page tables.
+
+    Returns the counts: 'columns' (columns written), 'columns_missing' (columns the
+    migration has not added yet), 'rows' (rows matched by the column passes) and one
+    entry per rebuilt table with its row count.
+    """
+    connection = cp.connectioncp
+    cursor = connection.cursor()
+    arrresult = {"columns": 0, "columns_missing": 0, "rows": 0}
+    cursor.execute("SET SESSION innodb_lock_wait_timeout = 120")
+    f_readwithoutlocking(cursor, "76")
+
+    # Part 1: columns on the existing read-model rows, chunked by key so that each
+    # transaction stays small on tables the API reads at every hour.
+    for strtable, strkey, strsourcetable, strjoin, arrcolumns in ARR_PAGE_DETAILS_COLUMNS:
+        cursor.execute(
+            "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()"
+            " AND TABLE_NAME = %s", (strtable,))
+        setexisting = {row["COLUMN_NAME"] for row in cursor.fetchall()}
+        arrpresent = [(strcol, strexpr) for strcol, strexpr in arrcolumns if strcol in setexisting]
+        arrresult["columns_missing"] += len(arrcolumns) - len(arrpresent)
+        if not arrpresent:
+            print(f"76: {strtable}: none of {', '.join(c for c, _ in arrcolumns)} exists yet "
+                  "(doc/sql/migration-t2s-page-details.sql), skipped")
+            continue
+        if not _f_pagedetailstableexists(cursor, strsourcetable):
+            print(f"76: {strtable}: source table {strsourcetable} missing, columns skipped")
+            continue
+        arrresult["columns"] += len(arrpresent)
+        cursor.execute(f"SELECT MAX({strkey}) AS MAXID FROM {strtable}")
+        lngmax = int((cursor.fetchone() or {}).get("MAXID") or 0)
+        strset = ", ".join(f"t.{strcol} = {strexpr}" for strcol, strexpr in arrpresent)
+        print(f"76:   {strtable} from {strsourcetable}: {', '.join(c for c, _ in arrpresent)}, "
+              f"{strkey} up to {lngmax}", flush=True)
+        for lngstart in range(0, lngmax + 1, INT_PAGE_DETAILS_CHUNK):
+            lngend = lngstart + INT_PAGE_DETAILS_CHUNK - 1
+            cursor.execute(
+                f"UPDATE {strtable} t {strjoin} SET {strset}"
+                f" WHERE t.{strkey} BETWEEN {lngstart} AND {lngend}")
+            arrresult["rows"] += max(cursor.rowcount, 0)
+            connection.commit()
+
+    # Part 2: tables rebuilt in full, swapped in by an atomic RENAME.
+    for strtable, strddl, strcolumns, strselect in ARR_PAGE_DETAILS_TABLES:
+        _f_pagedetailsstep(cursor, f"CREATE TABLE IF NOT EXISTS {strtable}",
+                           f"CREATE TABLE IF NOT EXISTS {strtable} ({strddl}) {STR_PAGE_DETAILS_CHARSET}")
+        _f_pagedetailsstep(cursor, f"DROP {strtable}_BUILD", f"DROP TABLE IF EXISTS {strtable}_BUILD")
+        _f_pagedetailsstep(cursor, f"CREATE {strtable}_BUILD", f"CREATE TABLE {strtable}_BUILD LIKE {strtable}")
+        lngrows = _f_pagedetailsstep(cursor, f"fill {strtable}_BUILD",
+                                     f"INSERT INTO {strtable}_BUILD ({strcolumns}) {strselect}")
+        connection.commit()
+        _f_pagedetailsstep(cursor, f"DROP {strtable}_OLD", f"DROP TABLE IF EXISTS {strtable}_OLD")
+        _f_pagedetailsstep(cursor, f"swap {strtable}",
+                           f"RENAME TABLE {strtable} TO {strtable}_OLD, {strtable}_BUILD TO {strtable}")
+        _f_pagedetailsstep(cursor, f"DROP {strtable}_OLD", f"DROP TABLE IF EXISTS {strtable}_OLD")
+        connection.commit()
+        arrresult[strtable] = max(lngrows, 0)
+        print(f"76: {strtable}: {arrresult[strtable]} rows")
+    cursor.close()
+    return arrresult
