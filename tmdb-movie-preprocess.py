@@ -4672,20 +4672,28 @@ SET c.SERIE_COUNT = x.COMPTE """
                         strsqlcompanies = "CREATE TABLE T_WC_T2S_COMPANY_BUILD LIKE T_WC_T2S_COMPANY"
                         cursor2.execute(strsqlcompanies)
                         cp.connectioncp.commit()
-                        strsqlcompanies = """
+                        # ID_WIKIDATA and TIM_CREDITS_COMPLETED are copied once the migration
+                        # doc/sql/migration-t2s-company-wikidata.sql has added them: the company
+                        # page of the web front shows the Wikidata and Wikipedia blocks and the
+                        # date of the record from the read-model, no longer from the TMDb table.
+                        # Until then the copy stays as it was (the build table is created LIKE
+                        # the live one, so an unknown column would fail the whole rebuild).
+                        cursor.execute("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'T_WC_T2S_COMPANY' AND COLUMN_NAME IN ('ID_WIKIDATA', 'TIM_CREDITS_COMPLETED')")
+                        strcompanyextracolumns = "".join(", " + row['COLUMN_NAME'] for row in cursor.fetchall())
+                        strsqlcompanies = f"""
 INSERT INTO T_WC_T2S_COMPANY_BUILD (
     ID_COMPANY, COMPANY_NAME, DESCRIPTION,
     LOGO_PATH, TIM_CREDITS_DOWNLOADED,
     ORIGIN_COUNTRY, HEADQUARTERS,
     DAT_CREAT, TIM_UPDATED, DELETED,
-    ID_PARENT, HOMEPAGE_URL, MOVIE_COUNT, SERIE_COUNT
+    ID_PARENT, HOMEPAGE_URL, MOVIE_COUNT, SERIE_COUNT{strcompanyextracolumns}
 )
 SELECT
     ID_COMPANY, NAME, DESCRIPTION,
     LOGO_PATH, TIM_CREDITS_DOWNLOADED,
     ORIGIN_COUNTRY, HEADQUARTERS,
     DAT_CREAT, TIM_UPDATED, DELETED,
-    ID_PARENT, HOMEPAGE_URL, MOVIE_COUNT, SERIE_COUNT
+    ID_PARENT, HOMEPAGE_URL, MOVIE_COUNT, SERIE_COUNT{strcompanyextracolumns}
 FROM T_WC_TMDB_COMPANY
 WHERE ((MOVIE_COUNT IS NOT NULL AND MOVIE_COUNT > 0) OR (SERIE_COUNT IS NOT NULL AND SERIE_COUNT > 0))
 """
