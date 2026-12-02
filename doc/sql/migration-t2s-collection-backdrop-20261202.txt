@@ -1,0 +1,8 @@
+-- migration-t2s-collection-backdrop.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-02 19:29:39 +0100
+--
++------------------+---------------+
+| TMDB_COLLECTIONS | WITH_BACKDROP |
++------------------+---------------+
+|             5233 |          3195 |
++------------------+---------------+

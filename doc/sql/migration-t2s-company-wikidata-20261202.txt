@@ -1,0 +1,8 @@
+-- migration-t2s-company-wikidata.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-02 16:51:46 +0100
+--
++-----------+---------------+---------------------+
+| COMPANIES | WITH_WIKIDATA | WITH_COMPLETED_DATE |
++-----------+---------------+---------------------+
+|    185589 |          9333 |              185589 |
++-----------+---------------+---------------------+
