@@ -1,0 +1,12 @@
+-- migration-t2s-page-details.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-02 20:38:20 +0100
+--
++------------------+---------------+
+| TABLE_NAME       | COLUMNS_ADDED |
++------------------+---------------+
+| T_WC_T2S_EPISODE |             1 |
+| T_WC_T2S_MOVIE   |            13 |
+| T_WC_T2S_PERSON  |             8 |
+| T_WC_T2S_SEASON  |             1 |
+| T_WC_T2S_SERIE   |            10 |
++------------------+---------------+
