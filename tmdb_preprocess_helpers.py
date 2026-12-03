@@ -5029,6 +5029,36 @@ ARR_PAGE_DETAILS_TABLES = [
      " WHERE COALESCE(l.DELETED, 0) = 0 AND l.LANG IS NOT NULL AND l.LANG <> ''"
      " AND (COALESCE(l.TITLE, '') <> '' OR COALESCE(l.OVERVIEW, '') <> '')"
      " GROUP BY l.ID_EPISODE, l.LANG"),
+] + [
+    # Full TMDb credits of the read-model titles, every person included, not only the
+    # persons of T_WC_T2S_PERSON as in T_WC_T2S_PERSON_<WORK>. The web pages of the API
+    # list them (a person outside the read-model is shown without a link); the search
+    # never reads them, so they stay out of the generated-SQL table list of the API.
+    # The name and profile picture are copied, since most of these persons have no row
+    # in T_WC_T2S_PERSON. Measured on 2026-12-03: 13.1M movie, 1.4M series, 3.1M season
+    # and 2.7M episode credits, against 5.7M, 0.8M, 1.7M and 1.6M in the read-model.
+    (f"T_WC_T2S_{strwork}_CREDIT_FULL",
+     f"ID_ROW int(11) NOT NULL AUTO_INCREMENT, {strkey} int(11) NOT NULL, ID_PERSON int(11) NOT NULL,"
+     " PERSON_NAME varchar(200) DEFAULT NULL, PROFILE_PATH varchar(200) DEFAULT NULL,"
+     " CREDIT_TYPE varchar(10) DEFAULT NULL, CAST_CHARACTER varchar(600) DEFAULT NULL,"
+     " CREW_DEPARTMENT varchar(200) DEFAULT NULL, CREW_JOB varchar(200) DEFAULT NULL,"
+     f" DISPLAY_ORDER int(5) DEFAULT NULL,{strextraddl} ID_SOURCE_ROW int(11) DEFAULT NULL,"
+     f" PRIMARY KEY (ID_ROW), KEY {strkey} ({strkey}), KEY ID_PERSON (ID_PERSON)",
+     f"{strkey}, ID_PERSON, PERSON_NAME, PROFILE_PATH, CREDIT_TYPE, CAST_CHARACTER, CREW_DEPARTMENT,"
+     f" CREW_JOB, DISPLAY_ORDER,{strextracol} ID_SOURCE_ROW",
+     f"SELECT c.{strkey}, c.ID_PERSON, p.NAME, p.PROFILE_PATH, c.CREDIT_TYPE, c.CAST_CHARACTER,"
+     f" c.CREW_DEPARTMENT, c.CREW_JOB, c.DISPLAY_ORDER,{strextrasel} c.{strsourcekey}"
+     f" FROM {strsource} c JOIN {strt2s} w ON w.{strkey} = c.{strkey}"
+     " JOIN T_WC_TMDB_PERSON p ON p.ID_PERSON = c.ID_PERSON"
+     " WHERE COALESCE(c.DELETED, 0) = 0")
+    for strwork, strkey, strsource, strsourcekey, strt2s, strextraddl, strextracol, strextrasel in (
+        ("MOVIE", "ID_MOVIE", "T_WC_TMDB_PERSON_MOVIE", "ID_TMDB_PERSON_MOVIE", "T_WC_T2S_MOVIE", "", "", ""),
+        ("SERIE", "ID_SERIE", "T_WC_TMDB_PERSON_SERIE", "ID_TMDB_PERSON_SERIE", "T_WC_T2S_SERIE", "", "", ""),
+        ("SEASON", "ID_SEASON", "T_WC_TMDB_PERSON_SEASON", "ID_TMDB_PERSON_SEASON", "T_WC_T2S_SEASON",
+         " TOTAL_EPISODE_COUNT int(5) DEFAULT NULL,", " TOTAL_EPISODE_COUNT,", " c.TOTAL_EPISODE_COUNT,"),
+        ("EPISODE", "ID_EPISODE", "T_WC_TMDB_PERSON_EPISODE", "ID_TMDB_PERSON_EPISODE", "T_WC_T2S_EPISODE",
+         "", "", ""),
+    )
 ]
 
 
