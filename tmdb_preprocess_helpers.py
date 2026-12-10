@@ -4997,6 +4997,19 @@ ARR_PAGE_DETAILS_TABLES = [
      "SELECT w.ID_SERIE, " + STR_PAGE_DETAILS_PROVIDER_SELECT
      + " FROM T_WC_TMDB_SERIE_WATCH_PROVIDER w JOIN T_WC_T2S_SERIE s ON s.ID_SERIE = w.ID_SERIE"
      " WHERE COALESCE(w.DELETED, 0) = 0 AND UPPER(w.COUNTRY_CODE) IN (" + STR_PAGE_DETAILS_COUNTRIES + ")"),
+    # One row per provider, kind and country, with the number of read-model titles it offers
+    # there: the country list of the provider page of the API. Counting it on each view took
+    # 3.4 s for Netflix and 23.8 s for the provider with the most rows (2.1M) on 2026-12-10,
+    # so it is counted here, after the two tables above, from them.
+    ("T_WC_T2S_WATCH_PROVIDER_COUNTRY",
+     "ID_PROVIDER int(11) NOT NULL, CONTENT_TYPE varchar(10) NOT NULL, COUNTRY_CODE char(2) NOT NULL,"
+     " WORKS int(11) DEFAULT NULL, PROVIDER_NAME varchar(250) DEFAULT NULL, LOGO_PATH varchar(200) DEFAULT NULL,"
+     " PRIMARY KEY (ID_PROVIDER, CONTENT_TYPE, COUNTRY_CODE)",
+     "ID_PROVIDER, CONTENT_TYPE, COUNTRY_CODE, WORKS, PROVIDER_NAME, LOGO_PATH",
+     "SELECT ID_PROVIDER, 'movie', COUNTRY_CODE, COUNT(DISTINCT ID_MOVIE), MAX(PROVIDER_NAME), MAX(LOGO_PATH)"
+     " FROM T_WC_T2S_MOVIE_WATCH_PROVIDER WHERE ID_PROVIDER IS NOT NULL GROUP BY ID_PROVIDER, COUNTRY_CODE"
+     " UNION ALL SELECT ID_PROVIDER, 'serie', COUNTRY_CODE, COUNT(DISTINCT ID_SERIE), MAX(PROVIDER_NAME), MAX(LOGO_PATH)"
+     " FROM T_WC_T2S_SERIE_WATCH_PROVIDER WHERE ID_PROVIDER IS NOT NULL GROUP BY ID_PROVIDER, COUNTRY_CODE"),
     # Release dates and certifications: every country, as the movie page lists them all.
     # ID_SOURCE_ROW keeps the source row id, the last tie-breaker of the page order.
     ("T_WC_T2S_MOVIE_RELEASE_DATE",
