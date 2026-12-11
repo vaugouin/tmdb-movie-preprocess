@@ -25,6 +25,7 @@ for intindex, strdesc in arrprocessscope.items():
 - `group-works` (alias `group-work`), **only** Process 74 (TMDB-MOVIE-PREPROCESS-059): rebuild `T_WC_T2S_GROUP_MOVIE` and `T_WC_T2S_GROUP_SERIE`, a group's works. Wrapper: `tmdb-movie-preprocess-group-works.sh`. Prerequisite once: `doc/sql/migration-t2s-group-work.sql`. Acceptance: `doc/sql/test-059-group-work.sql`. In `main` it runs after 73, hence after 43 and 9, 10, 29, 31 whose outputs it reads.
 - `finance` (aliases `work-finance`, `box-office`), **only** Process 75 (TMDB-MOVIE-PREPROCESS-066): rebuild `T_WC_T2S_WORK_FINANCE`, the budgets and box office of the movies and series from Wikidata, by place and date. Wrapper: `tmdb-movie-preprocess-finance.sh`. The table is created by the process. Acceptance: `doc/sql/test-066-work-finance.sql`. In `main` it runs after 74, hence after 72 whose locations it links.
 - `page-details`, **only** Process 76: the columns and tables the entity pages of the web front read through the API (see Process 76). Wrapper: `tmdb-movie-preprocess-page-details.sh`. Run it once right after `doc/sql/migration-t2s-page-details.sql`. In `main` it runs after 75.
+- `songs` (alias `song`), **only** Process 77 (TMDB-MOVIE-PREPROCESS-077): the song items of Wikidata with their performers, the songs read on Wikipedia pages matched to them, and the movie and series links (see Process 77). Wrapper: `tmdb-movie-preprocess-songs.sh`. Prerequisite once: `doc/sql/migration-077-song-performer.sql`. Acceptance: `doc/sql/test-077-songs.sql`. In `main` it runs after 75 and before 76.
 - `genre-alias` (alias `genres-aliases`), **only** Processes 51 and 50 (`T_WC_T2S_PERSON_ALSO_KNOWN_AS`, then `T_WC_T2S_GENRE` and `T_WC_T2S_GENRE_LANG`). For the first build of the three tables and reruns on demand; in `main`, 51 runs right after 6 and 50 right before 11. Wrapper: `tmdb-movie-preprocess-genre-alias.sh`.
 - `awards` (alias `award`), **only** Process 44 (TMDB-MOVIE-PREPROCESS-071): rebuild `T_WC_T2S_AWARD` and the three win tables `T_WC_T2S_MOVIE_AWARD`, `T_WC_T2S_SERIE_AWARD`, `T_WC_T2S_PERSON_AWARD`. For the first build of the win rows and reruns on demand; in `main`, 44 runs right after 43. Wrapper: `tmdb-movie-preprocess-awards.sh`. Prerequisite once: `doc/sql/migration-071-award-wins.sql` (without it the process skips itself and says so). Acceptance: `doc/sql/test-071-award-wins.sql`.
 - `title-alias` (alias `title-aliases`), **only** Process 52 (`T_WC_T2S_MOVIE_TITLE_ALIAS`, `T_WC_T2S_SERIE_TITLE_ALIAS`). For the first build and reruns on demand; in `main`, 52 runs right after 4 and 5. Wrapper: `tmdb-movie-preprocess-title-alias.sh`.
@@ -1026,6 +1027,19 @@ This is a pure performance change — the output set is unchanged because the pr
 
 ---
 
+### Process 77 - T2S_SONG
+
+Songs used in movies and series (TMDB-MOVIE-PREPROCESS-077). Scope `songs`, wrapper `tmdb-movie-preprocess-songs.sh`, builder `f_buildsongtables()` in `tmdb_preprocess_helpers.py`, whose docstring holds the rules. In `main` it runs after 75 and before 76. Skipped while wikidata-crawler loads (`f_wikidataloadbusy`) and until `doc/sql/migration-077-song-performer.sql` is applied; `strtmdbmoviepreprocesssongskipped` says why, `strtmdbmoviepreprocesssongerror` holds the last failure, and the tables then keep their previous content.
+
+**Reads:** `T_WC_WIKIDATA_SUBCLASS` (the song cone), `T_WC_WIKIDATA_STATEMENT` with `ITEM_VALUE` and `TIME_VALUE` (P31, P175, P577, P942, P2550, P10664), `T_WC_WIKIDATA_ITEM`, `T_WC_WIKIDATA_PERSON`, `T_WC_WIKIDATA_MOVIE`, `T_WC_WIKIDATA_SERIE`, `T_WC_WIKIPEDIA_PAGE_LANG_SECTION` and `_LINK` (links of the music sections), `T_WC_T2S_WIKIPEDIA_SONG` (written by wikipedia-crawler), `T_WC_T2S_PERSON`, `T_WC_T2S_MOVIE`, `T_WC_T2S_SERIE`
+**Writes:** `T_WC_T2S_SONG` (upsert, `ID_SONG` stable, an item that left the cone goes `DELETED = 1`), `T_WC_T2S_SONG_PERFORMER` (rebuilt), `T_WC_T2S_WIKIPEDIA_SONG.SONG_ID_WIKIDATA` and `.PERFORMER_ID_WIKIDATA`, `T_WC_T2S_MOVIE_SONG` and `T_WC_T2S_SERIE_SONG` (rebuilt in one transaction)
+
+**Song cone.** P31 under song (Q7366), single (Q134556), musical work/composition (Q105543609) or composed musical work (Q207628), without albums, single-release tracks and stage works. `SONG_KIND` is `single`, `song` or `work`. The two work roots were added on 2026-12-11: most carols, hymns, anthems and standards carry Q105543609 and nothing else (`check-077-song-classes-20261211.txt`).
+
+**Matching the songs Claude read.** Title equal after normalisation, then the performer must agree (equal, or one contained in the other); the year breaks a tie; a single candidate with no performer at all and of kind `work` (a traditional or composed work) matches without one. Dry run of 2026-12-11 (`check-077-process-dry-run-20261211.txt`, before that last condition): 17,032 items in the cone (8,828 works, 7,432 singles, 732 songs; 13,399 with a performer), 11,205 of the 192,220 Wikipedia rows matched (9,195 by performer, 2,006 as works), 338 rows of the first load leaving the cone. Anything else stays unmatched: on 2026-12-11 the title alone picked a different song with the same name as often as the right one (`check-077-song-match-measure-20261211.txt`). An unmatched row stays readable as text, which the API falls back on. A matched row adds an `llm` link, or fills `USAGE_CODE`, `PAGE_PERFORMER` and `EVIDENCE` on a link already made from the page's links.
+
+`doc/sql/migration-t2s-songs.sql` (1.1.80) created the three first tables and held the first load; the process replaces that load.
+
 ### Process 76 - T2S_PAGE_DETAILS
 
 What the movie, series, person, season and episode pages of the web front show and the read-model lacked, so that those pages can be served by the API from the read-model only. Scope `page-details`, wrapper `tmdb-movie-preprocess-page-details.sh`, builder `f_buildpagedetails()` in `tmdb_preprocess_helpers.py`. In `main` it runs after 75, so after every T2S copy whose rows it completes and filters on.
@@ -1249,6 +1263,7 @@ The one-column form is unchanged and remains right for a single-kind question (`
 | T_WC_TMDB_MOVIE | T_WC_T2S_MOVIE, T_WC_TMDB_MOVIE_LANG_META |
 | T_WC_WIKIDATA_STATEMENT + T_WC_WIKIDATA_ITEM_VALUE (P462) | T_WC_TMDB_MOVIE (colour flags, COLOR_SOURCE), T_WC_T2S_MOVIE_TECHNICAL (color_movie / black_and_white_movie) |
 | T_WC_TMDB_SERIE | T_WC_T2S_SERIE |
+| T_WC_WIKIDATA_STATEMENT (P31 song cone, P175, P577, P942, P2550, P10664) + Wikipedia music-section links + T_WC_T2S_WIKIPEDIA_SONG | T_WC_T2S_SONG, T_WC_T2S_SONG_PERFORMER, T_WC_T2S_MOVIE_SONG, T_WC_T2S_SERIE_SONG (process 77) |
 | T_WC_TMDB_PERSON | T_WC_T2S_PERSON |
 | T_WC_TMDB_COMPANY | T_WC_T2S_COMPANY |
 | T_WC_TMDB_NETWORK | T_WC_T2S_NETWORK |

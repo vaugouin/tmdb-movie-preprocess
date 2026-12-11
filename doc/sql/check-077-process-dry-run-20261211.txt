@@ -1,0 +1,112 @@
+-- check-077-process-dry-run.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-11 20:27:40 +0100
+--
++------------------------------------+----+
+| WHAT                               | N  |
++------------------------------------+----+
+| excluded classes found in the cone | 16 |
++------------------------------------+----+
++--------+---------+
+| KIND   | CLASSES |
++--------+---------+
+| single |      35 |
+| song   |     862 |
+| work   |     598 |
++--------+---------+
++---------------------------------------+--------+-------+
+| WHAT                                  | DETAIL | N     |
++---------------------------------------+--------+-------+
+| songs, all kinds                      | single |  7432 |
+| songs, all kinds                      | song   |   732 |
+| songs, all kinds                      | work   |  8828 |
+| songs with a performer                | NULL   | 13399 |
+| in T_WC_T2S_SONG today                | NULL   |  5907 |
+| in T_WC_T2S_SONG, not in the new cone | NULL   |   338 |
++---------------------------------------+--------+-------+
++------+-------------------------------+--------+
+| LANG | OUTCOME                       | ROWS_  |
++------+-------------------------------+--------+
+| en   | performer                     |   7388 |
+| en   | performer_year                |      2 |
+| en   | unmatched, had a candidate    |  12727 |
+| en   | unmatched, no title candidate | 157581 |
+| en   | work                          |   1628 |
+| fr   | performer                     |   1807 |
+| fr   | performer_year                |      2 |
+| fr   | unmatched, had a candidate    |   1945 |
+| fr   | unmatched, no title candidate |  11401 |
+| fr   | work                          |    378 |
++------+-------------------------------+--------+
++-----------+--------------------------------+------------------------------+-----------+--------------------------------+-----------+---------------------------------------------------------------------------------------------------------------+
+| RULE_     | SONG_TITLE                     | PERFORMER                    | SONG_YEAR | ITEM_TITLE                     | SONG_KIND | ITEM_PERFORMER                                                                                                |
++-----------+--------------------------------+------------------------------+-----------+--------------------------------+-----------+---------------------------------------------------------------------------------------------------------------+
+| performer | Ça c'est vraiment toi          | Téléphone                    |      NULL | Ça (c'est vraiment toi)        | work      | Téléphone                                                                                                     |
+| performer | N.I.B.                         | Black Sabbath                |      NULL | N.I.B.                         | single    | Black Sabbath                                                                                                 |
+| performer | Young Folks                    | Peter Bjorn and John         |      NULL | Young Folks                    | single    | Victoria Bergsman & Peter Bjorn and John                                                                      |
+| performer | Modern Love                    | David Bowie                  |      NULL | Modern Love                    | work      | David Bowie                                                                                                   |
+| performer | Illusion                       | Dua Lipa                     |      NULL | Illusion                       | single    | Dua Lipa                                                                                                      |
+| performer | I Wanna Be Your Dog            | The Stooges                  |      NULL | I Wanna Be Your Dog            | work      | The Stooges                                                                                                   |
+| performer | Step It Up                     | Stereo MCs                   |      NULL | Step It Up                     | single    | Stereo MCs                                                                                                    |
+| performer | Magic Carpet Ride              | Steppenwolf                  |      NULL | Magic Carpet Ride              | single    | Steppenwolf                                                                                                   |
+| performer | All The Small Things           | Blink-182                    |      NULL | All the Small Things           | work      | Blink-182                                                                                                     |
+| performer | I Left My Wallet In El Segundo | A Tribe Called Quest         |      NULL | I Left My Wallet in El Segundo | single    | A Tribe Called Quest                                                                                          |
+| performer | Wish You Were Here             | Pink Floyd                   |      NULL | Wish You Were Here             | work      | Susan Boyle & Pink Floyd                                                                                      |
+| performer | Fortunate Son                  | Creedence Clearwater Revival |      NULL | Fortunate Son                  | work      | U2 & Creedence Clearwater Revival                                                                             |
+| performer | Live Is Life                   | Opus                         |      NULL | Live Is Life                   | work      | Opus & Larz-Kristerz                                                                                          |
+| performer | A Life Less Ordinary           | Ash                          |      NULL | A Life Less Ordinary           | song      | Ash                                                                                                           |
+| performer | Paranoid                       | Black Sabbath                |      NULL | Paranoid                       | work      | Black Sabbath                                                                                                 |
+| performer | Walk On By                     | Dionne Warwick               |      NULL | Walk On By                     | single    | Dionne Warwick                                                                                                |
+| performer | Kibun Jōjō                     | Mihimaru GT                  |      NULL | Kibun Jōjō                     | single    | Mihimaru GT                                                                                                   |
+| performer | Wicked Game                    | Chris Isaak                  |      NULL | Wicked Game                    | work      | Chris Isaak                                                                                                   |
+| performer | Send Me Down to Tucson         | Mel Tillis                   |      NULL | Send Me Down to Tucson         | single    | Mel Tillis                                                                                                    |
+| performer | Fortunate Son                  | Creedence Clearwater Revival |      NULL | Fortunate Son                  | work      | U2 & Creedence Clearwater Revival                                                                             |
+| performer | Don't Leave Me                 | BTS                          |      2018 | Don't Leave Me                 | single    | BTS                                                                                                           |
+| performer | Ain't That Peculiar            | Marvin Gaye                  |      NULL | Ain't That Peculiar            | single    | Marvin Gaye                                                                                                   |
+| performer | I Will Survive                 | Gloria Gaynor                |      NULL | I Will Survive                 | work      | Cake & Chantay Savage & Billie Jo Spears & Diana Ross & Gloria Gaynor & Hermes House Band & Leah McFall       |
+| performer | Let the Music Play             | Shannon                      |      NULL | Let the Music Play             | single    | Shannon                                                                                                       |
+| performer | Big Bad John                   | Jimmy Dean                   |      NULL | Big Bad John                   | single    | Jimmy Dean                                                                                                    |
+| performer | Feeling Good                   | Nina Simone                  |      NULL | Feeling Good                   | work      | Gilbert Price & Avicii & Cy Grant & Muse & Nina Simone & Michael Bublé & George Michael & The Pussycat Dolls  |
+| performer | Afterlife                      | Arcade Fire                  |      NULL | Afterlife                      | single    | Arcade Fire                                                                                                   |
+| performer | Everybody's Talkin'            | Harry Nilsson                |      NULL | Everybody's Talkin'            | work      | Stephen Stills & Harry Nilsson & Fred Neil                                                                    |
+| performer | Roxanne                        | The Police                   |      1978 | Roxanne                        | work      | The Police                                                                                                    |
+| performer | Uninvited                      | Alanis Morissette            |      NULL | Uninvited                      | single    | Alanis Morissette                                                                                             |
+| performer | Love Story                     | Taylor Swift                 |      NULL | Love Story                     | work      | Taylor Swift                                                                                                  |
+| performer | Pump It                        | The Black Eyed Peas          |      NULL | Pump It                        | single    | Black Eyed Peas                                                                                               |
+| performer | Drugs                          | Ammonia                      |      NULL | Drugs                          | single    | Ammonia                                                                                                       |
+| performer | Live to Tell                   | Madonna                      |      NULL | Live to Tell                   | single    | Madonna                                                                                                       |
+| performer | Don't Get Me Wrong             | The Pretenders               |      NULL | Don't Get Me Wrong             | single    | The Pretenders                                                                                                |
+| performer | Più bella cosa                 | Eros Ramazzotti              |      NULL | Più bella cosa                 | single    | Eros Ramazzotti                                                                                               |
+| performer | 5,6,7,8                        | Steps                        |      NULL | 5,6,7,8                        | single    | Steps                                                                                                         |
+| performer | You're Beautiful               | James Blunt                  |      NULL | You're Beautiful               | work      | Kenny G & James Blunt                                                                                         |
+| performer | Crash into me                  | Dave Matthews Band           |      NULL | Crash into Me                  | single    | Dave Matthews Band                                                                                            |
+| performer | I Fall to Pieces               | Patsy Cline                  |      1961 | I Fall to Pieces               | single    | Patsy Cline                                                                                                   |
++-----------+--------------------------------+------------------------------+-----------+--------------------------------+-----------+---------------------------------------------------------------------------------------------------------------+
++-------+---------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------------------+-----------+
+| RULE_ | SONG_TITLE                      | PERFORMER                                                                                                                                                                                  | ITEM_TITLE                      | SONG_KIND |
++-------+---------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------------------+-----------+
+| work  | Lacrimosa                       | NULL                                                                                                                                                                                       | Lacrimosa                       | song      |
+| work  | O sole mio                      | Tino Rossi                                                                                                                                                                                 | 'O Sole Mio                     | work      |
+| work  | Die Moritat von Mackie Messer   | NULL                                                                                                                                                                                       | Die Moritat von Mackie Messer   | work      |
+| work  | My Old Kentucky Home            | The University of Kentucky Wildcat Marching Band                                                                                                                                           | My Old Kentucky Home            | work      |
+| work  | Mercury Blues                   | Steve Miller Band                                                                                                                                                                          | Mercury Blues                   | work      |
+| work  | Now It Can Be Told              | Tony Bennett                                                                                                                                                                               | Now It Can Be Told              | work      |
+| work  | It's the Hard Knock Life        | Aileen Quinn, Toni Ann Gisondi and Chorus                                                                                                                                                  | It's the Hard Knock Life        | work      |
+| work  | Maa                             | Madhushree                                                                                                                                                                                 | Maa                             | work      |
+| work  | E lucevan le stelle             | Enrico Caruso                                                                                                                                                                              | E lucevan le stelle             | work      |
+| work  | A Life on the Ocean Wave        | NULL                                                                                                                                                                                       | A Life on the Ocean Wave        | work      |
+| work  | I'll Make a Man of You          | NULL                                                                                                                                                                                       | I'll Make a Man of You          | work      |
+| work  | Pretty Baby                     | Sublahshini, Yazin Nizar                                                                                                                                                                   | Pretty Baby                     | work      |
+| work  | The Merry Old Land of Oz        | Frank Morgan, Judy Garland, Ray Bolger, Jack Haley, Bert Lahr, Tyler Brooke, Ralph Sudam, Bobby Watson, Oliver Smith, Charles Irwin, Lois January, Elvida Rizzo, Lorraine Bridges & Chorus | The Merry Old Land of Oz        | work      |
+| work  | St. Louis Blues                 | NULL                                                                                                                                                                                       | Saint Louis Blues               | work      |
+| work  | Hail to the Chief               | NULL                                                                                                                                                                                       | Hail to the Chief               | work      |
+| work  | Jeannine, I Dream of Lilac Time | NULL                                                                                                                                                                                       | Jeannine, I Dream of Lilac Time | work      |
+| work  | Bidin' My Time                  | male quartet                                                                                                                                                                               | Bidin' My Time                  | work      |
+| work  | Anchors Aweigh                  | an unidentified marching band                                                                                                                                                              | Anchors Aweigh                  | work      |
+| work  | Luar do Sertão                  | Roberta Miranda                                                                                                                                                                            | Luar do Sertão                  | work      |
+| work  | Nessun Dorma                    | Janez Lotrič                                                                                                                                                                               | Nessun dorma                    | work      |
+| work  | Beautiful Isle of Somewhere     | Gene Autry and Townsfolk                                                                                                                                                                   | Beautiful Isle of Somewhere     | single    |
+| work  | Indian Love Call                | Slim Whitman                                                                                                                                                                               | Indian Love Call                | work      |
+| work  | Sobre las olas                  | NULL                                                                                                                                                                                       | Sobre las Olas                  | work      |
+| work  | Who                             | Seunghee (Oh My Girl)                                                                                                                                                                      | Who?                            | work      |
+| work  | I'm Sitting on Top of the World | Claude Stroud                                                                                                                                                                              | I'm Sitting on Top of the World | work      |
++-------+---------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------------------+-----------+

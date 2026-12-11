@@ -1,0 +1,42 @@
+-- test-077-songs.sql (TMDB-MOVIE-PREPROCESS-077), read only, route 1, after a run of process 77.
+
+-- Counts: songs by kind, performers, links by source.
+SELECT 'songs' AS WHAT, SONG_KIND AS DETAIL, COUNT(*) AS N FROM T_WC_T2S_SONG WHERE DELETED = 0 GROUP BY SONG_KIND
+UNION ALL SELECT 'songs with a performer', NULL, COUNT(*) FROM T_WC_T2S_SONG WHERE DELETED = 0 AND PERFORMER_NAME IS NOT NULL
+UNION ALL SELECT 'songs marked deleted', NULL, COUNT(*) FROM T_WC_T2S_SONG WHERE DELETED = 1
+UNION ALL SELECT 'performer rows', NULL, COUNT(*) FROM T_WC_T2S_SONG_PERFORMER
+UNION ALL SELECT 'performer rows resolved to a T2S person', NULL, COUNT(*) FROM T_WC_T2S_SONG_PERFORMER WHERE ID_PERSON IS NOT NULL
+UNION ALL SELECT 'movie links', SOURCE, COUNT(*) FROM T_WC_T2S_MOVIE_SONG GROUP BY SOURCE
+UNION ALL SELECT 'movie links with ID_MOVIE', NULL, COUNT(*) FROM T_WC_T2S_MOVIE_SONG WHERE ID_MOVIE IS NOT NULL
+UNION ALL SELECT 'movie links with a usage', NULL, COUNT(*) FROM T_WC_T2S_MOVIE_SONG WHERE USAGE_CODE IS NOT NULL
+UNION ALL SELECT 'series links', SOURCE, COUNT(*) FROM T_WC_T2S_SERIE_SONG GROUP BY SOURCE
+UNION ALL SELECT 'Wikipedia song rows', LANG, COUNT(*) FROM T_WC_T2S_WIKIPEDIA_SONG GROUP BY LANG
+UNION ALL SELECT 'Wikipedia song rows matched', LANG, COUNT(*) FROM T_WC_T2S_WIKIPEDIA_SONG WHERE SONG_ID_WIKIDATA IS NOT NULL GROUP BY LANG
+UNION ALL SELECT 'matched with the performer', NULL, COUNT(*) FROM T_WC_T2S_WIKIPEDIA_SONG WHERE PERFORMER_ID_WIKIDATA IS NOT NULL;
+
+-- Acceptance: Space Oddity (15 works from the links alone on 2026-12-01), and the titles the
+-- cone of song and single missed (Jingle Bells, Silent Night, Amazing Grace, Over the Rainbow).
+SELECT s.ID_WIKIDATA, s.TITLE, s.SONG_KIND, s.PERFORMER_NAME, s.MOVIE_COUNT, s.SERIE_COUNT
+FROM T_WC_T2S_SONG s
+WHERE s.DELETED = 0 AND s.TITLE IN ('Space Oddity', 'Jingle Bells', 'Silent Night', 'Amazing Grace', 'Over the Rainbow',
+                                    'La Marseillaise', 'In the Air Tonight', 'Hallelujah', 'Our House')
+ORDER BY s.TITLE, s.MOVIE_COUNT DESC;
+
+-- Most used songs.
+SELECT s.TITLE, s.SONG_KIND, s.PERFORMER_NAME, s.MOVIE_COUNT, s.SERIE_COUNT
+FROM T_WC_T2S_SONG s WHERE s.DELETED = 0 ORDER BY s.MOVIE_COUNT DESC LIMIT 25;
+
+-- 30 matched rows to read by hand: the page's title and performer against the item's.
+SELECT w.ID_ROW, w.SONG_TITLE, w.PERFORMER, w.SONG_YEAR, s.TITLE AS ITEM_TITLE, s.PERFORMER_NAME AS ITEM_PERFORMER,
+       s.RELEASE_YEAR, IF(w.PERFORMER_ID_WIKIDATA IS NULL, 'work', 'performer') AS RULE_
+FROM T_WC_T2S_WIKIPEDIA_SONG w JOIN T_WC_T2S_SONG s ON s.ID_WIKIDATA = w.SONG_ID_WIKIDATA
+ORDER BY MOD(w.ID_ROW * 7919, 100003) LIMIT 30;
+
+-- Queen songs used in movies (the question of the evaluations).
+SELECT m.MOVIE_TITLE AS MOVIE, s.TITLE AS SONG, ms.SOURCE, ms.USAGE_CODE
+FROM T_WC_T2S_SONG_PERFORMER p
+JOIN T_WC_T2S_MOVIE_SONG ms ON ms.ID_SONG = p.ID_SONG
+JOIN T_WC_T2S_SONG s ON s.ID_SONG = p.ID_SONG
+JOIN T_WC_T2S_MOVIE m ON m.ID_MOVIE = ms.ID_MOVIE
+WHERE p.PERFORMER_NAME = 'Queen'
+ORDER BY m.MOVIE_TITLE LIMIT 30;

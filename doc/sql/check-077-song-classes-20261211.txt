@@ -1,0 +1,140 @@
+-- check-077-song-classes.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-11 20:17:29 +0100
+--
++-------------+------------------------+------------+-------------------------------+
+| ID_WIKIDATA | LABEL_EN               | P31_CLASS  | CLASS_LABEL                   |
++-------------+------------------------+------------+-------------------------------+
+| Q16961225   | Amazing Grace          | Q482994    | album                         |
+| Q210211     | Amazing Grace          | Q105543609 | musical work/composition      |
+| Q3613741    | Amazing Grace          | Q482994    | album                         |
+| Q138314329  | Auld Lang Syne         | Q1464125   | web series episode            |
+| Q211939     | Auld Lang Syne         | Q105543609 | musical work/composition      |
+| Q106844140  | Ave Maria              | Q7725634   | literary work                 |
+| Q236258     | Ave Maria              | Q4167410   | Wikimedia disambiguation page |
+| Q28109084   | Ave Maria              | Q282939    | scene                         |
+| Q790310     | Ave Maria              | Q105543609 | musical work/composition      |
+| Q790311     | Ave Maria              | Q105543609 | musical work/composition      |
+| Q129177585  | Blue Moon              | Q1145276   | fictional country             |
+| Q39045528   | Blue Moon              | Q117384805 | NULL                          |
+| Q804574     | Blue Moon              | Q105543609 | musical work/composition      |
+| Q2287842    | Deck the Halls         | Q105543609 | musical work/composition      |
+| Q167545     | Happy Birthday to You  | Q105543609 | musical work/composition      |
+| Q130533650  | Jingle Bells           | Q55850593  | music track with vocals       |
+| Q406845     | Jingle Bells           | Q105543609 | musical work/composition      |
+| Q61043690   | Jingle Bells           | Q105543609 | musical work/composition      |
+| Q3210587    | La Marseillaise        | Q1002697   | periodical                    |
+| Q3210587    | La Marseillaise        | Q33134112  | société                       |
+| Q41180      | La Marseillaise        | Q23691     | national anthem               |
+| Q41180      | La Marseillaise        | Q105543609 | musical work/composition      |
+| Q131578338  | My Way                 | Q7725634   | literary work                 |
+| Q925657     | My Way                 | Q105543609 | musical work/composition      |
+| Q3349844    | Oh! Susanna            | Q4167410   | Wikimedia disambiguation page |
+| Q573938     | Oh! Susanna            | Q105543609 | musical work/composition      |
+| Q107036043  | Over the Rainbow       | Q55850593  | music track with vocals       |
+| Q112624052  | Over the Rainbow       | Q55850593  | music track with vocals       |
+| Q124161000  | Over The Rainbow       | Q55850643  | music track without lyrics    |
+| Q161402     | Over the Rainbow       | Q105543609 | musical work/composition      |
+| Q2029495    | Over the Rainbow       | Q215380    | musical group                 |
+| Q875177     | Over the Rainbow       | Q4167410   | Wikimedia disambiguation page |
+| Q95920198   | Over the Rainbow       | Q55850593  | music track with vocals       |
+| Q95921247   | Over the Rainbow       | Q55850593  | music track with vocals       |
+| Q95921503   | Over the Rainbow       | Q55850593  | music track with vocals       |
+| Q3960502    | Silent Night           | Q4167410   | Wikimedia disambiguation page |
+| Q7514622    | Silent Night           | Q58483083  | dramatico-musical work        |
+| Q1115636    | Stand by Me            | Q4830453   | business                      |
+| Q1513654    | Stand by Me            | Q105543609 | musical work/composition      |
+| Q944632     | What a Wonderful World | Q105543609 | musical work/composition      |
+| Q94556714   | What a Wonderful World | Q55850593  | music track with vocals       |
++-------------+------------------------+------------+-------------------------------+
++------------+---------------------------------------------------+---------+------------+
+| P31_CLASS  | CLASS_LABEL                                       | TARGETS | WORK_LINKS |
++------------+---------------------------------------------------+---------+------------+
+| Q215380    | musical group                                     |    4720 |      16214 |
+| Q105543609 | musical work/composition                          |    4727 |      11068 |
+| Q188451    | music genre                                       |     614 |      10131 |
+| Q18127     | record label                                      |     655 |       8670 |
+| Q81947509  | album type                                        |       9 |       8113 |
+| Q5         | human                                             |    2927 |       6833 |
+| Q483394    | genre                                             |      17 |       4265 |
+| Q115211517 | musical concept                                   |      34 |       4250 |
+| Q1288568   | modern language                                   |      98 |       2814 |
+| Q35127     | website                                           |     108 |       2316 |
+| Q33742     | natural language                                  |      77 |       2271 |
+| Q482994    | album                                             |    1946 |       2201 |
+| Q5741069   | rock band                                         |     351 |       2164 |
+| Q4830453   | business                                          |     339 |       2157 |
+| Q9212979   | musical duo                                       |     305 |       2062 |
+| Q431289    | brand                                             |      41 |       1722 |
+| Q106043376 | music release type                                |      10 |       1487 |
+| Q109288825 | male duo                                          |     138 |       1432 |
+| Q110295396 | type of musical instrument                        |     146 |       1413 |
+| Q151885    | concept                                           |      19 |       1360 |
+| Q11696608  | element of music                                  |       6 |       1351 |
+| Q140354262 | NULL                                              |       1 |       1318 |
+| Q1762059   | film production company                           |     102 |       1253 |
+| Q14795564  | point in time with respect to recurrent timeframe |     331 |       1194 |
+| Q2442401   | record company                                    |      58 |       1169 |
+| Q66715801  | musical profession                                |      38 |       1074 |
+| Q58483083  | dramatico-musical work                            |     339 |       1012 |
+| Q6576792   | online community                                  |      14 |        894 |
+| Q59152282  | video streaming service                           |      21 |        816 |
+| Q12737077  | occupation                                        |      71 |        810 |
+| Q108037652 | audio release format                              |       7 |        796 |
+| Q59825643  | NULL                                              |       5 |        792 |
+| Q17558136  | YouTube channel                                   |       3 |        791 |
+| Q51929311  | largest city                                      |      54 |        789 |
+| Q559856    | online video platform                             |       6 |        756 |
+| Q122759350 | user-generated content platform                   |       5 |        755 |
+| Q102336293 | live streaming service                            |       3 |        740 |
+| Q6256      | country                                           |     104 |        713 |
+| Q3624078   | sovereign state                                   |     108 |        697 |
+| Q515       | city                                              |     130 |        684 |
+| Q373899    | record chart                                      |      54 |        608 |
+| Q11862829  | academic discipline                               |      36 |        599 |
+| Q1549591   | big city                                          |     211 |        591 |
+| Q783794    | company                                           |      43 |        572 |
+| Q82036085  | physical media format                             |       3 |        569 |
+| Q200250    | metropolis                                        |      37 |        558 |
+| Q862597    | musical form                                      |      56 |        557 |
+| Q63981612  | product category                                  |       7 |        534 |
+| Q286576    | register                                          |       3 |        512 |
+| Q24579448  | podcast directory                                 |       6 |        504 |
+| Q891723    | public company                                    |      71 |        490 |
+| Q174844    | megacity                                          |      28 |        479 |
+| Q11271835  | state capital                                     |      13 |        472 |
+| Q47018478  | NULL                                              |     160 |        450 |
+| Q399495    | standard language                                 |       8 |        440 |
+| Q641066    | girl group                                        |     119 |        427 |
+| Q54982412  | songwriting team                                  |      40 |        427 |
+| Q43229     | organization                                      |      93 |        402 |
+| Q839470    | sacred language                                   |       2 |        388 |
+| Q163740    | nonprofit organization                            |      72 |        387 |
++------------+---------------------------------------------------+---------+------------+
++------------+--------------------------+-------------------+
+| ROOT       | ROOT_LABEL               | DIRECT_SUBCLASSES |
++------------+--------------------------+-------------------+
+| Q105543609 | musical work/composition |                10 |
+| Q2188189   | musical work             |                28 |
+| Q207628    | composed musical work    |               175 |
+| Q484692    | hymn                     |                16 |
+| Q23691     | national anthem          |                 2 |
+| Q482994    | album                    |                39 |
+| Q7366      | song                     |               183 |
+| Q134556    | single                   |                27 |
++------------+--------------------------+-------------------+
++----------+------------+-------------------------------------+-------------+-------------------------------------+
+| ID_CHILD | ID_PARENT  | PARENT_LABEL                        | GRANDPARENT | GRANDPARENT_LABEL                   |
++----------+------------+-------------------------------------+-------------+-------------------------------------+
+| Q134556  | Q108346082 | release group                       | Q140007694  | song, audio track, or release group |
+| Q134556  | Q108346082 | release group                       | Q16887380   | group                               |
+| Q134556  | Q7302866   | audio track                         | Q115669410  | audio release                       |
+| Q134556  | Q7302866   | audio track                         | Q140007694  | song, audio track, or release group |
+| Q134556  | Q7302866   | audio track                         | Q17537576   | creative work                       |
+| Q134556  | Q7302866   | audio track                         | Q2188189    | musical work                        |
+| Q134556  | Q7302866   | audio track                         | Q3302947    | audio recording                     |
+| Q134556  | Q7302866   | audio track                         | Q49017950   | recorded music                      |
+| Q7366    | Q114586269 | lyrico-musical work                 | Q105543609  | musical work/composition            |
+| Q7366    | Q114586269 | lyrico-musical work                 | Q207628     | composed musical work               |
+| Q7366    | Q114586269 | lyrico-musical work                 | Q7725634    | literary work                       |
+| Q7366    | Q140007694 | song, audio track, or release group | Q2188189    | musical work                        |
++----------+------------+-------------------------------------+-------------+-------------------------------------+

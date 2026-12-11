@@ -4508,6 +4508,363 @@ def f_buildworkfinancetable():
 
 
 # ---------------------------------------------------------------------------------------------
+# TMDB-MOVIE-PREPROCESS-077: songs used in movies and series (process 77)
+# ---------------------------------------------------------------------------------------------
+
+# The song cone: an item is a song when one of its P31 classes falls under these roots (P279
+# closure of T_WC_WIKIDATA_SUBCLASS). Order is priority: a class reached from two roots keeps the
+# kind of the first. Q105543609 "musical work/composition" and Q207628 "composed musical work" were
+# added on 2026-12-11: Wikidata files most carols, hymns, anthems and standards under them and under
+# nothing else (Jingle Bells, Amazing Grace, Auld Lang Syne, Over the Rainbow, My Way: P31
+# Q105543609 only), so a cone of song and single alone missed the titles the pages name most
+# (check-077-song-classes-20261211.txt).
+ARR_SONG_CLASS_ROOTS = (("Q134556", "single"), ("Q7366", "song"), ("Q105543609", "work"), ("Q207628", "work"))
+# Classes removed from the cone with everything under them: albums, recordings of one performance
+# (a "music track with vocals" item exists per release: eight items titled Over the Rainbow, which
+# would make every title ambiguous) and stage works (operas, musicals: not a song a film plays).
+ARR_SONG_CLASS_EXCLUDED = ("Q482994", "Q55850593", "Q55850643", "Q58483083")
+
+
+def _f_songkey(strexpr, blndropthe=False):
+    """SQL expression: lower case, every character that is not a letter, digit or space turned
+    into a space, spaces collapsed and trimmed; for a performer, a leading "the " dropped too
+    (the page writes "Beatles" as often as "The Beatles"). (*UCP) makes [:alnum:] Unicode-aware:
+    without it accented letters became spaces and "Céline" no longer met "Celine Dion"."""
+    strkey = f"TRIM(REGEXP_REPLACE(REGEXP_REPLACE(LOWER({strexpr}), '(*UCP)[^[:alnum:] ]+', ' '), ' +', ' '))"
+    if blndropthe:
+        strkey = f"REGEXP_REPLACE({strkey}, '^the ', '')"
+    return f"LEFT({strkey}, 300)"
+
+
+def _f_songstep(cursor, strstep, strsql, params=None):
+    """One step of process 77, named before it runs (lesson of process 72)."""
+    print(f"77:   {strstep} ...", flush=True)
+    cursor.execute(strsql, params)
+    return cursor.rowcount
+
+
+def f_songschemamissing():
+    """Return what migration-077-song-performer.sql has not added yet, "" when all is there."""
+    cursor = cp.connectioncp.cursor()
+    try:
+        cursor.execute(
+            "SELECT SUM(TABLE_NAME = 'T_WC_T2S_SONG' AND COLUMN_NAME = 'PERFORMER_NAME') AS SONG_COL, "
+            "SUM(TABLE_NAME = 'T_WC_T2S_SONG_PERFORMER') AS PERF_TABLE, "
+            "SUM(TABLE_NAME IN ('T_WC_T2S_MOVIE_SONG', 'T_WC_T2S_SERIE_SONG') AND COLUMN_NAME IN ('USAGE_CODE', 'PAGE_PERFORMER')) AS LINK_COLS "
+            "FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
+            "AND TABLE_NAME IN ('T_WC_T2S_SONG', 'T_WC_T2S_SONG_PERFORMER', 'T_WC_T2S_MOVIE_SONG', 'T_WC_T2S_SERIE_SONG')")
+        arrrow = cursor.fetchone() or {}
+    finally:
+        cursor.close()
+    arrmissing = []
+    if not int(arrrow.get("SONG_COL") or 0):
+        arrmissing.append("T_WC_T2S_SONG.PERFORMER_NAME")
+    if not int(arrrow.get("PERF_TABLE") or 0):
+        arrmissing.append("T_WC_T2S_SONG_PERFORMER")
+    if int(arrrow.get("LINK_COLS") or 0) < 4:
+        arrmissing.append("USAGE_CODE / PAGE_PERFORMER on the link tables")
+    if arrmissing:
+        return "doc/sql/migration-077-song-performer.sql not applied (missing: " + ", ".join(arrmissing) + ")"
+    return ""
+
+
+def f_buildsongtables():
+    """Rebuild the songs of the T2S read-model (process 77), set-based, in four parts.
+
+    1. T_WC_T2S_SONG: every item whose P31 falls in the song cone (ARR_SONG_CLASS_ROOTS minus
+       ARR_SONG_CLASS_EXCLUDED), with its English and French labels, kind, year (P577) and
+       performers (P175). Upsert keyed on ID_WIKIDATA, so ID_SONG stays stable; an item that left
+       the cone goes DELETED = 1.
+    2. T_WC_T2S_SONG_PERFORMER: one row per song and P175 target, ID_PERSON when the target is a
+       T2S person. Rebuilt in full.
+    3. The songs Claude read on Wikipedia pages (T_WC_T2S_WIKIPEDIA_SONG, written by
+       wikipedia-crawler, title and performer as the page writes them) are matched to a song
+       item, and SONG_ID_WIKIDATA / PERFORMER_ID_WIKIDATA are written back on those rows. Rule,
+       measured on 2026-12-11 (check-077-song-match-measure-20261211.txt), where the title alone
+       picked a different song with the same name as often as the right one ("Our House" by
+       Crosby, Stills, Nash & Young matched to the Madness song):
+         - normalised title equal to the English or French label of a song item;
+         - among those candidates, the ones whose performer agrees with the page (equal, or one
+           contained in the other on word bounds, at least 4 characters: "Dr. Dre feat. Eminem"
+           meets "Dr. Dre"); one of them: matched; several: the one whose year agrees, if alone;
+         - no performer agreement: matched only when the title has a single candidate AND that
+           item has no performer at all AND is of kind 'work' (a traditional or composed work:
+           every recording of Jingle Bells is the same song). A song or single without P175 is
+           incomplete data, not a standard: the dry run of 2026-12-11 matched pop titles such as
+           "Who" or "Pretty Baby" through it. Otherwise left unmatched, never guessed.
+       An unmatched row stays readable as text: the API falls back on SONG_TITLE (option C).
+    4. T_WC_T2S_MOVIE_SONG and T_WC_T2S_SERIE_SONG, rebuilt in one transaction (readers see the
+       old rows until the commit): links of the music sections of the Wikipedia pages to a song
+       item (source wikipedia_link, English first), Wikidata P942 / P2550 / P10664 (wikidata),
+       then the matched rows of part 3 (llm), which on a work and song already linked only fill
+       USAGE_CODE, PAGE_PERFORMER and EVIDENCE.
+
+    No DELETED filter on the V2 statement reads (house rule, see f_buildworkfinancetable);
+    deprecated statements are left out. Returns the counts.
+    """
+    connection = cp.connectioncp
+    cursor = connection.cursor()
+    arrresult = {}
+    strnow = datetime.now(cp.paris_tz).strftime("%Y-%m-%d %H:%M:%S")
+    strtoday = strnow[:10]
+    lnguser = cp.lnguseridsession
+    strcharset = "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    strnotdeprecated = "(st.`RANK` IS NULL OR st.`RANK` <> 'deprecated')"
+    try:
+        cursor.execute("SET SESSION innodb_lock_wait_timeout = 120")
+        f_readwithoutlocking(cursor, "77")
+
+        # ---- 1. The song cone and the song items ------------------------------------------
+        for strtmp in ("tmp_song_class", "tmp_song_excluded", "tmp_song_item", "tmp_song_perf",
+                       "tmp_song_key", "tmp_song_year", "tmp_song_pkey", "tmp_song_ws", "tmp_song_cand", "tmp_song_match"):
+            cursor.execute(f"DROP TEMPORARY TABLE IF EXISTS {strtmp}")
+        cursor.execute("CREATE TEMPORARY TABLE tmp_song_class (ID_CLASS VARCHAR(50) NOT NULL PRIMARY KEY, KIND VARCHAR(10) NOT NULL) " + strcharset)
+        cursor.execute("CREATE TEMPORARY TABLE tmp_song_excluded (ID_CLASS VARCHAR(50) NOT NULL PRIMARY KEY) " + strcharset)
+        # The CAST of the anchor is not decorative: without it MariaDB types the recursive column on
+        # the length of the literal and rejects its own Q-ids (error 1406, see f_buildlocationclasstable).
+        strclosure = ("WITH RECURSIVE c (qid) AS (\n"
+                      "  SELECT CAST(%s AS CHAR(50)) COLLATE utf8mb4_unicode_ci\n"
+                      "  UNION SELECT sc.ID_CHILD FROM T_WC_WIKIDATA_SUBCLASS sc JOIN c ON c.qid = sc.ID_PARENT WHERE sc.DELETED = 0\n"
+                      ") ")
+        for strroot, strkind in ARR_SONG_CLASS_ROOTS:
+            _f_songstep(cursor, f"1. cone of {strroot} ({strkind})",
+                        "INSERT IGNORE INTO tmp_song_class (ID_CLASS, KIND)\n" + strclosure + "SELECT qid, %s FROM c",
+                        (strroot, strkind))
+        for strroot in ARR_SONG_CLASS_EXCLUDED:
+            _f_songstep(cursor, f"1. excluded cone of {strroot}",
+                        "INSERT IGNORE INTO tmp_song_excluded (ID_CLASS)\n" + strclosure + "SELECT qid FROM c", (strroot,))
+        # The song cone itself stays even when an excluded class has a song class under it.
+        cursor.execute("DELETE c FROM tmp_song_class c JOIN tmp_song_excluded x ON x.ID_CLASS = c.ID_CLASS "
+                       "WHERE c.ID_CLASS NOT IN ('Q134556', 'Q7366', 'Q105543609', 'Q207628')")
+        cursor.execute("SELECT KIND, COUNT(*) AS N FROM tmp_song_class GROUP BY KIND")
+        arrclasses = {r["KIND"]: int(r["N"]) for r in cursor.fetchall()}
+        print(f"77:   song classes {arrclasses}")
+        # Floor: 862 song and 35 single classes on 2026-12-11. Far fewer means the subclass graph
+        # is missing; rebuilding from it would mark nearly every song deleted.
+        if arrclasses.get("song", 0) < 400:
+            raise RuntimeError(f"song cone too small ({arrclasses}): T_WC_WIKIDATA_SUBCLASS incomplete, nothing rebuilt")
+
+        cursor.execute("CREATE TEMPORARY TABLE tmp_song_item (ID_WIKIDATA VARCHAR(50) NOT NULL PRIMARY KEY, KIND VARCHAR(10) NOT NULL) " + strcharset)
+        _f_songstep(cursor, "1. song items (P31 in the cone)", (
+            "INSERT INTO tmp_song_item (ID_WIKIDATA, KIND)\n"
+            "SELECT st.ID_WIKIDATA,\n"
+            "       CASE WHEN MAX(c.KIND = 'single') THEN 'single' WHEN MAX(c.KIND = 'song') THEN 'song' ELSE 'work' END\n"
+            "FROM tmp_song_class c\n"
+            "JOIN T_WC_WIKIDATA_ITEM_VALUE v ON v.ID_ITEM = c.ID_CLASS\n"
+            "JOIN T_WC_WIKIDATA_STATEMENT st ON st.ID_STATEMENT = v.ID_STATEMENT AND st.ID_PROPERTY = 'P31'\n"
+            f"WHERE {strnotdeprecated}\n"
+            "GROUP BY st.ID_WIKIDATA"))
+
+        # Performers (P175), with their labels from the person or item table.
+        cursor.execute(
+            "CREATE TEMPORARY TABLE tmp_song_perf (SONG_ID_WIKIDATA VARCHAR(50) NOT NULL, PERFORMER_ID_WIKIDATA VARCHAR(50) NOT NULL,"
+            " NAME_EN VARCHAR(500) NULL, NAME_FR VARCHAR(500) NULL, DISPLAY_ORDER INT NULL,"
+            " PRIMARY KEY (SONG_ID_WIKIDATA, PERFORMER_ID_WIKIDATA)) " + strcharset)
+        _f_songstep(cursor, "1. performers (P175)", (
+            "INSERT IGNORE INTO tmp_song_perf (SONG_ID_WIKIDATA, PERFORMER_ID_WIKIDATA, NAME_EN, NAME_FR, DISPLAY_ORDER)\n"
+            "SELECT st.ID_WIKIDATA, v.ID_ITEM, COALESCE(p.LABEL_EN, i.LABEL_EN),\n"
+            "       NULLIF(JSON_UNQUOTE(JSON_EXTRACT(COALESCE(p.LABELS_JSON, i.LABELS_JSON), '$.fr')), 'null'),\n"
+            "       st.DISPLAY_ORDER\n"
+            "FROM tmp_song_item s\n"
+            "JOIN T_WC_WIKIDATA_STATEMENT st ON st.ID_WIKIDATA = s.ID_WIKIDATA AND st.ID_PROPERTY = 'P175'\n"
+            "JOIN T_WC_WIKIDATA_ITEM_VALUE v ON v.ID_STATEMENT = st.ID_STATEMENT\n"
+            "LEFT JOIN T_WC_WIKIDATA_PERSON p ON p.ID_WIKIDATA = v.ID_ITEM\n"
+            "LEFT JOIN T_WC_WIKIDATA_ITEM i ON i.ID_WIKIDATA = v.ID_ITEM\n"
+            f"WHERE {strnotdeprecated}\n"
+            "ORDER BY st.ID_WIKIDATA, st.DISPLAY_ORDER"))
+
+        # TIM_UPDATED first: it must compare the OLD values, before the assignments below.
+        strsongcols = ("TITLE", "TITLE_FR", "SONG_KIND", "RELEASE_YEAR", "PERFORMER_NAME")
+        strunchanged = " AND ".join(f"T_WC_T2S_SONG.{c} <=> VALUES({c})" for c in strsongcols)
+        arrresult["songs_upserted"] = _f_songstep(cursor, "1. UPSERT into T_WC_T2S_SONG", (
+            "INSERT INTO T_WC_T2S_SONG (ID_WIKIDATA, TITLE, TITLE_FR, SONG_KIND, RELEASE_YEAR, PERFORMER_NAME,\n"
+            "  DELETED, ID_CREATOR, DAT_CREAT, ID_OWNER, TIM_UPDATED, ID_USER_UPDATED)\n"
+            "SELECT s.ID_WIKIDATA, LEFT(i.LABEL_EN, 500),\n"
+            "       LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(i.LABELS_JSON, '$.fr')), 'null'), 500),\n"
+            "       s.KIND,\n"
+            "       (SELECT MIN(t.YEAR_VALUE) FROM T_WC_WIKIDATA_STATEMENT st JOIN T_WC_WIKIDATA_TIME_VALUE t ON t.ID_STATEMENT = st.ID_STATEMENT\n"
+            f"        WHERE st.ID_WIKIDATA = s.ID_WIKIDATA AND st.ID_PROPERTY = 'P577' AND {strnotdeprecated}),\n"
+            "       (SELECT LEFT(GROUP_CONCAT(COALESCE(pf.NAME_EN, pf.NAME_FR) ORDER BY pf.DISPLAY_ORDER SEPARATOR ' & '), 500)\n"
+            "        FROM tmp_song_perf pf WHERE pf.SONG_ID_WIKIDATA = s.ID_WIKIDATA),\n"
+            "       0, %s, %s, %s, %s, %s\n"
+            "FROM tmp_song_item s\n"
+            "JOIN T_WC_WIKIDATA_ITEM i ON i.ID_WIKIDATA = s.ID_WIKIDATA\n"
+            "WHERE i.LABEL_EN IS NOT NULL OR JSON_EXTRACT(i.LABELS_JSON, '$.fr') IS NOT NULL\n"
+            "ON DUPLICATE KEY UPDATE\n"
+            f"  TIM_UPDATED = IF({strunchanged} AND T_WC_T2S_SONG.DELETED <=> 0, T_WC_T2S_SONG.TIM_UPDATED, VALUES(TIM_UPDATED)),\n"
+            + ",\n".join(f"  {c} = VALUES({c})" for c in strsongcols) + ",\n"
+            "  DELETED = 0,\n"
+            "  DAT_CREAT = COALESCE(T_WC_T2S_SONG.DAT_CREAT, VALUES(DAT_CREAT))"),
+            (lnguser, strtoday, lnguser, strnow, lnguser))
+        arrresult["songs_deleted"] = _f_songstep(cursor, "1. songs that left the cone go DELETED = 1", (
+            "UPDATE T_WC_T2S_SONG x LEFT JOIN tmp_song_item s ON s.ID_WIKIDATA = x.ID_WIKIDATA\n"
+            "SET x.DELETED = 1, x.TIM_UPDATED = %s\n"
+            "WHERE s.ID_WIKIDATA IS NULL AND COALESCE(x.DELETED, 0) = 0"), (strnow,))
+        connection.commit()
+
+        # ---- 2. T_WC_T2S_SONG_PERFORMER -----------------------------------------------------
+        _f_songstep(cursor, "2. DELETE T_WC_T2S_SONG_PERFORMER", "DELETE FROM T_WC_T2S_SONG_PERFORMER")
+        arrresult["performer_rows"] = _f_songstep(cursor, "2. INSERT T_WC_T2S_SONG_PERFORMER", (
+            "INSERT INTO T_WC_T2S_SONG_PERFORMER (ID_SONG, SONG_ID_WIKIDATA, PERFORMER_ID_WIKIDATA, PERFORMER_NAME, PERFORMER_NAME_FR,\n"
+            "  ID_PERSON, DISPLAY_ORDER, DELETED, ID_CREATOR, DAT_CREAT, ID_OWNER, TIM_UPDATED, ID_USER_UPDATED)\n"
+            "SELECT so.ID_SONG, pf.SONG_ID_WIKIDATA, pf.PERFORMER_ID_WIKIDATA, LEFT(COALESCE(pf.NAME_EN, pf.NAME_FR), 500), LEFT(pf.NAME_FR, 500),\n"
+            "       (SELECT MIN(tp.ID_PERSON) FROM T_WC_T2S_PERSON tp WHERE tp.ID_WIKIDATA = pf.PERFORMER_ID_WIKIDATA AND COALESCE(tp.DELETED, 0) = 0),\n"
+            "       pf.DISPLAY_ORDER, 0, %s, %s, %s, %s, %s\n"
+            "FROM tmp_song_perf pf\n"
+            "JOIN T_WC_T2S_SONG so ON so.ID_WIKIDATA = pf.SONG_ID_WIKIDATA AND so.DELETED = 0"),
+            (lnguser, strtoday, lnguser, strnow, lnguser))
+        connection.commit()
+
+        # ---- 3. Matching the songs Claude read ----------------------------------------------
+        cursor.execute("CREATE TEMPORARY TABLE tmp_song_key (TKEY VARCHAR(300) NOT NULL, ID_WIKIDATA VARCHAR(50) NOT NULL, PRIMARY KEY (TKEY, ID_WIKIDATA)) " + strcharset)
+        _f_songstep(cursor, "3. title keys of the songs", (
+            "INSERT IGNORE INTO tmp_song_key (TKEY, ID_WIKIDATA)\n"
+            f"SELECT {_f_songkey('x.LBL')}, x.ID_WIKIDATA FROM (\n"
+            "  SELECT ID_WIKIDATA, TITLE AS LBL FROM T_WC_T2S_SONG WHERE DELETED = 0 AND TITLE IS NOT NULL\n"
+            "  UNION ALL SELECT ID_WIKIDATA, TITLE_FR FROM T_WC_T2S_SONG WHERE DELETED = 0 AND TITLE_FR IS NOT NULL\n"
+            ") x"))
+        cursor.execute("DELETE FROM tmp_song_key WHERE TKEY = ''")
+        cursor.execute("CREATE TEMPORARY TABLE tmp_song_year (ID_WIKIDATA VARCHAR(50) NOT NULL, YR SMALLINT NOT NULL, PRIMARY KEY (ID_WIKIDATA, YR)) " + strcharset)
+        _f_songstep(cursor, "3. years of the songs (P577)", (
+            "INSERT IGNORE INTO tmp_song_year (ID_WIKIDATA, YR)\n"
+            "SELECT st.ID_WIKIDATA, t.YEAR_VALUE FROM tmp_song_item s\n"
+            "JOIN T_WC_WIKIDATA_STATEMENT st ON st.ID_WIKIDATA = s.ID_WIKIDATA AND st.ID_PROPERTY = 'P577'\n"
+            "JOIN T_WC_WIKIDATA_TIME_VALUE t ON t.ID_STATEMENT = st.ID_STATEMENT\n"
+            f"WHERE {strnotdeprecated} AND t.YEAR_VALUE IS NOT NULL"))
+        cursor.execute(
+            "CREATE TEMPORARY TABLE tmp_song_pkey (ID_WIKIDATA VARCHAR(50) NOT NULL, PKEY VARCHAR(300) NOT NULL,"
+            " PERFORMER_ID_WIKIDATA VARCHAR(50) NOT NULL, PRIMARY KEY (ID_WIKIDATA, PKEY)) " + strcharset)
+        _f_songstep(cursor, "3. performer keys of the songs", (
+            "INSERT IGNORE INTO tmp_song_pkey (ID_WIKIDATA, PKEY, PERFORMER_ID_WIKIDATA)\n"
+            f"SELECT x.SONG_ID_WIKIDATA, {_f_songkey('x.LBL', True)}, x.PERFORMER_ID_WIKIDATA FROM (\n"
+            "  SELECT SONG_ID_WIKIDATA, PERFORMER_ID_WIKIDATA, NAME_EN AS LBL FROM tmp_song_perf WHERE NAME_EN IS NOT NULL\n"
+            "  UNION ALL SELECT SONG_ID_WIKIDATA, PERFORMER_ID_WIKIDATA, NAME_FR FROM tmp_song_perf WHERE NAME_FR IS NOT NULL\n"
+            ") x"))
+        cursor.execute("DELETE FROM tmp_song_pkey WHERE PKEY = ''")
+        cursor.execute(
+            "CREATE TEMPORARY TABLE tmp_song_ws (ID_ROW INT NOT NULL PRIMARY KEY, TKEY VARCHAR(300) NOT NULL, PKEY VARCHAR(300) NULL,"
+            " SONG_YEAR SMALLINT NULL, KEY (TKEY)) " + strcharset)
+        arrresult["wikipedia_rows"] = _f_songstep(cursor, "3. keys of the Wikipedia rows", (
+            "INSERT INTO tmp_song_ws (ID_ROW, TKEY, PKEY, SONG_YEAR)\n"
+            f"SELECT ID_ROW, {_f_songkey('SONG_TITLE')}, NULLIF({_f_songkey('PERFORMER', True)}, ''), SONG_YEAR\n"
+            "FROM T_WC_T2S_WIKIPEDIA_SONG WHERE COALESCE(DELETED, 0) = 0"))
+        # One row per (Wikipedia row, candidate song). PERF_ID is the performer that agreed.
+        cursor.execute(
+            "CREATE TEMPORARY TABLE tmp_song_cand (ID_ROW INT NOT NULL, ID_WIKIDATA VARCHAR(50) NOT NULL, PERF_ID VARCHAR(50) NULL,"
+            " YEAR_OK TINYINT NOT NULL, HAS_PERF TINYINT NOT NULL, PRIMARY KEY (ID_ROW, ID_WIKIDATA)) " + strcharset)
+        _f_songstep(cursor, "3. candidates (title equal)", (
+            "INSERT INTO tmp_song_cand (ID_ROW, ID_WIKIDATA, PERF_ID, YEAR_OK, HAS_PERF)\n"
+            "SELECT w.ID_ROW, k.ID_WIKIDATA,\n"
+            "       (SELECT MIN(p.PERFORMER_ID_WIKIDATA) FROM tmp_song_pkey p\n"
+            "        WHERE p.ID_WIKIDATA = k.ID_WIKIDATA AND w.PKEY IS NOT NULL\n"
+            "          AND (p.PKEY = w.PKEY\n"
+            "               OR (CHAR_LENGTH(p.PKEY) >= 4 AND LOCATE(CONCAT(' ', p.PKEY, ' '), CONCAT(' ', w.PKEY, ' ')) > 0)\n"
+            "               OR (CHAR_LENGTH(w.PKEY) >= 4 AND LOCATE(CONCAT(' ', w.PKEY, ' '), CONCAT(' ', p.PKEY, ' ')) > 0))),\n"
+            "       EXISTS (SELECT 1 FROM tmp_song_year y WHERE y.ID_WIKIDATA = k.ID_WIKIDATA AND y.YR = w.SONG_YEAR),\n"
+            "       EXISTS (SELECT 1 FROM tmp_song_perf pf WHERE pf.SONG_ID_WIKIDATA = k.ID_WIKIDATA)\n"
+            "FROM tmp_song_ws w JOIN tmp_song_key k ON k.TKEY = w.TKEY\n"
+            "GROUP BY w.ID_ROW, k.ID_WIKIDATA"))
+        cursor.execute(
+            "CREATE TEMPORARY TABLE tmp_song_match (ID_ROW INT NOT NULL PRIMARY KEY, SONG_ID_WIKIDATA VARCHAR(50) NOT NULL,"
+            " PERFORMER_ID_WIKIDATA VARCHAR(50) NULL, RULE_ VARCHAR(20) NOT NULL) " + strcharset)
+        # a. One candidate whose performer agrees.
+        arrresult["match_performer"] = _f_songstep(cursor, "3a. one candidate with the performer", (
+            "INSERT INTO tmp_song_match (ID_ROW, SONG_ID_WIKIDATA, PERFORMER_ID_WIKIDATA, RULE_)\n"
+            "SELECT ID_ROW, MIN(ID_WIKIDATA), MIN(PERF_ID), 'performer' FROM tmp_song_cand\n"
+            "WHERE PERF_ID IS NOT NULL GROUP BY ID_ROW HAVING COUNT(*) = 1"))
+        # b. Several with the performer, one of them with the year. A row already matched by (a)
+        #    has one performer candidate, so it can only give the same song here: INSERT IGNORE.
+        arrresult["match_performer_year"] = _f_songstep(cursor, "3b. several with the performer, one with the year", (
+            "INSERT IGNORE INTO tmp_song_match (ID_ROW, SONG_ID_WIKIDATA, PERFORMER_ID_WIKIDATA, RULE_)\n"
+            "SELECT ID_ROW, MIN(ID_WIKIDATA), MIN(PERF_ID), 'performer_year' FROM tmp_song_cand c\n"
+            "WHERE PERF_ID IS NOT NULL AND YEAR_OK = 1\n"
+            "GROUP BY ID_ROW HAVING COUNT(*) = 1"))
+        # c. No performer agreement: a single candidate that has no performer at all (such a row
+        #    has no PERF_ID, so (a) and (b) never took it).
+        arrresult["match_work"] = _f_songstep(cursor, "3c. single candidate without any performer", (
+            "INSERT IGNORE INTO tmp_song_match (ID_ROW, SONG_ID_WIKIDATA, PERFORMER_ID_WIKIDATA, RULE_)\n"
+            "SELECT ID_ROW, MIN(ID_WIKIDATA), NULL, 'work' FROM tmp_song_cand c\n"
+            "GROUP BY ID_ROW HAVING COUNT(*) = 1 AND MAX(HAS_PERF) = 0\n"
+            "  AND MIN(ID_WIKIDATA) IN (SELECT ID_WIKIDATA FROM tmp_song_item WHERE KIND = 'work')"))
+        cursor.execute("SELECT COUNT(DISTINCT ID_ROW) AS N FROM tmp_song_cand")
+        arrresult["rows_with_candidate"] = int((cursor.fetchone() or {}).get("N") or 0)
+        _f_songstep(cursor, "3. write SONG_ID_WIKIDATA / PERFORMER_ID_WIKIDATA on the Wikipedia rows", (
+            "UPDATE T_WC_T2S_WIKIPEDIA_SONG w LEFT JOIN tmp_song_match m ON m.ID_ROW = w.ID_ROW\n"
+            "SET w.SONG_ID_WIKIDATA = m.SONG_ID_WIKIDATA, w.PERFORMER_ID_WIKIDATA = m.PERFORMER_ID_WIKIDATA\n"
+            "WHERE NOT (w.SONG_ID_WIKIDATA <=> m.SONG_ID_WIKIDATA AND w.PERFORMER_ID_WIKIDATA <=> m.PERFORMER_ID_WIKIDATA)"))
+        connection.commit()
+
+        # ---- 4. The work-to-song links, in one transaction -----------------------------------
+        for strkind, strlink, strworkcol, strwiki in (("movie", "T_WC_T2S_MOVIE_SONG", "MOVIE_ID_WIKIDATA", "T_WC_WIKIDATA_MOVIE"),
+                                                      ("serie", "T_WC_T2S_SERIE_SONG", "SERIE_ID_WIKIDATA", "T_WC_WIKIDATA_SERIE")):
+            _f_songstep(cursor, f"4. DELETE {strlink}", f"DELETE FROM {strlink}")
+            # English first: INSERT IGNORE keeps the English row when both pages link the song.
+            arrresult[f"{strkind}_wikipedia_link"] = _f_songstep(cursor, f"4. {strlink} from the music-section links", (
+                f"INSERT IGNORE INTO {strlink} ({strworkcol}, SONG_ID_WIKIDATA, SOURCE, LANG, DELETED, ID_CREATOR, DAT_CREAT, ID_OWNER, TIM_UPDATED, ID_USER_UPDATED)\n"
+                "SELECT s.ID_WIKIDATA, l.TARGET_ID_WIKIDATA, 'wikipedia_link', s.LANG, 0, %s, %s, %s, %s, %s\n"
+                "FROM T_WC_WIKIPEDIA_PAGE_LANG_SECTION s\n"
+                "JOIN T_WC_WIKIPEDIA_PAGE_LANG_LINK l ON l.ID_WIKIDATA = s.ID_WIKIDATA AND l.LANG = s.LANG AND l.SECTION_DISPLAY_ORDER = s.DISPLAY_ORDER\n"
+                "JOIN T_WC_T2S_SONG so ON so.ID_WIKIDATA = l.TARGET_ID_WIKIDATA AND so.DELETED = 0\n"
+                f"WHERE COALESCE(s.DELETED, 0) = 0 AND s.ITEM_TYPE = '{strkind}' AND s.LANG IN ('en', 'fr')\n"
+                "  AND LOWER(s.TITLE) REGEXP 'soundtrack|music|songs?|musique|bande originale|bande.son|chansons?'\n"
+                "  AND COALESCE(l.DELETED, 0) = 0\n"
+                "ORDER BY s.LANG"), (lnguser, strtoday, lnguser, strnow, lnguser))
+            arrresult[f"{strkind}_wikidata"] = _f_songstep(cursor, f"4. {strlink} from Wikidata P942 / P2550 / P10664", (
+                f"INSERT IGNORE INTO {strlink} ({strworkcol}, SONG_ID_WIKIDATA, SOURCE, DELETED, ID_CREATOR, DAT_CREAT, ID_OWNER, TIM_UPDATED, ID_USER_UPDATED)\n"
+                "SELECT st.ID_WIKIDATA, v.ID_ITEM, 'wikidata', 0, %s, %s, %s, %s, %s\n"
+                "FROM T_WC_WIKIDATA_STATEMENT st\n"
+                "JOIN T_WC_WIKIDATA_ITEM_VALUE v ON v.ID_STATEMENT = st.ID_STATEMENT\n"
+                "JOIN T_WC_T2S_SONG so ON so.ID_WIKIDATA = v.ID_ITEM AND so.DELETED = 0\n"
+                f"JOIN {strwiki} w ON w.ID_WIKIDATA = st.ID_WIKIDATA\n"
+                f"WHERE st.ID_PROPERTY IN ('P942', 'P2550', 'P10664') AND {strnotdeprecated}"),
+                (lnguser, strtoday, lnguser, strnow, lnguser))
+            # The matched rows of part 3. On a work and song already linked, only the empty
+            # USAGE_CODE, PAGE_PERFORMER and EVIDENCE are filled (the English row comes first).
+            arrresult[f"{strkind}_llm"] = _f_songstep(cursor, f"4. {strlink} from the matched Wikipedia rows", (
+                f"INSERT INTO {strlink} ({strworkcol}, SONG_ID_WIKIDATA, SOURCE, LANG, USAGE_CODE, PAGE_PERFORMER, EVIDENCE,\n"
+                "  DELETED, ID_CREATOR, DAT_CREAT, ID_OWNER, TIM_UPDATED, ID_USER_UPDATED)\n"
+                "SELECT w.ID_WIKIDATA, w.SONG_ID_WIKIDATA, 'llm', w.LANG, w.USAGE_CODE, LEFT(w.PERFORMER, 300), w.EVIDENCE,\n"
+                "       0, %s, %s, %s, %s, %s\n"
+                "FROM T_WC_T2S_WIKIPEDIA_SONG w\n"
+                f"WHERE w.ITEM_TYPE = '{strkind}' AND w.SONG_ID_WIKIDATA IS NOT NULL AND COALESCE(w.DELETED, 0) = 0\n"
+                "ORDER BY w.LANG, w.ID_ROW\n"
+                "ON DUPLICATE KEY UPDATE\n"
+                f"  USAGE_CODE = COALESCE({strlink}.USAGE_CODE, VALUES(USAGE_CODE)),\n"
+                f"  PAGE_PERFORMER = COALESCE({strlink}.PAGE_PERFORMER, VALUES(PAGE_PERFORMER)),\n"
+                f"  EVIDENCE = COALESCE({strlink}.EVIDENCE, VALUES(EVIDENCE))"),
+                (lnguser, strtoday, lnguser, strnow, lnguser))
+        # Ids (every ID_WIKIDATA column is utf8mb4_unicode_ci since 2026-11-30: no COLLATE on these
+        # joins, forcing one stops the indexes and the load of 2026-12-01 hung for hours on it).
+        _f_songstep(cursor, "4. ID_MOVIE", "UPDATE T_WC_T2S_MOVIE_SONG ms JOIN T_WC_T2S_MOVIE m ON m.ID_WIKIDATA = ms.MOVIE_ID_WIKIDATA SET ms.ID_MOVIE = m.ID_MOVIE")
+        _f_songstep(cursor, "4. ID_SERIE", "UPDATE T_WC_T2S_SERIE_SONG ss JOIN T_WC_T2S_SERIE s ON s.ID_WIKIDATA = ss.SERIE_ID_WIKIDATA SET ss.ID_SERIE = s.ID_SERIE")
+        _f_songstep(cursor, "4. ID_SONG (movies)", "UPDATE T_WC_T2S_MOVIE_SONG ms JOIN T_WC_T2S_SONG s ON s.ID_WIKIDATA = ms.SONG_ID_WIKIDATA SET ms.ID_SONG = s.ID_SONG")
+        _f_songstep(cursor, "4. ID_SONG (series)", "UPDATE T_WC_T2S_SERIE_SONG ss JOIN T_WC_T2S_SONG s ON s.ID_WIKIDATA = ss.SONG_ID_WIKIDATA SET ss.ID_SONG = s.ID_SONG")
+        connection.commit()
+        _f_songstep(cursor, "4. MOVIE_COUNT / SERIE_COUNT", (
+            "UPDATE T_WC_T2S_SONG s SET\n"
+            "  s.MOVIE_COUNT = (SELECT COUNT(*) FROM T_WC_T2S_MOVIE_SONG ms WHERE ms.ID_SONG = s.ID_SONG AND ms.ID_MOVIE IS NOT NULL),\n"
+            "  s.SERIE_COUNT = (SELECT COUNT(*) FROM T_WC_T2S_SERIE_SONG ss WHERE ss.ID_SONG = s.ID_SONG AND ss.ID_SERIE IS NOT NULL)"))
+        connection.commit()
+
+        cursor.execute(
+            "SELECT COUNT(*) AS SONGS, SUM(SONG_KIND = 'song') AS SONG, SUM(SONG_KIND = 'single') AS SINGLE, SUM(SONG_KIND = 'work') AS WORK_, "
+            "SUM(PERFORMER_NAME IS NOT NULL) AS WITH_PERFORMER FROM T_WC_T2S_SONG WHERE DELETED = 0")
+        arrrow = cursor.fetchone() or {}
+        for strkey, strcol in (("songs", "SONGS"), ("song", "SONG"), ("single", "SINGLE"), ("work", "WORK_"), ("with_performer", "WITH_PERFORMER")):
+            arrresult[strkey] = int(arrrow.get(strcol) or 0)
+        cursor.execute("SELECT COUNT(*) AS N FROM T_WC_T2S_SONG_PERFORMER WHERE ID_PERSON IS NOT NULL")
+        arrresult["performer_persons"] = int((cursor.fetchone() or {}).get("N") or 0)
+        arrresult["matched"] = arrresult["match_performer"] + arrresult["match_performer_year"] + arrresult["match_work"]
+        for strtmp in ("tmp_song_class", "tmp_song_excluded", "tmp_song_item", "tmp_song_perf",
+                       "tmp_song_key", "tmp_song_year", "tmp_song_pkey", "tmp_song_ws", "tmp_song_cand", "tmp_song_match"):
+            cursor.execute(f"DROP TEMPORARY TABLE IF EXISTS {strtmp}")
+        connection.commit()
+        return arrresult
+    finally:
+        cursor.close()
+
+
+# ---------------------------------------------------------------------------------------------
 # TMDB-MOVIE-PREPROCESS-069: movie and series title aliases (process 52)
 # ---------------------------------------------------------------------------------------------
 

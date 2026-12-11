@@ -3,6 +3,9 @@
 -- Rerunnable: the tables are created only once, and the load replaces the rows of source
 -- 'wikipedia_link' and 'wikidata' each time, so it can be run again after each Wikidata import
 -- (the song items arrive through the seed of step 106) until a preprocess process takes it over.
+-- Since 1.1.108 process 77 (T2S_SONG, f_buildsongtables) does that load on every run, with a wider
+-- song cone, the performers and the matched Wikipedia rows: do not run the load below again, it would
+-- drop the llm links until the next run of the process. The CREATE TABLE part stays the reference.
 --
 --   T_WC_T2S_SONG         one row per song or single (an item whose P31 falls under Q7366 song or
 --                         Q134556 single in T_WC_WIKIDATA_SUBCLASS): title EN and FR, year (P577)
