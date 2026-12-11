@@ -5089,6 +5089,45 @@ ARR_PAGE_DETAILS_TABLES = [
         ("EPISODE", "ID_EPISODE", "T_WC_TMDB_PERSON_EPISODE", "ID_TMDB_PERSON_EPISODE", "T_WC_T2S_EPISODE",
          "", "", ""),
     )
+] + [
+    # The job pages of the API (/jobs, /jobs/{job}): the crew jobs of the read-model titles,
+    # the titles of each job most popular first, and the persons who held it, most credits
+    # first. CREW_JOB has no index in the credit tables, so each view would read all 14.5M
+    # movie and series credits; these three tables, built from the two _CREDIT_FULL tables
+    # above (hence after them), hold the result in page order.
+    ("T_WC_T2S_JOB_WORK",
+     "CREW_JOB varchar(200) NOT NULL, CONTENT_TYPE varchar(10) NOT NULL, ID_WORK int(11) NOT NULL,"
+     " POPULARITY double NOT NULL DEFAULT 0, PRIMARY KEY (CREW_JOB, CONTENT_TYPE, ID_WORK),"
+     " KEY PAGE_ORDER (CREW_JOB, CONTENT_TYPE, POPULARITY, ID_WORK)",
+     "CREW_JOB, CONTENT_TYPE, ID_WORK, POPULARITY",
+     " UNION ALL ".join(
+         f"SELECT c.CREW_JOB, '{strkind}', c.{strkey}, COALESCE(MAX(t.POPULARITY), 0)"
+         f" FROM T_WC_T2S_{strwork}_CREDIT_FULL c JOIN T_WC_T2S_{strwork} t ON t.{strkey} = c.{strkey}"
+         " WHERE c.CREW_JOB IS NOT NULL AND TRIM(c.CREW_JOB) <> ''"
+         f" GROUP BY c.CREW_JOB, c.{strkey}"
+         for strkind, strwork, strkey in (("movie", "MOVIE", "ID_MOVIE"), ("serie", "SERIE", "ID_SERIE")))),
+    ("T_WC_T2S_JOB_PERSON",
+     "CREW_JOB varchar(200) NOT NULL, ID_PERSON int(11) NOT NULL, CREW_DEPARTMENT varchar(200) DEFAULT NULL,"
+     " PERSON_NAME varchar(200) DEFAULT NULL, PROFILE_PATH varchar(200) DEFAULT NULL,"
+     " CREDITS int(11) NOT NULL DEFAULT 0, PRIMARY KEY (CREW_JOB, ID_PERSON),"
+     " KEY PAGE_ORDER (CREW_JOB, CREDITS, ID_PERSON)",
+     "CREW_JOB, ID_PERSON, CREW_DEPARTMENT, PERSON_NAME, PROFILE_PATH, CREDITS",
+     "SELECT CREW_JOB, ID_PERSON, MAX(CREW_DEPARTMENT), MAX(PERSON_NAME), MAX(PROFILE_PATH), COUNT(*) FROM ("
+     + " UNION ALL ".join(
+         f"SELECT c.CREW_JOB, c.ID_PERSON, c.CREW_DEPARTMENT, c.PERSON_NAME, c.PROFILE_PATH"
+         f" FROM T_WC_T2S_{strwork}_CREDIT_FULL c WHERE c.CREW_JOB IS NOT NULL AND TRIM(c.CREW_JOB) <> ''"
+         for strwork in ("MOVIE", "SERIE"))
+     + ") j GROUP BY CREW_JOB, ID_PERSON"),
+    ("T_WC_T2S_JOB",
+     "CREW_JOB varchar(200) NOT NULL, CREW_DEPARTMENT varchar(200) DEFAULT NULL,"
+     " MOVIE_COUNT int(11) NOT NULL DEFAULT 0, SERIE_COUNT int(11) NOT NULL DEFAULT 0,"
+     " PERSON_COUNT int(11) NOT NULL DEFAULT 0, PRIMARY KEY (CREW_JOB)",
+     "CREW_JOB, CREW_DEPARTMENT, MOVIE_COUNT, SERIE_COUNT, PERSON_COUNT",
+     "SELECT w.CREW_JOB, p.CREW_DEPARTMENT, w.MOVIE_COUNT, w.SERIE_COUNT, COALESCE(p.PERSON_COUNT, 0)"
+     " FROM (SELECT CREW_JOB, SUM(CONTENT_TYPE = 'movie') AS MOVIE_COUNT, SUM(CONTENT_TYPE = 'serie') AS SERIE_COUNT"
+     " FROM T_WC_T2S_JOB_WORK GROUP BY CREW_JOB) w"
+     " LEFT JOIN (SELECT CREW_JOB, MAX(CREW_DEPARTMENT) AS CREW_DEPARTMENT, COUNT(*) AS PERSON_COUNT"
+     " FROM T_WC_T2S_JOB_PERSON GROUP BY CREW_JOB) p ON p.CREW_JOB = w.CREW_JOB"),
 ]
 
 
