@@ -1,0 +1,27 @@
+-- check-t2s-country-selector.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-11 14:32:39 +0100
+--
++------------------+
+| t2s_country_rows |
++------------------+
+|              249 |
++------------------+
++-----------------+------------------------+
+| wc_country_rows | wc_country_not_deleted |
++-----------------+------------------------+
+|             262 |                    249 |
++-----------------+------------------------+
++-------------------------------+
+| t2s_movie_watch_provider_rows |
++-------------------------------+
+|                      12108698 |
++-------------------------------+
++---------------------------------------------------+---------------------+
+| VAR_NAME                                          | VAR_VALUE           |
++---------------------------------------------------+---------------------+
+| strtmdbmoviepreprocesspagedetailscolumnsmissing   | 0                   |
+| strtmdbmoviepreprocesspagedetailsenddatetime      | 2026-12-11 04:14:09 |
+| strtmdbmoviepreprocesspagedetailserror            |                     |
+| strtmdbmoviepreprocesspagedetailsprocessedseconds | 1362.74             |
+| strtmdbmoviepreprocesspagedetailsstartdatetime    | 2026-12-11 03:51:27 |
++---------------------------------------------------+---------------------+
