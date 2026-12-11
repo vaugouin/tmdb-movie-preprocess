@@ -28,18 +28,21 @@ for intindex, strdesc in arrprocessscope.items():
 - `songs` (alias `song`), **only** Process 77 (TMDB-MOVIE-PREPROCESS-077): the song items of Wikidata with their performers, the songs read on Wikipedia pages matched to them, and the movie and series links (see Process 77). Wrapper: `tmdb-movie-preprocess-songs.sh`. Prerequisite once: `doc/sql/migration-077-song-performer.sql`. Acceptance: `doc/sql/test-077-songs.sql`. In `main` it runs after 75 and before 76.
 - `genre-alias` (alias `genres-aliases`), **only** Processes 51 and 50 (`T_WC_T2S_PERSON_ALSO_KNOWN_AS`, then `T_WC_T2S_GENRE` and `T_WC_T2S_GENRE_LANG`). For the first build of the three tables and reruns on demand; in `main`, 51 runs right after 6 and 50 right before 11. Wrapper: `tmdb-movie-preprocess-genre-alias.sh`.
 - `awards` (alias `award`), **only** Process 44 (TMDB-MOVIE-PREPROCESS-071): rebuild `T_WC_T2S_AWARD` and the three win tables `T_WC_T2S_MOVIE_AWARD`, `T_WC_T2S_SERIE_AWARD`, `T_WC_T2S_PERSON_AWARD`. For the first build of the win rows and reruns on demand; in `main`, 44 runs right after 43. Wrapper: `tmdb-movie-preprocess-awards.sh`. Prerequisite once: `doc/sql/migration-071-award-wins.sql` (without it the process skips itself and says so). Acceptance: `doc/sql/test-071-award-wins.sql`.
+- `topic-fr` (aliases `topics-fr`, `topic-name-fr`), **only** Process 78 (TMDB-MOVIE-PREPROCESS-078): French topic names by Claude into `T_WC_T2S_TOPIC.TOPIC_NAME_FR` (see Process 78). To hurry the first pass over the existing topics and for reruns; in `main`, 78 runs right after 3. Wrapper: `tmdb-movie-preprocess-topic-fr.sh`.
 - `title-alias` (alias `title-aliases`), **only** Process 52 (`T_WC_T2S_MOVIE_TITLE_ALIAS`, `T_WC_T2S_SERIE_TITLE_ALIAS`). For the first build and reruns on demand; in `main`, 52 runs right after 4 and 5. Wrapper: `tmdb-movie-preprocess-title-alias.sh`.
 - `neighbours` (aliases `neighbors`, `similar-recommendations`) — **only** Processes 36-39 (rebuild the T2S `similar` / `recommendation` neighbour tables from the raw `T_WC_TMDB_*` twins). Handy as a **unit test** right after creating the four T2S tables, without the whole pipeline. Wrapper: `tmdb-movie-preprocess-neighbours.sh`.
 - `assertion-refresh` (alias `assertions`), **only** Process 70 (rebuild `ASSERTIONS_QUERY_RESULT` of the living evaluations, e.g. right after seeding new showcase samples). Wrapper: `tmdb-movie-preprocess-assertion-refresh.sh`.
 - `wikipedia-main-image` (alias `wikipedia-image`), **only** Process 71 (re-copy the Wikipedia lead image from `T_WC_WIKIPEDIA_PAGE_LANG` into the T2S serving columns, e.g. right after a wikipedia-crawler pass or a first `locations` / `source-works` pass). Wrapper: `tmdb-movie-preprocess-wikipedia-main-image.sh`.
 
-The `main` scope runs processes: **0, 1, 64, 2, 62, 3, 41, 61, 42, 43, 44, 47, 45, 46, 4, 5, 6, 51, 7, 8, 9, 10, 50, 11, 12, 36, 37, 38, 39, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 31, 32, 33, 34, 35, 40, 72, 73, 74, 75, 70, 71** (source of truth: `arrprocessscopemain` in `tmdb-movie-preprocess.py`; execution follows dict insertion order, not numeric order). Process 74 (a group's works) runs after 43 and after the person credits 9, 10, 29, 31, which it reads. Processes 72 (locations) and 73 (source works) sit **before** 71: the image copier fills every T2S entity table and must therefore find the locations already built. Process 3 (T2S_TOPIC) only reads the `ID_WIKIDATA` that Process 60 stamps on `T_WC_TMDB_KEYWORD` and is itself a rolling idempotent batch, so the two need not run in the same invocation.
+The `main` scope runs processes: **0, 1, 64, 2, 62, 3, 78, 41, 61, 42, 43, 44, 47, 45, 46, 4, 5, 6, 51, 7, 8, 9, 10, 50, 11, 12, 36, 37, 38, 39, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 31, 32, 33, 34, 35, 40, 72, 73, 74, 75, 70, 71** (source of truth: `arrprocessscopemain` in `tmdb-movie-preprocess.py`; execution follows dict insertion order, not numeric order). Process 74 (a group's works) runs after 43 and after the person credits 9, 10, 29, 31, which it reads. Processes 72 (locations) and 73 (source works) sit **before** 71: the image copier fills every T2S entity table and must therefore find the locations already built. Process 78 (French topic names) follows 3 so that a topic created or renamed by 3 is translated in the same run. Process 3 (T2S_TOPIC) only reads the `ID_WIKIDATA` that Process 60 stamps on `T_WC_TMDB_KEYWORD` and is itself a rolling idempotent batch, so the two need not run in the same invocation.
 
 Three `main` processes have no section in the Process Reference below: Process 0 (`T_WC_CUSTOM_LIST_UNESCAPE`) decodes HTML-escaped characters (`&#039;`, `&amp;`, ...) in the text columns of `T_WC_CUSTOM_LIST` before the custom collections, lists and groups copy them; Process 61 (Link Wikidata items to collections), right after 41, fills a missing `ID_WIKIDATA` on `T_WC_T2S_COLLECTION` with the Wikidata item that is the `P179` (part of the series) of exactly the collection's movies, read from the V2 statements; Process 71 (`T2S_WIKIPEDIA_MAIN_IMAGE`), last, copies the Wikipedia lead image into the T2S serving columns.
 
 Progress is tracked server-side via `cp.f_setservervariable()`. Multiple cursor objects (`cursor`, `cursor2` … `cursor5`) allow parallel DB operations within a single process.
 
 Recent performance-sensitive T2S rebuilds now use a **staging-table rebuild + atomic rename swap** pattern instead of chunked upsert/delete synchronization. In those branches, the script builds a full `*_BUILD` table, validates it where needed, atomically swaps it into place with `RENAME TABLE`, and then drops the previous `*_OLD` table automatically after a successful swap.
+
+Process 78 is the only step that calls an LLM. It reads `ANTHROPIC_API_KEY` (no key: the step logs one line and is skipped), `TOPIC_FR_MODEL` (default `claude-sonnet-5-5`), `TOPIC_FR_MAX_PER_RUN` (default 2000, `0` turns it off) and `TOPIC_FR_THINKING` (default `between_tools`, empty sends no thinking field).
 
 Wikimedia API calls used by processes `60`, `62` and `63` support the following environment variables: `WIKIMEDIA_USER_AGENT`, `WIKIMEDIA_REQUEST_DELAY_SECONDS`, `WIKIMEDIA_BACKOFF_SECONDS`, `WIKIMEDIA_MAX_RETRIES`, and `WIKIMEDIA_TIMEOUT_SECONDS`.
 
@@ -296,7 +299,7 @@ The per-keyword work for the selected batch:
 - Resets `MOVIE_COUNT`/`SERIE_COUNT` to 0 for the batch, then recomputes `MOVIE_COUNT` (from `T_WC_T2S_MOVIE`) and `SERIE_COUNT` (from `T_WC_T2S_SERIE`); updates `T_WC_TMDB_KEYWORD`.
 - Computes per-keyword KPIs: `NAME_WORD_COUNT`, `IS_PERSON` (keyword name matches a `T_WC_TMDB_PERSON.NAME`), `IS_EMPTY` (total movie+serie count < 2).
 - For each selected keyword, queries linked movies (`T_WC_TMDB_MOVIE_KEYWORD` ⋈ `T_WC_T2S_MOVIE`) and series (`T_WC_TMDB_SERIE_KEYWORD` ⋈ `T_WC_T2S_SERIE`), both filtered to `ADULT = 0 AND ID_WIKIDATA IS NOT NULL AND ID_WIKIDATA <> ''` and ordered by `IMDB_RATING_WEIGHTED DESC`.
-- Upserts the keyword into `T_WC_T2S_TOPIC` **only when it resolves to ≥ 2 elements** (movies + series). Topics resolving to 0 or 1 element are deleted if they already exist. On upsert, the `T_WC_T2S_MOVIE_TOPIC` / `T_WC_T2S_SERIE_TOPIC` junction rows are deleted and rebuilt with sequential `DISPLAY_ORDER`.
+- Upserts the keyword into `T_WC_T2S_TOPIC` **only when it resolves to ≥ 2 elements** (movies + series). Topics resolving to 0 or 1 element are deleted if they already exist. On upsert, the `T_WC_T2S_MOVIE_TOPIC` / `T_WC_T2S_SERIE_TOPIC` junction rows are deleted and rebuilt with sequential `DISPLAY_ORDER`. The upsert never writes `TOPIC_NAME_FR` (Process 78 does), except to set it to NULL when the keyword was renamed, so that 78 retranslates it.
 - **Stale delete:** removes `T_WC_T2S_TOPIC` rows with `TOPIC_TYPE IS NULL`, all `list`/`collection`-sourced rows, and `keyword`-sourced rows whose `ID_RECORD` is no longer in `T_WC_TMDB_KEYWORD WHERE USED_FOR_T2S_TOPIC > 0 OR USE_FOR_TAGGING > 0`.
 - Post-processing: refreshes `IMDB_RATING`, `IMDB_RATING_WEIGHTED`, `POPULARITY` on `T_WC_T2S_TOPIC` (keyword topics) by averaging across linked movies, then series. The stale-delete and rating post-pass below run over the **full** `T_WC_T2S_TOPIC` table on every run, independent of the rolling batch, so keywords that lose their qualifying flag are cleaned up promptly.
 
@@ -309,6 +312,23 @@ The per-keyword work for the selected batch:
 > On first run every keyword has `TIM_T2S_TOPIC_REFRESH = NULL` and is therefore "due"; the auto-sized `LIMIT` spreads this initial backlog across the cycle. To force an immediate full refresh of a keyword, set its `TIM_T2S_TOPIC_REFRESH` back to `NULL`.
 
 ---
+
+### Process 78 - T2S_TOPIC_NAME_FR
+
+French topic names written by Claude (TMDB-MOVIE-PREPROCESS-078). TMDb keywords have no French label and the retired list branch of Process 3 was the only writer of `TOPIC_NAME_FR`, so keyword topics had none; embedding-update (process 201) embeds `TOPIC_NAME` and `TOPIC_NAME_FR` into the ChromaDB `topics` collection, which fastapi-text2sql uses to resolve the topics of a French question.
+
+**Reads:** `T_WC_T2S_TOPIC`, `T_WC_T2S_MOVIE_TOPIC`, `T_WC_T2S_SERIE_TOPIC`, `T_WC_T2S_MOVIE`, `T_WC_T2S_SERIE`
+**Writes:** `T_WC_T2S_TOPIC` (`TOPIC_NAME_FR`, `TIM_UPDATED`)
+
+**Operations:**
+- Selects the topics whose `TOPIC_NAME_FR` is NULL or empty, most used first (`MOVIE_COUNT + SERIE_COUNT`), at most `TOPIC_FR_MAX_PER_RUN` (default 2000). The ~14,500 existing topics therefore take a few runs; afterwards each new topic is translated in the run that creates it.
+- Sends them by chunks of 100 to the Anthropic Messages API (`requests`, no SDK; model `TOPIC_FR_MODEL`, effort `low`, no up-front thinking, no `temperature`, which Claude 5.x models reject). Each topic goes with up to three of its best titles (`DISPLAY_ORDER` of the link tables, with the year) to disambiguate the tag. The prompt (`STR_TOPIC_FR_SYSTEM_PROMPT` in `tmdb_preprocess_helpers.py`) asks for the tag a French film site would show, lowercase except proper nouns, established French forms kept (`world war ii` -> `seconde guerre mondiale`, `new york city` -> `new york`), as a strict JSON array `[{"id", "fr"}]`.
+- Validates the answer: ids of the chunk only, once each, a non-empty string of at most 250 characters (the column size). A rejected or missing item stays NULL and is retried next run. A failed request (network, 429, 5xx, refusal, cut answer, no JSON) is retried once, then the chunk is skipped; 400/401/403/404 stop the step for the run.
+- Writes with a plain `UPDATE ... WHERE ID_TOPIC = ? AND TOPIC_NAME = ? AND TOPIC_NAME_FR` still empty, not `cp.f_sqlupdatearray` (which would INSERT a bare row if Process 3 had deleted the topic meanwhile), and moves `TIM_UPDATED` so embedding-update re-embeds the row.
+- Prints and stores (`strtmdbmoviepreprocesstopicfrsummary`, `strtmdbmoviepreprocesstopicfrskipreason`, EntityTelemetry prefix `strtmdbmoviepreprocesstopicfr`) the counts translated and skipped, the tokens in and out and the estimated cost (Sonnet 5.5: $2 / $10 per million tokens).
+- Never fails the run: no key, cap 0, an outage or a bad answer only leave rows NULL.
+
+**Interplay with Process 3.** Process 3 never writes `TOPIC_NAME_FR` on a keyword topic (its upsert dict leaves the column out, and `f_sqlupdatearray` only sets the columns it is given), so a refresh keeps the French name. A topic deleted then recreated comes back NULL and is translated again. When TMDb renames a keyword (stored `TOPIC_NAME` differs, exact comparison), Process 3 sets `TOPIC_NAME_FR` to NULL in the same update, and 78 retranslates it.
 
 ### Process 4 — T2S_MOVIE
 
@@ -1303,6 +1323,7 @@ The one-column form is unchanged and remains right for a single-kind question (`
 | T_WC_TMDB_LIST / T_WC_CUSTOM_LIST (TARGET_TABLE=1) | T_WC_T2S_LIST, T_WC_T2S_MOVIE_LIST, T_WC_T2S_SERIE_LIST |
 | T_WC_TMDB_COLLECTION / T_WC_CUSTOM_LIST (TARGET_TABLE=2) | T_WC_T2S_COLLECTION, T_WC_T2S_MOVIE_COLLECTION, T_WC_T2S_SERIE_COLLECTION |
 | T_WC_TMDB_KEYWORD / T_WC_TMDB_LIST / T_WC_TMDB_COLLECTION | T_WC_T2S_TOPIC |
+| T_WC_T2S_TOPIC.TOPIC_NAME (translated by Claude, process 78) | T_WC_T2S_TOPIC.TOPIC_NAME_FR |
 | T_WC_TMDB_MOVIE (technical fields) | T_WC_T2S_TECHNICAL, T_WC_T2S_MOVIE_TECHNICAL |
 | T_WC_WIKIDATA_ITEM_V1 | T_WC_T2S_ITEM |
 | T_WC_WIKIDATA_STATEMENT + T_WC_WIKIDATA_ITEM_VALUE (P463, P108, P54) / T_WC_CUSTOM_LIST (TARGET_TABLE=3) | T_WC_T2S_GROUP, T_WC_T2S_PERSON_GROUP |

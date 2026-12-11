@@ -34,7 +34,7 @@ Core preprocessing stage of **Cinephile App** (owner `vaugouin`; sibling roster 
 
 ## Pipeline / process steps
 
-**Process selection is the dict `arrprocessscopemain` (or another scope chosen by `TMDB_PREPROCESS_SCOPE`), and execution order is dict insertion order, not numeric order.** The run executes once and exits; scheduling is external. Ordering constraints: 74 after 43 and 9, 10, 29, 31; 75 after 72; 76 after every T2S copy (4 to 35); 72 and 73 before 71; 71 (image copier) last. Process 60 is not in `main` (own scope and cron). Step 64 never writes a movie signed `COLOR_SOURCE = 'format_line'` or carrying a non-empty Format line: the line always wins.
+**Process selection is the dict `arrprocessscopemain` (or another scope chosen by `TMDB_PREPROCESS_SCOPE`), and execution order is dict insertion order, not numeric order.** The run executes once and exits; scheduling is external. Ordering constraints: 74 after 43 and 9, 10, 29, 31; 78 right after 3 (a topic created or renamed by 3 is translated in the same run); 75 after 72; 76 after every T2S copy (4 to 35); 72 and 73 before 71; 71 (image copier) last. Process 60 is not in `main` (own scope and cron). Step 64 never writes a movie signed `COLOR_SOURCE = 'format_line'` or carrying a non-empty Format line: the line always wins.
 
 **⚠ `strdesc` est la variable de boucle du pipeline, ne la masquez pas dans un bloc de processus.** Elle est relue **apres** le bloc (classement des durees, description de la variable serveur du temps ecoule), et une boucle `for ... strdesc in ...` interne survit a sa boucle : le rapport titre alors le processus avec une autre valeur, sans erreur visible. Prefixer les variables de boucle locales par l'entite (`strlocationdesc`).
 
@@ -46,6 +46,8 @@ Core preprocessing stage of **Cinephile App** (owner `vaugouin`; sibling roster 
 - Hierarchie `T_WC_T2S_LOCATION_ANCESTOR` (-048) : le lieu lui-meme a la profondeur 0 ; meilleur rang par (item, propriete) ; le parcours traverse des items qui ne sont pas des lieux T2S et ne garde que les paires de lieux vivants ; **jamais `LOCATION_TYPE`** dans le calcul (classification fausse par endroits). Un journal qui atteint `INT_LOCATION_ANCESTOR_MAX_DEPTH` (`3d-2. ATTENTION`) signale un cycle. Consommateur : le prompt de fastapi-text2sql (`data/text_to_sql.md`, section Locations).
 - Coordonnees (-075) : `LATITUDE` / `LONGITUDE` (`decimal(9,6)`, apres `LOCATION_TYPE`) viennent de P625, **les deux de la meme declaration** (`ROW_NUMBER`, `preferred` puis plus petit `ID_STATEMENT`, `deprecated` ecarte), globe terrestre seulement (`Q2` ou NULL), recalculees chaque nuit a l'etape 4d. Colonnes creees par `doc/sql/migration-075-location-coordinates.sql` (voie 2), l'etape saute tant qu'elles manquent ; un code anterieur a 1.1.59 les remettrait a NULL chaque nuit. La precision Wikidata n'est pas gardee : c'est `LOCATION_TYPE` qui dit qu'un pays ou une region se colorie au lieu de s'epingler.
 - Lieux transfrontaliers (-067), trois decisions de Philippe du 2026-10-21 : les lieux disputes vont sous chaque pays revendique ; la Normandie reste sous la France (`TUPLE_LOCATION_P17_DROP`, seule exception nommee) ; seuls les parents `P17` connus de la base comptent.
+
+**`TOPIC_NAME_FR` n'a qu'un auteur, le processus 78 (Claude, -078).** Le processus 3 ne l'ecrit jamais, sauf pour le remettre a NULL quand TMDb renomme le mot-cle (le francais decrirait l'ancien nom). Ne pas le remettre dans le dictionnaire d'upsert du processus 3 : il effacerait chaque nuit les traductions payees. Le 78 ecrit par un `UPDATE` direct conditionne sur `TOPIC_NAME`, pas par `cp.f_sqlupdatearray` (qui insererait une ligne nue si la rubrique avait ete supprimee entre-temps), et fait avancer `TIM_UPDATED`, que lit embedding-update.
 
 **Les processus 72, 73 et 75 sautent quand wikidata-crawler ecrit les tables Wikidata (-063).** `f_wikidataloadbusy()` lit les variables serveur du crawler ; un saut laisse la table de la veille, ecrit une ligne `<n>: SKIPPED, ...` et sa raison en variable serveur, et n'ecrase pas les comptes du dernier passage reussi. Tout nouveau processus qui lit les tables cibles Wikidata doit passer par cette garde.
 
@@ -75,14 +77,14 @@ Since 1.1.54 a row of `T_WC_T2S_MOVIE_AWARD`, `T_WC_T2S_SERIE_AWARD`, `T_WC_T2S_
 
 ## Configuration & secrets
 
-Env vars: `.env.example` and README § Secrets handling. Secrets are never committed nor baked into the image; the runtime env file lives outside the source tree. There is **no OpenAI / LLM dependency** here. The PyMySQL connection sets `local_infile=True`: keep it in mind if you touch connection setup.
+Env vars: `.env.example` and README § Secrets handling. Secrets are never committed nor baked into the image; the runtime env file lives outside the source tree. One LLM call only: Process 78 (TMDB-MOVIE-PREPROCESS-078) translates `T_WC_T2S_TOPIC.TOPIC_NAME` into `TOPIC_NAME_FR` with the Anthropic Messages API, through `requests` (no SDK), key `ANTHROPIC_API_KEY`; without the key it logs one line and is skipped. Claude 5.x models reject `temperature`/`top_p`/`top_k`: never send them. No OpenAI dependency. The PyMySQL connection sets `local_infile=True`: keep it in mind if you touch connection setup.
 
 **Clock rule (2026-10-19, DEPLOYMENT-015, TMDB-MOVIE-PREPROCESS-060).** Every naive `DATETIME`/`DATE` this repo writes is **naive Europe/Paris**: always `datetime.now(cp.paris_tz)`, never a bare `datetime.now()` (the container runs in UTC, the VPS host stays `Etc/UTC`), and never a fixed `+02:00`. A human-read date with an offset uses the zone too. Compare a Paris column against a cutoff computed in Python with `cp.paris_tz`, not against `NOW()`. The SQL-side `NOW()`/`CURDATE()` writes (`ASSERTION_REFRESH_LAST`, `DAT_CREAT`/`TIM_UPDATED` of the Wikidata-sourced T2S rows in `tmdb_preprocess_helpers.py`) follow the MariaDB clock, which is UTC until TMDB-FRONT-100 sets it to Europe/Paris: values written before that switch are UTC. `TIM_WIKIPEDIA_SEARCH` values written by versions before 1.1.18 are naive UTC as well.
 
 ---
 
 **Last Updated**: 2026-12-11
-**Current Version**: 1.1.108
+**Current Version**: 1.1.109
 
 ## Backlog (Nestor second-brain)
 

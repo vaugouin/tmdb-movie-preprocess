@@ -5563,3 +5563,166 @@ def f_buildpagedetails():
         print(f"76: {strtable}: {arrresult[strtable]} rows")
     cursor.close()
     return arrresult
+
+
+# ---------------------------------------------------------------------------
+# French topic names written by Claude (process 78, TMDB-MOVIE-PREPROCESS-078)
+# ---------------------------------------------------------------------------
+# T_WC_T2S_TOPIC.TOPIC_NAME_FR was only ever filled by the retired list branch of
+# process 3, so every keyword topic (about 14,500 at the end of 2026) had no French
+# name. embedding-update (process 201) embeds TOPIC_NAME and TOPIC_NAME_FR into the
+# ChromaDB `topics` collection, and fastapi-text2sql resolves the topics of a French
+# question against it: without the French name, "seconde guerre mondiale" has to
+# match "world war ii" across languages, which the embeddings do badly. TMDb keywords
+# have no French label, hence a translation by an LLM, done once per topic.
+#
+# The step works on the rows still lacking a French name, so a new topic is
+# translated on the run that follows its creation, and the first pass over the
+# existing topics spreads over a few runs (per-run cap). A row that fails
+# validation simply stays NULL and is tried again on the next run.
+#
+# No SDK: the repo depends on `requests` only, and one POST per chunk of 100 topics
+# does not justify a new dependency. Claude 5.x models reject `temperature`,
+# `top_p` and `top_k` (400 error), so none is sent; the output is pinned by the
+# prompt and by the validation below instead.
+
+STR_TOPIC_FR_API_URL = "https://api.anthropic.com/v1/messages"
+# Current API version for direct HTTP calls (the docs ask raw-HTTP clients to send
+# it); 2023-06-01 would work too for this plain request.
+STR_TOPIC_FR_API_VERSION = "2026-10-21"
+STR_TOPIC_FR_DEFAULT_MODEL = "claude-sonnet-5-5"
+# Sonnet 5.5 thinks before answering unless told otherwise; a tag translation needs
+# no reasoning, and thinking tokens are billed as output. "between_tools" is the
+# setting that turns up-front thinking off on Sonnet 5.5 (it rejects "disabled").
+# Another model may refuse it: TOPIC_FR_THINKING overrides it, empty sends nothing.
+STR_TOPIC_FR_DEFAULT_THINKING = "between_tools"
+INT_TOPIC_FR_DEFAULT_CAP = 2000
+INT_TOPIC_FR_CHUNK = 100
+# TOPIC_NAME_FR is varchar(250) in T2S-tables.sql (characters, utf8mb4).
+INT_TOPIC_FR_MAX_LENGTH = 250
+INT_TOPIC_FR_TIMEOUT_SECONDS = 180
+# USD per million tokens, Claude Sonnet 5.5 list price (2026-12). Only used to
+# print an estimate; with another model the printed cost is wrong, not the run.
+DBL_TOPIC_FR_PRICE_INPUT = 2.0
+DBL_TOPIC_FR_PRICE_OUTPUT = 10.0
+
+STR_TOPIC_FR_SYSTEM_PROMPT = """You translate the English topic tags of a film and TV database into French.
+
+Each topic is a TMDb keyword such as "world war ii", "time travel" or "based on novel or book". Some films and series tagged with it are given only to tell you which sense is meant; do not translate them.
+
+For each topic, give the French tag a French film website would display for it:
+- the usual French term, not a word-for-word translation ("world war ii" -> "seconde guerre mondiale", "based on novel or book" -> "adaptation d'un roman", "time travel" -> "voyage dans le temps");
+- lowercase, like the English tags, except proper nouns, which keep their capitals as French writes them;
+- proper nouns stay as they are unless French has an established form of its own ("new york city" -> "new york", "london, england" -> "londres, angleterre", "james bond" -> "james bond");
+- a title of a work takes its established French title if it has one, otherwise stays in its original form;
+- when the English tag is already what French uses (a name, a loanword such as "western" or "film noir"), repeat it unchanged;
+- one tag per topic, no explanation, no alternatives, no quotes, at most 250 characters.
+
+Input: a JSON array of objects {"id": <integer>, "en": <English tag>, "titles": [<up to 3 titles>]}.
+Output: only a JSON array, nothing before or after it, with exactly one object {"id": <same integer>, "fr": <French tag>} per input object, in the same order."""
+
+
+def f_topicfrusermessage(arrtopics):
+    """Build the user message for one chunk.
+
+    ``arrtopics`` is a list of dicts ``{"id": int, "en": str, "titles": [str, ...]}``.
+    JSON keeps names with quotes, commas or non-ASCII characters unambiguous.
+    """
+    return json.dumps(arrtopics, ensure_ascii=False)
+
+
+def f_topicfrparse(strtext, setchunkids):
+    """Parse and validate Claude's answer for one chunk.
+
+    Returns ``(arrtranslations, lnginvalid)``: ``arrtranslations`` maps ID_TOPIC to
+    its French name, ``lnginvalid`` counts the items that were rejected (unknown or
+    repeated id, empty or non-string name, name longer than the column). Ids of the
+    chunk that are absent from the answer are not counted here: the caller compares
+    against the chunk. Raises ``ValueError`` when the text holds no JSON array at all,
+    so the caller can retry the request.
+    """
+    strclean = (strtext or "").strip()
+    # The prompt asks for the bare array; tolerate a fenced block or a stray line
+    # around it by keeping what lies between the first "[" and the last "]".
+    intstart = strclean.find("[")
+    intend = strclean.rfind("]")
+    if intstart < 0 or intend <= intstart:
+        raise ValueError("no JSON array in the answer")
+    arritems = json.loads(strclean[intstart:intend + 1])
+    if not isinstance(arritems, list):
+        raise ValueError("the answer is not a JSON array")
+    arrtranslations = {}
+    lnginvalid = 0
+    for item in arritems:
+        if not isinstance(item, dict):
+            lnginvalid += 1
+            continue
+        valueid = item.get("id")
+        try:
+            lngid = int(valueid)
+        except (TypeError, ValueError):
+            lnginvalid += 1
+            continue
+        valuefr = item.get("fr")
+        if lngid not in setchunkids or lngid in arrtranslations or not isinstance(valuefr, str):
+            lnginvalid += 1
+            continue
+        strfr = " ".join(valuefr.split())
+        if strfr == "" or len(strfr) > INT_TOPIC_FR_MAX_LENGTH:
+            lnginvalid += 1
+            continue
+        arrtranslations[lngid] = strfr
+    return arrtranslations, lnginvalid
+
+
+class TopicFrApiFatal(Exception):
+    """An API answer that no retry will fix (bad key, unknown model, bad request):
+    the step stops for this run instead of spending the remaining chunks on it."""
+
+
+def f_topicfrcall(strapikey, strmodel, strthinking, strusertext, lngmaxtokens):
+    """One Messages API call. Returns ``(strtext, lnginputtokens, lngoutputtokens)``.
+
+    Raises ``TopicFrApiFatal`` on 400/401/403/404, ``RuntimeError`` on any other
+    failure (network, 429, 5xx, refusal, truncated answer), which the caller retries
+    once. Text is read from the ``text`` blocks only: a response can also carry
+    ``thinking`` blocks, so ``content[0]`` is not necessarily the answer.
+    """
+    arrheaders = {
+        "x-api-key": strapikey,
+        "anthropic-version": STR_TOPIC_FR_API_VERSION,
+        "content-type": "application/json",
+    }
+    arrbody = {
+        "model": strmodel,
+        "max_tokens": lngmaxtokens,
+        "system": STR_TOPIC_FR_SYSTEM_PROMPT,
+        "messages": [{"role": "user", "content": strusertext}],
+        "output_config": {"effort": "low"},
+    }
+    if strthinking:
+        arrbody["thinking"] = {"type": strthinking}
+    try:
+        response = requests.post(STR_TOPIC_FR_API_URL, headers=arrheaders, json=arrbody,
+                                 timeout=INT_TOPIC_FR_TIMEOUT_SECONDS)
+    except requests.RequestException as exc:
+        raise RuntimeError(f"request failed: {exc}") from exc
+    if response.status_code in (400, 401, 403, 404):
+        raise TopicFrApiFatal(f"HTTP {response.status_code}: {response.text[:300]}")
+    if response.status_code != 200:
+        raise RuntimeError(f"HTTP {response.status_code}: {response.text[:300]}")
+    arrresponse = response.json()
+    arrusage = arrresponse.get("usage") or {}
+    lnginputtokens = int(arrusage.get("input_tokens") or 0)
+    lngoutputtokens = int(arrusage.get("output_tokens") or 0)
+    strstopreason = arrresponse.get("stop_reason")
+    strtext = "".join(block.get("text", "") for block in (arrresponse.get("content") or [])
+                      if block.get("type") == "text")
+    if strstopreason not in ("end_turn", "stop_sequence"):
+        # refusal, max_tokens (a cut array would lose its tail) or anything new:
+        # report the tokens spent anyway, through the exception.
+        exc = RuntimeError(f"stop_reason={strstopreason}")
+        exc.lnginputtokens = lnginputtokens
+        exc.lngoutputtokens = lngoutputtokens
+        raise exc
+    return strtext, lnginputtokens, lngoutputtokens
