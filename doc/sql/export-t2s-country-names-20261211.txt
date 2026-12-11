@@ -1,0 +1,256 @@
+-- export-t2s-country-names.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-11 14:32:50 +0100
+--
++--------------------------------------------------------------------------------------------------+
+| line                                                                                             |
++--------------------------------------------------------------------------------------------------+
+| CC|AD|Andorra|Andorre                                                                            |
+| CC|AE|United Arab Emirates|Émirats Arabes Unis                                                   |
+| CC|AF|Afghanistan|Afghanistan                                                                    |
+| CC|AG|Antigua And Barbuda|Antigua-Et-Barbuda                                                     |
+| CC|AI|Anguilla|Anguilla                                                                          |
+| CC|AL|Albania|Albanie                                                                            |
+| CC|AM|Armenia|Arménie                                                                            |
+| CC|AO|Angola|Angola                                                                              |
+| CC|AQ|Antarctica|Antarctique                                                                     |
+| CC|AR|Argentina|Argentine                                                                        |
+| CC|AS|American Samoa|Samoa Américaines                                                           |
+| CC|AT|Austria|Autriche                                                                           |
+| CC|AU|Australia|Australie                                                                        |
+| CC|AW|Aruba|Aruba                                                                                |
+| CC|AX|Åland Islands|Åland Islands                                                                |
+| CC|AZ|Azerbaijan|Azerbaïdjan                                                                     |
+| CC|BA|Bosnia And Herzegovina|Bosnie-Herzégovine                                                  |
+| CC|BB|Barbados|Barbade                                                                           |
+| CC|BD|Bangladesh|Bangladesh                                                                      |
+| CC|BE|Belgium|Belgique                                                                           |
+| CC|BF|Burkina Faso|Burkina Faso                                                                  |
+| CC|BG|Bulgaria|Bulgarie                                                                          |
+| CC|BH|Bahrain|Bahreïn                                                                            |
+| CC|BI|Burundi|Burundi                                                                            |
+| CC|BJ|Benin|Bénin                                                                                |
+| CC|BL|Saint Barthélemy|Saint-Barthélemy                                                          |
+| CC|BM|Bermuda|Bermudes                                                                           |
+| CC|BN|Brunei Darussalam|Brunéi Darussalam                                                        |
+| CC|BO|Bolivia|Bolivie                                                                            |
+| CC|BQ|Bonaire, Sint Eustatius and Saba|Bonaire, Saint-Eustache et Saba                           |
+| CC|BR|Brazil|Brésil                                                                              |
+| CC|BS|Bahamas|Bahamas                                                                            |
+| CC|BT|Bhutan|Bhoutan                                                                             |
+| CC|BV|Bouvet Island|Bouvet, Île                                                                  |
+| CC|BW|Botswana|Botswana                                                                          |
+| CC|BY|Belarus|Bélarus                                                                            |
+| CC|BZ|Belize|Belize                                                                              |
+| CC|CA|Canada|Canada                                                                              |
+| CC|CC|Cocos (keeling) Islands|Cocos (Keeling), Îles                                              |
+| CC|CD|Congo, The Democratic Republic Of The|Congo, La République Démocratique Du                 |
+| CC|CF|Central African Republic|Centrafricaine, République                                        |
+| CC|CG|Congo|Congo                                                                                |
+| CC|CH|Switzerland|Suisse                                                                         |
+| CC|CI|Côte D&#039;ivoire|Côte D&#039;ivoire                                                      |
+| CC|CK|Cook Islands|Cook, Îles                                                                    |
+| CC|CL|Chile|Chili                                                                                |
+| CC|CM|Cameroon|Cameroun                                                                          |
+| CC|CN|China|Chine                                                                                |
+| CC|CO|Colombia|Colombie                                                                          |
+| CC|CR|Costa Rica|Costa Rica                                                                      |
+| CC|CU|Cuba|Cuba                                                                                  |
+| CC|CV|Cape Verde|Cap-Vert                                                                        |
+| CC|CW|Curaçao|Curaçao                                                                            |
+| CC|CX|Christmas Island|Christmas, Île                                                            |
+| CC|CY|Cyprus|Chypre                                                                              |
+| CC|CZ|Czech Republic|Tchèque, République                                                         |
+| CC|DE|Germany|Allemagne                                                                          |
+| CC|DJ|Djibouti|Djibouti                                                                          |
+| CC|DK|Denmark|Danemark                                                                           |
+| CC|DM|Dominica|Dominique                                                                         |
+| CC|DO|Dominican Republic|Dominicaine, République                                                 |
+| CC|DZ|Algeria|Algérie                                                                            |
+| CC|EC|Ecuador|Équateur                                                                           |
+| CC|EE|Estonia|Estonie                                                                            |
+| CC|EG|Egypt|Égypte                                                                               |
+| CC|EH|Western Sahara|Sahara Occidental                                                           |
+| CC|ER|Eritrea|Érythrée                                                                           |
+| CC|ES|Spain|Espagne                                                                              |
+| CC|ET|Ethiopia|Éthiopie                                                                          |
+| CC|FI|Finland|Finlande                                                                           |
+| CC|FJ|Fiji|Fidji                                                                                 |
+| CC|FK|Falkland Islands (Malvinas)|Falkland, Îles (Malvinas)                                      |
+| CC|FM|Micronesia, Federated States Of|Micronésie, États Fédérés De                               |
+| CC|FO|Faroe Islands|Féroé, Îles                                                                  |
+| CC|FR|France|France                                                                              |
+| CC|GA|Gabon|Gabon                                                                                |
+| CC|GB|United Kingdom|Royaume-Uni                                                                 |
+| CC|GD|Grenada|Grenade                                                                            |
+| CC|GE|Georgia|Géorgie                                                                            |
+| CC|GF|French Guiana|Guyane Française                                                             |
+| CC|GG|Guernsey|Guernesey                                                                         |
+| CC|GH|Ghana|Ghana                                                                                |
+| CC|GI|Gibraltar|Gibraltar                                                                        |
+| CC|GL|Greenland|Groenland                                                                        |
+| CC|GM|Gambia|Gambie                                                                              |
+| CC|GN|Guinea|Guinée                                                                              |
+| CC|GP|Guadeloupe|Guadeloupe                                                                      |
+| CC|GQ|Equatorial Guinea|Guinée Équatoriale                                                       |
+| CC|GR|Greece|Grèce                                                                               |
+| CC|GS|South Georgia And The South Sandwich Islands|Géorgie Du Sud Et Les Îles Sandwich Du Sud    |
+| CC|GT|Guatemala|Guatemala                                                                        |
+| CC|GU|Guam|Guam                                                                                  |
+| CC|GW|Guinea-bissau|Guinée-Bissau                                                                |
+| CC|GY|Guyana|Guyana                                                                              |
+| CC|HK|Hong Kong|Hong-Kong                                                                        |
+| CC|HM|Heard Island And Mcdonald Islands|Heard, Île Et Mcdonald, Îles                             |
+| CC|HN|Honduras|Honduras                                                                          |
+| CC|HR|Croatia|Croatie                                                                            |
+| CC|HT|Haiti|Haïti                                                                                |
+| CC|HU|Hungary|Hongrie                                                                            |
+| CC|ID|Indonesia|Indonésie                                                                        |
+| CC|IE|Ireland|Irlande                                                                            |
+| CC|IL|Israel|Israël                                                                              |
+| CC|IM|Isle of Man|Île de Man                                                                     |
+| CC|IN|India|Inde                                                                                 |
+| CC|IO|British Indian Ocean Territory|Océan Indien, Territoire Britannique De L&#039;             |
+| CC|IQ|Iraq|Iraq                                                                                  |
+| CC|IR|Iran, Islamic Republic Of|Iran, République Islamique D&#039;                               |
+| CC|IS|Iceland|Islande                                                                            |
+| CC|IT|Italy|Italie                                                                               |
+| CC|JE|Jersey|Jersey                                                                              |
+| CC|JM|Jamaica|Jamaïque                                                                           |
+| CC|JO|Jordan|Jordanie                                                                            |
+| CC|JP|Japan|Japon                                                                                |
+| CC|KE|Kenya|Kenya                                                                                |
+| CC|KG|Kyrgyzstan|Kirghizistan                                                                    |
+| CC|KH|Cambodia|Cambodge                                                                          |
+| CC|KI|Kiribati|Kiribati                                                                          |
+| CC|KM|Comoros|Comores                                                                            |
+| CC|KN|Saint Kitts And Nevis|Saint-Kitts-Et-Nevis                                                 |
+| CC|KP|Korea, Democratic People&#039;s Republic Of|Corée, République Populaire Démocratique De    |
+| CC|KR|Korea, Republic Of|Corée, République De                                                    |
+| CC|KW|Kuwait|Koweït                                                                              |
+| CC|KY|Cayman Islands|Caïmanes, Îles                                                              |
+| CC|KZ|Kazakstan|Kazakstan                                                                        |
+| CC|LA|Lao People&#039;s Democratic Republic|Lao, République Démocratique Populaire               |
+| CC|LB|Lebanon|Liban                                                                              |
+| CC|LC|Saint Lucia|Sainte-Lucie                                                                   |
+| CC|LI|Liechtenstein|Liechtenstein                                                                |
+| CC|LK|Sri Lanka|Sri Lanka                                                                        |
+| CC|LR|Liberia|Libéria                                                                            |
+| CC|LS|Lesotho|Lesotho                                                                            |
+| CC|LT|Lithuania|Lituanie                                                                         |
+| CC|LU|Luxembourg|Luxembourg                                                                      |
+| CC|LV|Latvia|Lettonie                                                                            |
+| CC|LY|Libyan Arab Jamahiriya|Libyenne, Jamahiriya Arabe                                          |
+| CC|MA|Morocco|Maroc                                                                              |
+| CC|MC|Monaco|Monaco                                                                              |
+| CC|MD|Moldova, Republic Of|Moldova, République De                                                |
+| CC|ME|Montenegro|Monténégro                                                                      |
+| CC|MF|Saint Martin (French part)|Saint-Martin (partie française)                                 |
+| CC|MG|Madagascar|Madagascar                                                                      |
+| CC|MH|Marshall Islands|Marshall, Îles                                                            |
+| CC|MK|Macedonia, The Former Yugoslav Republic Of|Macédoine, L&#039;ex-République Yougoslave De   |
+| CC|ML|Mali|Mali                                                                                  |
+| CC|MM|Myanmar|Myanmar                                                                            |
+| CC|MN|Mongolia|Mongolie                                                                          |
+| CC|MO|Macau|Macao                                                                                |
+| CC|MP|Northern Mariana Islands|Mariannes Du Nord, Îles                                           |
+| CC|MQ|Martinique|Martinique                                                                      |
+| CC|MR|Mauritania|Mauritanie                                                                      |
+| CC|MS|Montserrat|Montserrat                                                                      |
+| CC|MT|Malta|Malte                                                                                |
+| CC|MU|Mauritius|Maurice                                                                          |
+| CC|MV|Maldives|Maldives                                                                          |
+| CC|MW|Malawi|Malawi                                                                              |
+| CC|MX|Mexico|Mexique                                                                             |
+| CC|MY|Malaysia|Malaisie                                                                          |
+| CC|MZ|Mozambique|Mozambique                                                                      |
+| CC|NA|Namibia|Namibie                                                                            |
+| CC|NC|New Caledonia|Nouvelle-Calédonie                                                           |
+| CC|NE|Niger|Niger                                                                                |
+| CC|NF|Norfolk Island|Norfolk, Île                                                                |
+| CC|NG|Nigeria|Nigéria                                                                            |
+| CC|NI|Nicaragua|Nicaragua                                                                        |
+| CC|NL|Netherlands|Pays-Bas                                                                       |
+| CC|NO|Norway|Norvège                                                                             |
+| CC|NP|Nepal|Népal                                                                                |
+| CC|NR|Nauru|Nauru                                                                                |
+| CC|NU|Niue|Nioué                                                                                 |
+| CC|NZ|New Zealand|Nouvelle-Zélande                                                               |
+| CC|OM|Oman|Oman                                                                                  |
+| CC|PA|Panama|Panama                                                                              |
+| CC|PE|Peru|Pérou                                                                                 |
+| CC|PF|French Polynesia|Polynésie Française                                                       |
+| CC|PG|Papua New Guinea|Papouasie-Nouvelle-Guinée                                                 |
+| CC|PH|Philippines|Philippines                                                                    |
+| CC|PK|Pakistan|Pakistan                                                                          |
+| CC|PL|Poland|Pologne                                                                             |
+| CC|PM|Saint Pierre And Miquelon|Saint-Pierre-Et-Miquelon                                         |
+| CC|PN|Pitcairn|Pitcairn                                                                          |
+| CC|PR|Puerto Rico|Porto Rico                                                                     |
+| CC|PS|Palestinian Territory, Occupied|Palestinien Occupé, Territoire                             |
+| CC|PT|Portugal|Portugal                                                                          |
+| CC|PW|Palau|Palaos                                                                               |
+| CC|PY|Paraguay|Paraguay                                                                          |
+| CC|QA|Qatar|Qatar                                                                                |
+| CC|RE|Réunion|Réunion                                                                            |
+| CC|RO|Romania|Roumanie                                                                           |
+| CC|RS|Serbia|Serbie                                                                              |
+| CC|RU|Russian Federation|Russie, Fédération De                                                   |
+| CC|RW|Rwanda|Rwanda                                                                              |
+| CC|SA|Saudi Arabia|Arabie Saoudite                                                               |
+| CC|SB|Solomon Islands|Salomon, Îles                                                              |
+| CC|SC|Seychelles|Seychelles                                                                      |
+| CC|SD|Sudan|Soudan                                                                               |
+| CC|SE|Sweden|Suède                                                                               |
+| CC|SG|Singapore|Singapour                                                                        |
+| CC|SH|Saint Helena|Sainte-Hélène                                                                 |
+| CC|SI|Slovenia|Slovénie                                                                          |
+| CC|SJ|Svalbard And Jan Mayen|Svalbard Et Île Jan Mayen                                           |
+| CC|SK|Slovakia|Slovaquie                                                                         |
+| CC|SL|Sierra Leone|Sierra Leone                                                                  |
+| CC|SM|San Marino|Saint-Marin                                                                     |
+| CC|SN|Senegal|Sénégal                                                                            |
+| CC|SO|Somalia|Somalie                                                                            |
+| CC|SR|Suriname|Suriname                                                                          |
+| CC|SS|South Sudan|Soudan du Sud                                                                  |
+| CC|ST|Sao Tome And Principe|Sao Tomé-Et-Principe                                                 |
+| CC|SV|El Salvador|El Salvador                                                                    |
+| CC|SX|Sint Maarten (Dutch part)|Saint-Martin (partie néerlandaise)                               |
+| CC|SY|Syrian Arab Republic|Syrienne, République Arabe                                            |
+| CC|SZ|Swaziland|Swaziland                                                                        |
+| CC|TC|Turks And Caicos Islands|Turks Et Caïques, Îles                                            |
+| CC|TD|Chad|Tchad                                                                                 |
+| CC|TF|French Southern Territories|Terres Australes Françaises                                    |
+| CC|TG|Togo|Togo                                                                                  |
+| CC|TH|Thailand|Thaïlande                                                                         |
+| CC|TJ|Tajikistan|Tadjikistan                                                                     |
+| CC|TK|Tokelau|Tokelau                                                                            |
+| CC|TL|Timor-Leste|Timor-Leste                                                                    |
+| CC|TM|Turkmenistan|Turkménistan                                                                  |
+| CC|TN|Tunisia|Tunisie                                                                            |
+| CC|TO|Tonga|Tonga                                                                                |
+| CC|TR|Turkey|Turquie                                                                             |
+| CC|TT|Trinidad And Tobago|Trinité-Et-Tobago                                                      |
+| CC|TV|Tuvalu|Tuvalu                                                                              |
+| CC|TW|Taiwan, Province Of China|Taïwan, Province De Chine                                        |
+| CC|TZ|Tanzania, United Republic Of|Tanzanie, République-Unie De                                  |
+| CC|UA|Ukraine|Ukraine                                                                            |
+| CC|UG|Uganda|Ouganda                                                                             |
+| CC|UM|United States Minor Outlying Islands|Îles Mineures Éloignées Des États-Unis                |
+| CC|US|United States|États-Unis                                                                   |
+| CC|UY|Uruguay|Uruguay                                                                            |
+| CC|UZ|Uzbekistan|Ouzbékistan                                                                     |
+| CC|VA|Holy See (Vatican City State)|Saint-Siège (État De La Cité Du Vatican)                     |
+| CC|VC|Saint Vincent And The Grenadines|Saint-Vincent-Et-Les Grenadines                           |
+| CC|VE|Venezuela|Venezuela                                                                        |
+| CC|VG|Virgin Islands, British|Îles Vierges Britanniques                                          |
+| CC|VI|Virgin Islands, U.S.|Îles Vierges Des États-Unis                                           |
+| CC|VN|Viet Nam|Viet Nam                                                                          |
+| CC|VU|Vanuatu|Vanuatu                                                                            |
+| CC|WF|Wallis And Futuna|Wallis Et Futuna                                                         |
+| CC|WS|Samoa|Samoa                                                                                |
+| CC|YE|Yemen|Yémen                                                                                |
+| CC|YT|Mayotte|Mayotte                                                                            |
+| CC|ZA|South Africa|Afrique Du Sud                                                                |
+| CC|ZM|Zambia|Zambie                                                                              |
+| CC|ZW|Zimbabwe|Zimbabwe                                                                          |
++--------------------------------------------------------------------------------------------------+
