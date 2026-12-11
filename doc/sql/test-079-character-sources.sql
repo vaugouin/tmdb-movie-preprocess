@@ -25,7 +25,11 @@
 --   G. The three questions of the ticket in the data (Sherlock Holmes, the Joker,
 --      Q in the Bond films).
 --   H. T_WC_TMDB_CHARACTER as it stands (last filled in May 2026), then the cast
---      credits of today. Heaviest scans, kept last on purpose.
+--      credits of today.
+--   I. Second run, questions raised by the first (2026-12-11): which ties reach a
+--      character, how many Wikidata items share one name (nine items are labelled
+--      Batman), what Wikidata says of the Joker, and how many links without an
+--      actor find their TMDb credit inside the work Wikidata names.
 --
 -- Aliases avoid reserved words (BOTH, ROWS, RANK, KEY): an alias named BOTH broke
 -- part F1 of test-055-topics-and-cached-characters.sql.
@@ -251,6 +255,7 @@ CREATE TEMPORARY TABLE TMP_079_CLEAN (
   CAST_CHARACTER  VARCHAR(600) NULL,
   CAST_KEY        VARCHAR(600) NULL,
   KEY IDX_CHAR (ID_CHAR),
+  KEY IDX_LINK (KIND, ID_WORK, ID_CHAR),
   KEY IDX_KEY (CAST_KEY(100))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -770,7 +775,230 @@ SELECT COUNT(*) AS SERIE_CAST_CREDITS,
 FROM T_WC_T2S_PERSON_SERIE
 WHERE CREDIT_TYPE = 'cast';
 
+-- ===========================================================================
+-- I. SECOND RUN: QUESTIONS RAISED BY THE FIRST
+-- ===========================================================================
+SELECT 'I1. Characters by the ties that reach them' AS SECTION;
+
+SELECT VIAS, COUNT(*) AS CHARACTERS, SUM(WORKS = 1) AS IN_ONE_WORK, SUM(WORKS >= 2) AS IN_2_WORKS_OR_MORE
+FROM TMP_079_CHAR
+GROUP BY VIAS
+ORDER BY CHARACTERS DESC;
+
+SELECT HOME,
+       SUM(VIAS LIKE '%P453%') AS WIKIDATA_NAMES_AN_ACTOR,
+       SUM(VIAS NOT LIKE '%P453%') AS NO_ACTOR_NAMED
+FROM TMP_079_CHAR
+GROUP BY HOME
+ORDER BY HOME;
+
+-- Wikidata keeps one item per version of a character (the Batman of the comics,
+-- of each film series, of each animated series): one name, several items.
+SELECT 'I2. English labels shared by several core characters' AS SECTION;
+
+SELECT COUNT(*) AS LABELS_SHARED, SUM(x.N_ITEMS) AS CHARACTERS_INVOLVED, SUM(x.N_LINKS) AS WORK_LINKS_INVOLVED
+FROM (SELECT LABEL_EN, COUNT(*) AS N_ITEMS, SUM(WORKS) AS N_LINKS
+      FROM TMP_079_CHAR
+      WHERE HOME = '1 core_character' AND LABEL_EN IS NOT NULL
+      GROUP BY LABEL_EN
+      HAVING COUNT(*) >= 2) x;
+
+SELECT LABEL_EN, COUNT(*) AS N_ITEMS, SUM(WORKS) AS WORK_LINKS, MAX(WORKS) AS WORKS_OF_THE_LARGEST
+FROM TMP_079_CHAR
+WHERE HOME = '1 core_character' AND LABEL_EN IS NOT NULL
+GROUP BY LABEL_EN
+HAVING COUNT(*) >= 2
+ORDER BY N_ITEMS DESC, WORK_LINKS DESC
+LIMIT 30;
+
+-- Which property, if any, ties two items of the same name to each other.
+DROP TEMPORARY TABLE IF EXISTS TMP_079_CHAR2;
+CREATE TEMPORARY TABLE TMP_079_CHAR2 (
+  ID_CHAR   VARCHAR(50) NOT NULL,
+  LABEL_EN  VARCHAR(500) NULL,
+  PRIMARY KEY (ID_CHAR)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO TMP_079_CHAR2 (ID_CHAR, LABEL_EN)
+SELECT ID_CHAR, LABEL_EN FROM TMP_079_CHAR WHERE LABEL_EN IS NOT NULL;
+
+SELECT 'I3. Properties that tie two tied characters, same English label or not' AS SECTION;
+
+SELECT st.ID_PROPERTY,
+       COUNT(*) AS N_STATEMENTS,
+       SUM(c2.LABEL_EN = c1.LABEL_EN) AS BETWEEN_TWO_ITEMS_OF_THE_SAME_NAME,
+       COUNT(DISTINCT CASE WHEN c2.LABEL_EN = c1.LABEL_EN THEN c1.ID_CHAR END) AS CHARACTERS_OF_A_SHARED_NAME
+FROM TMP_079_CHAR c1
+INNER JOIN T_WC_WIKIDATA_STATEMENT st ON st.ID_WIKIDATA = c1.ID_CHAR
+INNER JOIN T_WC_WIKIDATA_ITEM_VALUE iv ON iv.ID_STATEMENT = st.ID_STATEMENT
+INNER JOIN TMP_079_CHAR2 c2 ON c2.ID_CHAR = iv.ID_ITEM
+WHERE c1.HOME = '1 core_character'
+  AND c2.ID_CHAR <> c1.ID_CHAR
+  AND (st.`RANK` IS NULL OR st.`RANK` <> 'deprecated')
+  AND COALESCE(st.DELETED, 0) = 0
+GROUP BY st.ID_PROPERTY
+ORDER BY BETWEEN_TWO_ITEMS_OF_THE_SAME_NAME DESC, N_STATEMENTS DESC
+LIMIT 20;
+
+SELECT 'I4. The Joker on Wikidata: every tied character whose label holds the word' AS SECTION;
+
+SELECT c.ID_CHAR, c.LABEL_EN, c.LABEL_FR, c.HOME, c.WORKS, c.MOVIES, c.SERIES, c.VIAS,
+       COUNT(m.ID_CHAR) AS ONE_TO_ONE_CREDITS,
+       LEFT(GROUP_CONCAT(DISTINCT m.CAST_CHARACTER ORDER BY m.CAST_CHARACTER SEPARATOR ' | '), 300) AS TMDB_STRINGS
+FROM TMP_079_CHAR c
+LEFT JOIN TMP_079_CLEAN m ON m.ID_CHAR = c.ID_CHAR
+WHERE c.LABEL_EN LIKE '%Joker%'
+GROUP BY c.ID_CHAR, c.LABEL_EN, c.LABEL_FR, c.HOME, c.WORKS, c.MOVIES, c.SERIES, c.VIAS
+ORDER BY c.WORKS DESC
+LIMIT 30;
+
+SELECT 'I5. What Wikidata ties to The Dark Knight (ID_MOVIE 155)' AS SECTION;
+
+SELECT l.VIA, l.ID_CHAR, c.LABEL_EN, c.HOME, c.WORKS
+FROM TMP_079_LINK l
+INNER JOIN TMP_079_CHAR c ON c.ID_CHAR = l.ID_CHAR
+WHERE l.KIND = 'movie' AND l.ID_WORK = 155
+ORDER BY l.VIA, c.LABEL_EN
+LIMIT 60;
+
+-- A link without an actor (P674, P1441, or a P453 whose pair found no single
+-- credit) still names the work. Inside that work, the cast credit is looked for
+-- by three rules, the first that applies: the credit is spelled as the English
+-- label; it is spelled as a TMDb string this character has in another work; it
+-- contains the label (labels of 6 signs or more). The search never leaves the
+-- work Wikidata names.
+DROP TEMPORARY TABLE IF EXISTS TMP_079_OPEN;
+CREATE TEMPORARY TABLE TMP_079_OPEN (
+  KIND     VARCHAR(10) NOT NULL,
+  ID_WORK  INT NOT NULL,
+  ID_CHAR  VARCHAR(50) NOT NULL,
+  PRIMARY KEY (KIND, ID_WORK, ID_CHAR),
+  KEY IDX_CHAR (ID_CHAR)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO TMP_079_OPEN (KIND, ID_WORK, ID_CHAR)
+SELECT l.KIND, l.ID_WORK, l.ID_CHAR
+FROM TMP_079_LINK l
+INNER JOIN TMP_079_CHAR c ON c.ID_CHAR = l.ID_CHAR
+LEFT JOIN TMP_079_CLEAN m ON m.KIND = l.KIND AND m.ID_WORK = l.ID_WORK AND m.ID_CHAR = l.ID_CHAR
+WHERE m.ID_CHAR IS NULL
+  AND c.HOME IN ('1 core_character', '3 core_person')
+  AND c.LABEL_KEY IS NOT NULL AND c.LABEL_KEY <> '';
+
+DROP TEMPORARY TABLE IF EXISTS TMP_079_CHARKEY;
+CREATE TEMPORARY TABLE TMP_079_CHARKEY (
+  ID_CHAR   VARCHAR(50) NOT NULL,
+  CAST_KEY  VARCHAR(600) NOT NULL,
+  KEY IDX_CHAR (ID_CHAR)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO TMP_079_CHARKEY (ID_CHAR, CAST_KEY)
+SELECT DISTINCT ID_CHAR, CAST_KEY
+FROM TMP_079_CLEAN
+WHERE CAST_KEY IS NOT NULL AND CAST_KEY <> '';
+
+DROP TEMPORARY TABLE IF EXISTS TMP_079_FOUND;
+CREATE TEMPORARY TABLE TMP_079_FOUND (
+  KIND       VARCHAR(10) NOT NULL,
+  ID_WORK    INT NOT NULL,
+  ID_CHAR    VARCHAR(50) NOT NULL,
+  RULE_NO    INT NOT NULL,
+  N_PERSONS  INT NOT NULL,
+  PRIMARY KEY (KIND, ID_WORK, ID_CHAR),
+  KEY IDX_CHAR (ID_CHAR)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO TMP_079_FOUND (KIND, ID_WORK, ID_CHAR, RULE_NO, N_PERSONS)
+SELECT x.KIND, x.ID_WORK, x.ID_CHAR, MIN(x.RULE_NO), COUNT(DISTINCT x.ID_PERSON)
+FROM (
+  SELECT o.KIND, o.ID_WORK, o.ID_CHAR, pm.ID_PERSON,
+         CASE WHEN pm.CAST_CHARACTER_KEY = c.LABEL_KEY THEN 1
+              WHEN EXISTS (SELECT 1 FROM TMP_079_CHARKEY k
+                           WHERE k.ID_CHAR = o.ID_CHAR AND k.CAST_KEY = pm.CAST_CHARACTER_KEY) THEN 2
+              WHEN CHAR_LENGTH(c.LABEL_KEY) >= 6 AND LOCATE(c.LABEL_KEY, pm.CAST_CHARACTER_KEY) > 0 THEN 3
+              ELSE 0 END AS RULE_NO
+  FROM TMP_079_OPEN o
+  INNER JOIN TMP_079_CHAR c ON c.ID_CHAR = o.ID_CHAR
+  INNER JOIN T_WC_T2S_PERSON_MOVIE pm ON pm.ID_MOVIE = o.ID_WORK
+  WHERE o.KIND = 'movie'
+    AND pm.CREDIT_TYPE = 'cast'
+    AND COALESCE(pm.DELETED, 0) = 0
+    AND pm.CAST_CHARACTER_KEY IS NOT NULL AND pm.CAST_CHARACTER_KEY <> ''
+) x
+WHERE x.RULE_NO > 0
+GROUP BY x.KIND, x.ID_WORK, x.ID_CHAR;
+
+INSERT INTO TMP_079_FOUND (KIND, ID_WORK, ID_CHAR, RULE_NO, N_PERSONS)
+SELECT x.KIND, x.ID_WORK, x.ID_CHAR, MIN(x.RULE_NO), COUNT(DISTINCT x.ID_PERSON)
+FROM (
+  SELECT o.KIND, o.ID_WORK, o.ID_CHAR, ps.ID_PERSON,
+         CASE WHEN ps.CAST_CHARACTER_KEY = c.LABEL_KEY THEN 1
+              WHEN EXISTS (SELECT 1 FROM TMP_079_CHARKEY k
+                           WHERE k.ID_CHAR = o.ID_CHAR AND k.CAST_KEY = ps.CAST_CHARACTER_KEY) THEN 2
+              WHEN CHAR_LENGTH(c.LABEL_KEY) >= 6 AND LOCATE(c.LABEL_KEY, ps.CAST_CHARACTER_KEY) > 0 THEN 3
+              ELSE 0 END AS RULE_NO
+  FROM TMP_079_OPEN o
+  INNER JOIN TMP_079_CHAR c ON c.ID_CHAR = o.ID_CHAR
+  INNER JOIN T_WC_T2S_PERSON_SERIE ps ON ps.ID_SERIE = o.ID_WORK
+  WHERE o.KIND = 'serie'
+    AND ps.CREDIT_TYPE = 'cast'
+    AND COALESCE(ps.DELETED, 0) = 0
+    AND ps.CAST_CHARACTER_KEY IS NOT NULL AND ps.CAST_CHARACTER_KEY <> ''
+) x
+WHERE x.RULE_NO > 0
+GROUP BY x.KIND, x.ID_WORK, x.ID_CHAR;
+
+SELECT 'I6. Links without a one-to-one credit: the credit found inside the named work' AS SECTION;
+
+SELECT o.KIND, COUNT(*) AS LINKS_WITHOUT_A_ONE_TO_ONE_CREDIT,
+       SUM(f.RULE_NO = 1) AS CREDIT_SPELLED_AS_THE_LABEL,
+       SUM(f.RULE_NO = 2) AS CREDIT_SPELLED_AS_IN_ANOTHER_WORK,
+       SUM(f.RULE_NO = 3) AS CREDIT_CONTAINS_THE_LABEL,
+       SUM(f.RULE_NO IS NULL) AS NO_CREDIT_FOUND,
+       SUM(f.N_PERSONS > 1) AS FOUND_WITH_SEVERAL_PERSONS
+FROM TMP_079_OPEN o
+LEFT JOIN TMP_079_FOUND f ON f.KIND = o.KIND AND f.ID_WORK = o.ID_WORK AND f.ID_CHAR = o.ID_CHAR
+GROUP BY o.KIND WITH ROLLUP;
+
+SELECT 'I7. Core characters and portrayed persons: who ends with at least one credit' AS SECTION;
+
+SELECT x.HOME, COUNT(*) AS CHARACTERS,
+       SUM(x.HAS_CLEAN) AS WITH_AN_EXACT_CREDIT,
+       SUM(x.HAS_CLEAN = 0 AND x.HAS_FOUND = 1) AS GAINED_INSIDE_A_NAMED_WORK,
+       SUM(x.HAS_CLEAN = 0 AND x.HAS_FOUND = 0) AS NO_CREDIT_AT_ALL
+FROM (
+  SELECT c.ID_CHAR, c.HOME,
+         EXISTS (SELECT 1 FROM TMP_079_CLEAN m WHERE m.ID_CHAR = c.ID_CHAR) AS HAS_CLEAN,
+         EXISTS (SELECT 1 FROM TMP_079_FOUND f WHERE f.ID_CHAR = c.ID_CHAR) AS HAS_FOUND
+  FROM TMP_079_CHAR c
+  WHERE c.HOME IN ('1 core_character', '3 core_person')
+) x
+GROUP BY x.HOME WITH ROLLUP;
+
+-- Part H4 again, split by the number of words of the string: a name of two words
+-- or more that Wikidata explains only in part ("Sherlock Holmes": 77 works
+-- matched, 207 carrying the string) is a candidate for spreading the match to its
+-- other credits; a single word ("Linda", "Nurse") is not.
+SELECT 'I8. Strings matched to exactly one Wikidata character, by share explained and number of words' AS SECTION;
+
+SELECT CASE WHEN k.N_WORKS >= 0.8 * (COALESCE(t.MOVIE_COUNT, 0) + COALESCE(t.SERIE_COUNT, 0)) THEN '1 80 % or more'
+            WHEN k.N_WORKS >= 0.2 * (COALESCE(t.MOVIE_COUNT, 0) + COALESCE(t.SERIE_COUNT, 0)) THEN '2 from 20 to 80 %'
+            ELSE '3 under 20 %' END AS SHARE_EXPLAINED,
+       CASE WHEN LOCATE(' ', TRIM(t.CAST_CHARACTER)) > 0 THEN '2 words or more' ELSE '1 word' END AS WORDS,
+       COUNT(*) AS N_STRINGS,
+       SUM(k.N_WORKS) AS WORKS_MATCHED,
+       SUM(COALESCE(t.MOVIE_COUNT, 0) + COALESCE(t.SERIE_COUNT, 0)) AS WORKS_CARRYING_THE_STRING
+FROM TMP_079_KEY k
+INNER JOIN T_WC_TMDB_CHARACTER t ON t.CAST_CHARACTER_KEY = k.CAST_KEY
+WHERE k.N_CHARS = 1
+GROUP BY SHARE_EXPLAINED, WORDS
+ORDER BY SHARE_EXPLAINED, WORDS;
+
 -- ---------------------------------------------------------------------------
+DROP TEMPORARY TABLE IF EXISTS TMP_079_FOUND;
+DROP TEMPORARY TABLE IF EXISTS TMP_079_CHARKEY;
+DROP TEMPORARY TABLE IF EXISTS TMP_079_OPEN;
+DROP TEMPORARY TABLE IF EXISTS TMP_079_CHAR2;
 DROP TEMPORARY TABLE IF EXISTS TMP_079_COLCHAR;
 DROP TEMPORARY TABLE IF EXISTS TMP_079_SCOPE;
 DROP TEMPORARY TABLE IF EXISTS TMP_079_KEY;
