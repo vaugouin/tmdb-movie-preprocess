@@ -1,0 +1,150 @@
+-- check-077-song-match-measure.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-11 18:17:32 +0100
+--
++--------+---------+
+| KIND   | CLASSES |
++--------+---------+
+| single |      35 |
+| song   |     862 |
++--------+---------+
++--------------------------------------+-------+
+| WHAT                                 | N     |
++--------------------------------------+-------+
+| song or single items in Wikidata now |  8567 |
+| of which with a label row            |  8502 |
+| rows of T_WC_T2S_SONG (last load)    |  5907 |
+| P175 statements, all entities        | 85586 |
+| song items with a P175               |  8051 |
++--------------------------------------+-------+
++------------------------------+------+
+| WHAT                         | N    |
++------------------------------+------+
+| title keys                   | 8511 |
+| distinct title keys          | 8103 |
+| songs with a year            | 8058 |
+| songs with a performer label | 7871 |
++------------------------------+------+
++------+-----------------------------------------------------------+--------+
+| LANG | OUTCOME                                                   | ROWS_  |
++------+-----------------------------------------------------------+--------+
+| en   | 1 no song with that title                                 | 168182 |
+| en   | 2 one candidate: matched                                  |   9034 |
+| en   | 3 several, one with the performer: matched                |    326 |
+| en   | 5 several, no performer match, one with the year: matched |     28 |
+| en   | 6 several, unresolved                                     |   1756 |
+| fr   | 1 no song with that title                                 |  13563 |
+| fr   | 2 one candidate: matched                                  |   1674 |
+| fr   | 3 several, one with the performer: matched                |     72 |
+| fr   | 5 several, no performer match, one with the year: matched |      2 |
+| fr   | 6 several, unresolved                                     |    222 |
++------+-----------------------------------------------------------+--------+
++-------------------------+-------+
+| CHECK_                  | ROWS_ |
++-------------------------+-------+
+| item has no P175        |   266 |
+| page gives no performer |   940 |
+| performers agree        |  4024 |
+| performers differ       |  5478 |
++-------------------------+-------+
++----------------------------------+------------------------------------------------+-------------+----------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------+
+| SONG_TITLE                       | PERFORMER                                      | ID_WIKIDATA | ITEM_LABEL                       | ITEM_PERFORMERS                                                                                                                                           |
++----------------------------------+------------------------------------------------+-------------+----------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Beautiful Day                    | Scott Weiland                                  | Q926435     | Beautiful Day                    | u2                                                                                                                                                        |
+| All I Want Is You                | Leroy Osbourne                                 | Q17989111   | All I Want Is You                | carly simon                                                                                                                                               |
+| Your Smiling Face                | Norman Chandler                                | Q8058935    | Your Smiling Face                | james taylor                                                                                                                                              |
+| Forgot About Dre                 | Dr. Dre feat. Eminem                           | Q2384402    | Forgot About Dre                 | dr dre | eminem                                                                                                                                           |
+| Bang Bang                        | Neeraj Madhav, Sayanora Philip                 | Q17468562   | Bang Bang                        | ariana grande | jessie j | nicki minaj                                                                                                                    |
+| You                              | Josh Segarra and Mary Lane Haskell             | Q106598029  | You                              | tate mcrae | troye sivan                                                                                                                                  |
+| Just Dance                       | Dolly Parton, Christine Baranski, and Ensemble | Q189007     | Just Dance                       | colby o donis | lady gaga                                                                                                                                 |
+| Our House                        | Crosby, Stills, Nash & Young                   | Q1164580    | Our House                        | madness                                                                                                                                                   |
+| This Little Girl of Mine         | Dave Edmunds                                   | Q7786110    | This Little Girl of Mine         | ray charles                                                                                                                                               |
+| Hark! The Herald Angels Sing     | Mariah Carey                                   | Q1585437    | Hark! The Herald Angels Sing     | carola häggkvist | susan boyle                                                                                                                            |
+| Sympathy for the Devil           | The Rolling Stones                             | Q90931314   | Sympathy for the Devil           | guns n roses                                                                                                                                              |
+| Double Trouble                   | children's choir                               | Q5299921    | Double Trouble                   | otis rush                                                                                                                                                 |
+| One Way Out                      | Eric Martin                                    | Q7093357    | One Way Out                      | allman brothers band                                                                                                                                      |
+| Sway                             | Michael Bublé                                  | Q17630874   | Sway                             | pussycat dolls                                                                                                                                            |
+| Flashback                        | Rin' featuring m.c.A.T                         | Q4025882    | Flashback                        | after school                                                                                                                                              |
+| Daydream                         | Ash Ra Tempel                                  | Q3019328    | Daydream                         | lovin spoonful                                                                                                                                            |
+| School Days                      | Linda Ware, Bing Crosby and children           | Q944130     | School Days                      | chuck berry                                                                                                                                               |
+| Popstar                          | Maurício Manieri                               | Q97460815   | Popstar                          | dj khaled | drake                                                                                                                                         |
+| Where Are You Christmas?         | Cindy-Lou Who                                  | Q7993173    | Where Are You Christmas?         | faith hill                                                                                                                                                |
+| Africa                           | Abbey Lincoln and Max Roach                    | Q4689531    | Africa                           | rose laurens                                                                                                                                              |
+| The Minstrel Boy                 | William Lang                                   | Q1052799    | The Minstrel Boy                 | bing crosby | clancy brothers | corrs | don partridge | holy modal rounders | joe strummer | john mccormack | paul robeson | shane macgowan and the popes |
+| Show Me Your Soul                | Lalah Hathaway and Robert Glasper              | Q2473119    | Show Me Your Soul                | red hot chili peppers                                                                                                                                     |
+| Still                            | Geto Boys                                      | Q7616995    | Still                            | bill anderson                                                                                                                                             |
+| The Way You Do the Things You Do | UB40                                           | Q2268630    | The Way You Do the Things You Do | temptations                                                                                                                                               |
+| The Light                        | Pharaoh Monche                                 | Q3521579    | The Light                        | common                                                                                                                                                    |
+| Love Again                       | Celine Dion                                    | Q11230498   | Love Again                       | globe                                                                                                                                                     |
+| Tick-Tock                        | Kathy                                          | Q15401602   | Tick-Tock                        | mariya yaremchuk | mariya yaremtchouk                                                                                                                     |
+| Barcelona                        | Robert and April                               | Q807917     | Barcelona                        | freddie mercury                                                                                                                                           |
+| I Need to Know                   | R Angels                                       | Q8771239    | I Need to Know                   | marc anthony                                                                                                                                              |
+| Lucky Day                        | Matt Goss                                      | Q756151     | Lucky Day                        | nicola roberts                                                                                                                                            |
++----------------------------------+------------------------------------------------+-------------+----------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------+
++------------------------+-------+-----------------------------------------------------+
+| TKEY                   | ROWS_ | A_PERFORMER                                         |
++------------------------+-------+-----------------------------------------------------+
+| jingle bells           |    45 | Aliana Lohan                                        |
+| silent night           |    42 | AJ Michalka                                         |
+| amazing grace          |    39 | Americus Brass Band                                 |
+| ave maria              |    37 | Barbara Bonney                                      |
+| auld lang syne         |    31 | Carly Simon feat. Cast                              |
+| only you               |    26 | Becky Rebecca                                       |
+| oh susanna             |    24 | boys' group and Christian Fourcade                  |
+| theme song             |    24 | Alphons Joseph                                      |
+| title song             |    23 | Aniruddha Sastry                                    |
+| time                   |    23 | Alan Parsons Project                                |
+| over the rainbow       |    23 | Ally                                                |
+| zindagi                |    23 | Ankit Tiwari                                        |
+| blue moon              |    23 | Bobby Vinton                                        |
+| deck the halls         |    23 | Gracie Van Brunt                                    |
+| destiny                |    23 | Akari Himuro (Ema Kogure)                           |
+| happy birthday to you  |    23 | Christopher Lloyd, cast                             |
+| heaven                 |    22 | Aancod                                              |
+| my way                 |    22 | 4men feat. David Yong                               |
+| tutti frutti           |    22 | Buckwheat Zydeco                                    |
+| with you               |    22 | Carte Blanche                                       |
+| ding dong              |    22 | Anuradha Paudwal, Manhar Udhas                      |
+| i will survive         |    21 | Cake                                                |
+| vande mataram          |    20 | Ajay-Atul                                           |
+| tonight                |    20 | Black Eyed Peas and El Alfa featuring Becky G       |
+| what a wonderful world |    20 | CHANYEOL & Kim Ji-Hyun                              |
+| one day                |    20 | Anuwat Saejow                                       |
+| my girl                |    20 | 2Young                                              |
+| hello hello            |    20 | Abhijeet Bhattacharya                               |
+| stand by me            |    20 | Ben E. King                                         |
+| joy to the world       |    19 | Aretha Franklin & Members of the FAME Freedom Choir |
++------------------------+-------+-----------------------------------------------------+
++-------------+-------+------------+
+| TKEY        | ROWS_ | CANDIDATES |
++-------------+-------+------------+
+| i love you  |    49 |          5 |
+| home        |    48 |          5 |
+| stay        |    34 |          4 |
+| superstar   |    33 |          2 |
+| someday     |    30 |          3 |
+| hello       |    29 |          2 |
+| crazy       |    27 |          3 |
+| beautiful   |    25 |          2 |
+| hallelujah  |    25 |          2 |
+| summertime  |    24 |          2 |
+| shine       |    24 |          5 |
+| love        |    24 |          2 |
+| my love     |    24 |          4 |
+| for you     |    23 |          2 |
+| hold on     |    23 |          4 |
+| why         |    22 |          2 |
+| happy       |    22 |          4 |
+| forever     |    21 |          2 |
+| freedom     |    20 |          2 |
+| smile       |    20 |          4 |
+| boom boom   |    20 |          3 |
+| baby        |    20 |          3 |
+| tell me     |    20 |          2 |
+| here i am   |    19 |          2 |
+| go          |    19 |          3 |
+| without you |    19 |          2 |
+| angel       |    18 |          2 |
+| wake up     |    18 |          4 |
+| i want you  |    18 |          2 |
+| alive       |    17 |          3 |
++-------------+-------+------------+
