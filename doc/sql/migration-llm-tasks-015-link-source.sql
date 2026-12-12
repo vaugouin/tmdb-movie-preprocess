@@ -2,7 +2,7 @@
 --
 -- Until now T_WC_T2S_MOVIE_TOPIC held only the TMDb keywords of a movie, and
 -- T_WC_T2S_MOVIE_LOCATION only its Wikidata places (P840 narrative, P915 filming), so neither
--- needed to say so. tmdb-movie-preprocess 1.1.117 adds links read by Claude in the IMSDb
+-- needed to say so. tmdb-movie-preprocess 1.1.118 adds links read by Claude in the IMSDb
 -- screenplays (tables T_WC_IMSDB_SCRIPT_TOPIC and T_WC_IMSDB_SCRIPT_PLACE of
 -- imsdb-scripts-to-tmdb): the themes of confidence high (process 79) and the main settings, as
 -- narrative places (process 72, step 3c-bis). The new column SOURCE tells them apart:

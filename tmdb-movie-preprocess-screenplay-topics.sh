@@ -11,6 +11,10 @@
 # In the main scope, 79 runs every night after 3 and 78: this wrapper serves the first carry
 # right after the migration, and a rerun after a new reading of the scripts. The main settings
 # of the same screenplays are carried by Process 72: tmdb-movie-preprocess-locations.sh.
+#
+# Do not run it while the nightly main run is inside Process 3 (T2S_TOPIC): Process 3 deletes
+# the links of a topic, then writes them back pair by pair, and a screenplay link committed in
+# between for one of those pairs would be taken over as it is, label included.
 
 if [ $(docker ps -q -f name=tmdb-movie-preprocess-screenplay-topics) ]; then
     echo "tmdb-movie-preprocess-screenplay-topics Docker container is already running."

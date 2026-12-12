@@ -3191,14 +3191,24 @@ def f_buildlocationtables():
         # la table des faits d'imsdb-scripts-to-tmdb, l'etape saute et le dit, et le passage
         # reste celui d'avant. La table de construction herite SOURCE par le CREATE ... LIKE
         # de 3b, et les liens Wikidata y prennent la valeur par defaut 'wikidata'.
-        strscreenplaymissing = f_screenplayschemamissing("T_WC_T2S_MOVIE_LOCATION", "T_WC_IMSDB_SCRIPT_PLACE")
+        # La garde lit la table de CONSTRUCTION, celle que l'INSERT ecrit : une migration
+        # passee apres le CREATE de 3b donne la colonne a la table servie et pas a celle-ci.
+        # Et un echec de cet INSERT, qui n'est qu'un complement, ne doit pas couter la
+        # reconstruction des lieux Wikidata : il est journalise, annule, et le passage continue
+        # (une table des faits dont une colonne aurait change ferait sinon echouer 72 chaque nuit).
+        strscreenplaymissing = f_screenplayschemamissing("T_WC_T2S_MOVIE_LOCATION_BUILD", "T_WC_IMSDB_SCRIPT_PLACE")
+        if not strscreenplaymissing:
+            try:
+                arrresult["movie_screenplay"] = _f_locationstep(
+                    cursor, "3c-bis. INSERT des lieux principaux des scenarios", f_screenplaylocationsql())
+                connection.commit()
+            except Exception as screenplayerror:
+                connection.rollback()
+                strscreenplaymissing = f"INSERT en echec ({type(screenplayerror).__name__}: {screenplayerror})"
         arrresult["scenarios_actifs"] = 0 if strscreenplaymissing else 1
+        arrresult["scenarios_manque"] = strscreenplaymissing
         if strscreenplaymissing:
-            print("72: lieux des scenarios exclus, il manque : " + strscreenplaymissing)
-        else:
-            arrresult["movie_screenplay"] = _f_locationstep(
-                cursor, "3c-bis. INSERT des lieux principaux des scenarios", f_screenplaylocationsql())
-            connection.commit()
+            print("72: lieux des scenarios exclus : " + strscreenplaymissing)
 
         # --- 3d. La hierarchie (TMDB-MOVIE-PREPROCESS-048) -------------------
         # La table servie est creee ici si elle manque, comme T_WC_T2S_LOCATION_CLASS :
@@ -5826,8 +5836,12 @@ def f_screenplaytopicsteps(strnow, strlinktable="T_WC_T2S_MOVIE_TOPIC", strtopic
     topic's links only when its keyword comes up in the 30-day rotation, so the screenplay links
     would take a month to appear and a month to follow a new reading. This pass is set-based,
     runs every night after 3, and brings the junction to the state the fact table describes:
-      1. the links the facts give: theme of confidence 'high' on a living keyword topic, movie
-         present in T2S and passing the filter of process 3 (not adult, with a Wikidata id);
+      1. the links the facts give: theme of confidence 'high' on a living keyword topic, script
+         still matched to its movie (MATCH_STATUS 'matched': a script later judged uncertain or
+         an early draft must stop speaking for the movie), movie present in T2S and passing the
+         filter of process 3 (not adult, with a Wikidata id). The text of the script is NOT
+         compared with the one that was read: a theme is a fact of the story, and it holds for
+         a corrected copy of the same screenplay;
       2. a 'screenplay' row the facts no longer give is deleted (new reading of the script,
          topic gone). Process 3 deletes them too when it rewrites the topic: step 3 puts back
          the ones still valid, the same night;
@@ -5856,6 +5870,7 @@ def f_screenplaytopicsteps(strnow, strlinktable="T_WC_T2S_MOVIE_TOPIC", strtopic
             "INNER JOIN T_WC_TMDB_MOVIE tm ON tm.ID_MOVIE = s.ID_MOVIE\n"
             "WHERE x.CONFIDENCE = 'high' AND x.ID_KEYWORD > 0\n"
             "  AND COALESCE(x.DELETED, 0) = 0 AND COALESCE(s.DELETED, 0) = 0 AND COALESCE(t.DELETED, 0) = 0\n"
+            "  AND s.MATCH_STATUS = 'matched'\n"
             "  AND tm.ADULT = 0 AND tm.ID_WIKIDATA IS NOT NULL AND tm.ID_WIKIDATA <> ''")),
         (None, "2a. CREATE tmp_screenplay_new", "CREATE TEMPORARY TABLE tmp_screenplay_new " + strpair),
         ("new", "2b. INSERT of the links the movie does not have", (
@@ -5923,25 +5938,47 @@ def f_carryscreenplaytopics():
 
     The statements and their reasons are in f_screenplaytopicsteps(). They run in one
     transaction, committed at the end: a reader never sees a topic between the delete and the
-    insert, and a failure leaves the junction as it was (the caller rolls back).
+    insert, and a failure leaves the junction as it was.
+
+    A lock wait timeout or a deadlock (1205, 1213: another writer held rows of a source table)
+    rolls the pass back and plays it again, three attempts in all: the pass is idempotent, so
+    replaying it whole is safe, where retrying one statement in the middle of a rolled-back
+    transaction would not be. Any other error, or a third lock error, goes to the caller.
     """
     connection = cp.f_getconnection()
     cursor = connection.cursor()
     arrresult = {}
+    intattempts = 3
     try:
-        strnow = datetime.now(cp.paris_tz).strftime("%Y-%m-%d %H:%M:%S")
-        for strkey, strstep, strsql in f_screenplaytopicsteps(strnow):
-            print(f"79:   {strstep} ...", flush=True)
-            cursor.execute(strsql)
-            if strkey:
-                arrresult[strkey] = cursor.rowcount
-        connection.commit()
-        cursor.execute("SELECT COUNT(*) AS C, COUNT(DISTINCT ID_MOVIE) AS M, COUNT(DISTINCT ID_TOPIC) AS T "
-                       f"FROM T_WC_T2S_MOVIE_TOPIC WHERE SOURCE = '{STR_SCREENPLAY_SOURCE}'")
-        arrrow = cursor.fetchone() or {}
-        arrresult["links"] = int(arrrow.get("C") or 0)
-        arrresult["movies"] = int(arrrow.get("M") or 0)
-        arrresult["topics"] = int(arrrow.get("T") or 0)
+        for intattempt in range(1, intattempts + 1):
+            arrresult = {}
+            try:
+                strnow = datetime.now(cp.paris_tz).strftime("%Y-%m-%d %H:%M:%S")
+                for strkey, strstep, strsql in f_screenplaytopicsteps(strnow):
+                    print(f"79:   {strstep} ...", flush=True)
+                    cursor.execute(strsql)
+                    if strkey:
+                        arrresult[strkey] = cursor.rowcount
+                connection.commit()
+                break
+            except pymysql.MySQLError as passerror:
+                connection.rollback()
+                lngerrorcode = passerror.args[0] if passerror.args else None
+                if lngerrorcode not in MYSQL_RETRYABLE_ERROR_CODES or intattempt == intattempts:
+                    raise
+                print(f"79:   lock error {lngerrorcode}, pass rolled back, attempt {intattempt + 1} of {intattempts} in {5 * intattempt} s")
+                time.sleep(5 * intattempt)
+        # The carry is committed at this point. A failure of this count must not be reported
+        # as a failure of the carry (the caller would log that the junction is unchanged).
+        try:
+            cursor.execute("SELECT COUNT(*) AS C, COUNT(DISTINCT ID_MOVIE) AS M, COUNT(DISTINCT ID_TOPIC) AS T "
+                           f"FROM T_WC_T2S_MOVIE_TOPIC WHERE SOURCE = '{STR_SCREENPLAY_SOURCE}'")
+            arrrow = cursor.fetchone() or {}
+            arrresult["links"] = int(arrrow.get("C") or 0)
+            arrresult["movies"] = int(arrrow.get("M") or 0)
+            arrresult["topics"] = int(arrrow.get("T") or 0)
+        except Exception as counterror:
+            print(f"79:   carry committed, final count not read ({type(counterror).__name__}: {counterror})")
         return arrresult
     finally:
         try:
@@ -5962,7 +5999,8 @@ def f_screenplaylocationsql(strlinktable="T_WC_T2S_MOVIE_LOCATION_BUILD", strloc
     INSERT IGNORE on the unique key (ID_MOVIE, ID_LOCATION, LOCATION_ROLE): where Wikidata
     already says the movie is set in that place, its row stays, with SOURCE 'wikidata'.
     The place must be a living row of the location table: a setting never brings a place into
-    T2S, it only links a movie to a place the Wikidata perimeter already holds.
+    T2S, it only links a movie to a place the Wikidata perimeter already holds. The script must
+    still be matched to its movie (MATCH_STATUS 'matched'), as for the themes.
     Timestamps follow the sibling INSERT of f_locationassociationsql() (database clock).
 
     The two table names are parameters for the same reason as in f_screenplaytopicsteps():
@@ -5977,5 +6015,5 @@ def f_screenplaylocationsql(strlinktable="T_WC_T2S_MOVIE_LOCATION_BUILD", strloc
         "INNER JOIN T_WC_T2S_MOVIE w ON w.ID_MOVIE = s.ID_MOVIE\n"
         f"INNER JOIN {strlocationtable} loc ON loc.ID_WIKIDATA = x.LOCATION_ID_WIKIDATA AND loc.DELETED = 0\n"
         "WHERE x.PLACE_SCOPE = 'main' AND x.LOCATION_ID_WIKIDATA IS NOT NULL\n"
-        "  AND COALESCE(x.DELETED, 0) = 0 AND COALESCE(s.DELETED, 0) = 0"
+        "  AND COALESCE(x.DELETED, 0) = 0 AND COALESCE(s.DELETED, 0) = 0 AND s.MATCH_STATUS = 'matched'"
     )

@@ -16,6 +16,11 @@ promises: no pair held twice, ranks 1 to n in every topic that changed, MOVIE_CO
 the links, a second pass that changes nothing, and a link the facts do not give removed by
 the next pass.
 
+The file gives the same proof before and after the migration and the first carry: each junction
+is copied whole, the ALTER adds SOURCE only if the copy lacks it, and the screenplay rows the
+live junction may already hold are deleted from the copy, so the carry is always played from
+nothing. (A copy that kept them would find nothing to insert and prove nothing.)
+
 Run this again, and the .sql through the database, after any change to those two functions.
 The modules the helpers file imports and this machine may not have are replaced by empty ones.
 """
@@ -79,15 +84,19 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as out:
 -- statements of process 79 (themes of confidence high into the movie-topic junction) and the
 -- INSERT of step 3c-bis of process 72 (main settings into the movie-place junction, as
 -- narrative places), exactly as the pipeline runs them, table names apart.
+-- Valid before and after the migration and the first carry: the screenplay rows already live
+-- are left out of the copies, so the carry is always played from nothing.
 
 -- ===== A. Themes: process 79 =====
 CREATE TEMPORARY TABLE {TOPIC} LIKE T_WC_T2S_TOPIC;
 INSERT INTO {TOPIC} SELECT * FROM T_WC_T2S_TOPIC;
 CREATE TEMPORARY TABLE {LINK} LIKE T_WC_T2S_MOVIE_TOPIC;
+INSERT INTO {LINK} SELECT * FROM T_WC_T2S_MOVIE_TOPIC;
 {alter("T_WC_T2S_MOVIE_TOPIC", LINK)}
-INSERT INTO {LINK} (ID_ROW, ID_MOVIE, ID_TOPIC, DELETED, DISPLAY_ORDER, ID_CREATOR, DAT_CREAT, ID_OWNER, TIM_UPDATED, ID_USER_UPDATED)
-SELECT ID_ROW, ID_MOVIE, ID_TOPIC, DELETED, DISPLAY_ORDER, ID_CREATOR, DAT_CREAT, ID_OWNER, TIM_UPDATED, ID_USER_UPDATED
-  FROM T_WC_T2S_MOVIE_TOPIC;
+-- The screenplay links the live junction already holds (none before the first carry) leave the
+-- copy: the carry below is played from nothing.
+DELETE FROM {LINK} WHERE SOURCE = '{h.STR_SCREENPLAY_SOURCE}';
+SELECT ROW_COUNT() AS SCREENPLAY_LINKS_ALREADY_LIVE_LEFT_OUT_OF_THE_COPY;
 SELECT COUNT(*) AS LINKS_BEFORE, COUNT(DISTINCT ID_TOPIC) AS TOPICS_BEFORE FROM {LINK};
 SELECT t.TOPIC_NAME, COUNT(mt.ID_ROW) AS MOVIES_BEFORE, COALESCE(SUM(mt.ID_MOVIE = {JFK}), 0) AS JFK_AMONG_THEM
   FROM {TOPIC} t LEFT JOIN {LINK} mt ON mt.ID_TOPIC = t.ID_TOPIC
@@ -122,10 +131,10 @@ SELECT @before AS MOVIE_COUNT_BEFORE, t.MOVIE_COUNT AS MOVIE_COUNT_AFTER,
 -- ===== B. Main settings: process 72, step 3c-bis =====
 -- The served location table stands for the one under construction: same rows the night it runs.
 CREATE TEMPORARY TABLE {PLACE_LINK} LIKE T_WC_T2S_MOVIE_LOCATION;
+INSERT INTO {PLACE_LINK} SELECT * FROM T_WC_T2S_MOVIE_LOCATION;
 {alter("T_WC_T2S_MOVIE_LOCATION", PLACE_LINK)}
-INSERT INTO {PLACE_LINK} (ID_ROW, ID_MOVIE, ID_LOCATION, LOCATION_ROLE, DELETED, DISPLAY_ORDER, ID_CREATOR, DAT_CREAT, ID_OWNER, TIM_UPDATED, ID_USER_UPDATED)
-SELECT ID_ROW, ID_MOVIE, ID_LOCATION, LOCATION_ROLE, DELETED, DISPLAY_ORDER, ID_CREATOR, DAT_CREAT, ID_OWNER, TIM_UPDATED, ID_USER_UPDATED
-  FROM T_WC_T2S_MOVIE_LOCATION;
+DELETE FROM {PLACE_LINK} WHERE SOURCE = '{h.STR_SCREENPLAY_SOURCE}';
+SELECT ROW_COUNT() AS SCREENPLAY_PLACE_LINKS_ALREADY_LIVE_LEFT_OUT_OF_THE_COPY;
 {h.f_screenplaylocationsql(PLACE_LINK, "T_WC_T2S_LOCATION")};
 SELECT 'first insert' AS PASS, ROW_COUNT() AS ROWS_AFFECTED;
 SELECT LOCATION_ROLE, SOURCE, COUNT(*) AS LINKS, COUNT(DISTINCT ID_MOVIE) AS MOVIES, COUNT(DISTINCT ID_LOCATION) AS PLACES

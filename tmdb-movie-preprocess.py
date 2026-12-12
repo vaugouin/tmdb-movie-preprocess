@@ -315,7 +315,7 @@ try:
             # il restait un piege pour le prochain lecteur et un precedent a ne pas suivre.
             # Un forcage ponctuel se fait par la variable d'environnement, jamais par une
             # date en dur qui survit a son jour.
-            cp.f_setservervariable("strtmdbmoviepreprocessscope", strprocessscope, "Selected process scope for this run (main | wikidata-topics | wikidata-companies | wikidata-all | assertion-refresh | wikipedia-main-image | neighbours | locations | source-works | group-works | finance | page-details | songs | wikidata-colour | genre-alias | title-alias | awards | topic-fr)", 0)
+            cp.f_setservervariable("strtmdbmoviepreprocessscope", strprocessscope, "Selected process scope for this run (main | wikidata-topics | wikidata-companies | wikidata-all | assertion-refresh | wikipedia-main-image | neighbours | locations | source-works | group-works | finance | page-details | songs | wikidata-colour | genre-alias | title-alias | awards | topic-fr | screenplay-topics)", 0)
             # Resume after a crash (2026-10-31): TMDB_PREPROCESS_FROM=<process number> keeps
             # the chosen scope but drops every process BEFORE that one in execution order
             # (dict insertion order, not numeric order). Empty or unset runs the whole
@@ -8017,7 +8017,7 @@ ORDER BY COMPTE DESC
                               f"{arrlocationcounts.get('lieux_nouveaux', 0)} new, "
                               f"{arrlocationcounts.get('lieux_supprimes', 0)} left the perimeter and stay as DELETED = 1), "
                               f"{arrlocationcounts.get('movie', 0)} movie links, "
-                              f"{(str(arrlocationcounts.get('movie_screenplay', 0)) + ' more from the main settings of screenplays') if arrlocationcounts.get('scenarios_actifs', 0) else 'screenplay settings skipped (migration-llm-tasks-015-link-source not applied)'}, "
+                              f"{(str(arrlocationcounts.get('movie_screenplay', 0)) + ' more from the main settings of screenplays') if arrlocationcounts.get('scenarios_actifs', 0) else 'screenplay settings skipped (' + str(arrlocationcounts.get('scenarios_manque', '')) + ')'}, "
                               f"{arrlocationcounts.get('serie', 0)} serie links, "
                               f"{arrlocationcounts.get('episode', 0)} episode links"
                               f"{'' if arrlocationcounts.get('episodes_actifs', 0) else ' (episodes skipped, migration 062 not applied)'}, "
@@ -8255,24 +8255,27 @@ ORDER BY COMPTE DESC
                     telscreenplaytopic = EntityTelemetry("screenplaytopic", 79, "screenplay topic links", kind="derivation")
                     telscreenplaytopic.begin()
                     arrscreenplaycounts = {}
-                    strscreenplayskipped = f_screenplayschemamissing("T_WC_T2S_MOVIE_TOPIC", "T_WC_IMSDB_SCRIPT_TOPIC")
-                    cp.f_setservervariable("strtmdbmoviepreprocessscreenplaytopicskipped", strscreenplayskipped, "Why the last carry of the screenplay themes (process 79) was skipped, empty when it ran", 0)
-                    if strscreenplayskipped:
-                        print(f"79: SKIPPED, missing: {strscreenplayskipped}")
-                    else:
-                        cp.f_setservervariable("strtmdbmoviepreprocesscurrentsubprocess","Carrying the screenplay themes into T2S_MOVIE_TOPIC","Current sub process in the TMDb database movie preprocess",0)
-                        try:
+                    strscreenplayskipped = ""
+                    cp.f_setservervariable("strtmdbmoviepreprocesscurrentsubprocess","Carrying the screenplay themes into T2S_MOVIE_TOPIC","Current sub process in the TMDb database movie preprocess",0)
+                    # The schema check is inside the try as well: it reads the database, and an
+                    # error there must cost this process, not the run.
+                    try:
+                        strscreenplayskipped = f_screenplayschemamissing("T_WC_T2S_MOVIE_TOPIC", "T_WC_IMSDB_SCRIPT_TOPIC")
+                        if strscreenplayskipped:
+                            print(f"79: SKIPPED, missing: {strscreenplayskipped}")
+                        else:
                             arrscreenplaycounts = f_carryscreenplaytopics()
-                            cp.f_setservervariable("strtmdbmoviepreprocessscreenplaytopicerror", "", "Last error of the carry of the screenplay themes (process 79), empty when it succeeded", 0)
-                        except Exception as screenplayerror:
-                            strscreenplayerror = f"{type(screenplayerror).__name__}: {screenplayerror}"
-                            print(f"79: FAILED, T_WC_T2S_MOVIE_TOPIC is unchanged: {strscreenplayerror}")
-                            print("79: the rest of the pipeline continues. Re-run with TMDB_PREPROCESS_SCOPE=screenplay-topics.")
-                            try:
-                                cp.connectioncp.rollback()
-                            except Exception:
-                                pass
-                            cp.f_setservervariable("strtmdbmoviepreprocessscreenplaytopicerror", strscreenplayerror, "Last error of the carry of the screenplay themes (process 79), empty when it succeeded", 0)
+                        cp.f_setservervariable("strtmdbmoviepreprocessscreenplaytopicerror", "", "Last error of the carry of the screenplay themes (process 79), empty when it succeeded", 0)
+                    except Exception as screenplayerror:
+                        strscreenplayerror = f"{type(screenplayerror).__name__}: {screenplayerror}"
+                        print(f"79: FAILED, T_WC_T2S_MOVIE_TOPIC is unchanged: {strscreenplayerror}")
+                        print("79: the rest of the pipeline continues. Re-run with TMDB_PREPROCESS_SCOPE=screenplay-topics.")
+                        try:
+                            cp.connectioncp.rollback()
+                        except Exception:
+                            pass
+                        cp.f_setservervariable("strtmdbmoviepreprocessscreenplaytopicerror", strscreenplayerror, "Last error of the carry of the screenplay themes (process 79), empty when it succeeded", 0)
+                    cp.f_setservervariable("strtmdbmoviepreprocessscreenplaytopicskipped", strscreenplayskipped, "Why the last carry of the screenplay themes (process 79) was skipped, empty when it ran", 0)
                     # After a skip or a failure the counts are empty: the server variables keep
                     # those of the last pass that ran, a zero would read as "no link left".
                     if arrscreenplaycounts:
