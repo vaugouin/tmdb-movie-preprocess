@@ -24,9 +24,11 @@ FOLDING. Wikidata often has one item per version of a character: five items for 
 thirteen for Batman, Christian Bale's role in The Dark Knight pointing at an item labelled
 "Bruce Wayne". Two items become one character when Wikidata ties them (based on, derivative
 work, said to be the same as, alternate universe counterpart, fictional analog of) AND they
-share a name: same normalised label, the label of one among the aliases of the other, or the
-label of one contained as whole words in the label of the other. The name test is what keeps
-Gregory House out of Sherlock Holmes (he is "based on" him). Measured on 2026-12-12
+share a name: same normalised label once a parenthesis is removed ("Robin Hood (Once Upon a
+Time)"), the label of one among the aliases of the other, or the label of an item already
+folded into the other. The name test is what keeps Gregory House out of Sherlock Holmes (he
+is "based on" him). Containment of one label in the other was tried and removed on
+2026-12-12: it folded Arsene Lupin into his grandson Lupin III and Brainiac 5 into Brainiac. Measured on 2026-12-12
 (doc/sql/test-079-fold-and-classes-20261212.txt): of 983 "based on" pairs between two
 characters, 438 share a label and 207 an alias. P1889 "different from" forbids a fold. The
 main item of a character is the one with the most works; once chosen it stays the main item
@@ -104,35 +106,38 @@ STR_CHARACTER_DIFFERENT_FROM = "P1889"
 # item, and the last one is expected to change nothing (count printed by the build).
 INT_CHARACTER_FOLD_PASSES = 6
 
-# A label must have this many characters before "contained as whole words in the label of
-# the other" counts as sharing a name: "Batman" in "Batman of Zur-En-Arrh", not "Q" in a
-# label that has a word Q.
-INT_CHARACTER_CONTAINED_MIN_LENGTH = 5
-
 # IS_SAFE, the spellings that may link a credit in a work Wikidata does not name. A
 # spelling is a TMDb credit string seen on a role where Wikidata gives one character and
-# TMDb one string. It is safe when no other character bears it and either
-#   - at least 80 % of the works that carry it are works Wikidata ties to the character
-#     ("Bruce Wayne / Batman"), or
-#   - it is a name of the character of two words or more, and at least 20 % of the works
-#     that carry it are tied to the character ("Sherlock Holmes": Wikidata names 77 of
-#     about 210 works, the string is always him; "John Smith", 1 %, is not).
-# A one-word name under 80 % is left alone: "Joker" is borne by 38 unrelated credits.
+# TMDb one string. It is safe when
+#   - it belongs to the character: seen for it alone, or at least 80 % of the roles so
+#     spelled are its own (one stray role of another item spelled "Sherlock Holmes" must
+#     not forbid the name to Sherlock Holmes); and, when the spelling is the name of a
+#     character, this character is its best-known bearer (twice the works of the next);
+#   - and either at least 80 % of the works that carry it are works Wikidata ties to the
+#     character ("Bruce Wayne / Batman"), or it is a name of the character of two words or
+#     more and at least 20 % of the works that carry it are tied to it ("Sherlock Holmes":
+#     Wikidata names 78 of 217 works, the string is always him; "John Smith" is not).
+# A one-word name under 80 % is left alone: "Joker" is borne by 42 unrelated credits.
 DBL_CHARACTER_SAFE_SHARE = 0.8
 DBL_CHARACTER_SAFE_NAME_SHARE = 0.2
+DBL_CHARACTER_SAFE_OWN_SHARE = 0.8
 
-# IS_RESOLVABLE, the aliases a question may be answered by. An alias resolves to a
-# character when
-#   - the character is the best-known bearer: no other character with the same alias has
-#     half its works or more;
-#   - it has enough works against the unrelated credits spelled so: works of the character
-#     >= 0.25 x works with a credit spelled so and not linked to it. "Batman" passes;
-#     "Philippe" (a few one-film characters against thousands of credits), "Death" and
-#     "Santa Claus" (46 works against 870 credits Wikidata does not name) do not, and the
-#     question keeps the credit-string path, which answers them better;
-#   - for a TMDb spelling that is no Wikidata name of the character ("Drake", Dracula in
-#     one film), half the works spelled so must be linked to it.
+# IS_RESOLVABLE, the names a question may be answered by. A name resolves to a character
+# when
+#   - the character is its best-known bearer: no other character with the same name has
+#     half its works or more ("Philippe" is borne by ten one-film characters: none);
+#   - it has enough works against the unrelated credits spelled so, and how many depends on
+#     the kind of name. A LABEL (of the main item or of a folded version, in English or
+#     French) asks for a quarter: "Joker", 47 works against 42 unrelated credits, resolves;
+#     "Death", 3 against 74, does not, and the question keeps the credit-string path. An
+#     ALIAS of Wikidata or a TMDB SPELLING asks for twice as many works as unrelated
+#     credits, because the question would then be answered under another name: "Maigret"
+#     (30 works, 9 unrelated credits) resolves to Jules Maigret; "Drake" (an alias of
+#     Dracula, 96 unrelated credits), "Mickey", "Donald" and "Hamlet" do not (measured in
+#     the dry run of 2026-12-12, where a ratio of a quarter let them all through);
+#   - for a TMDb spelling, half the works spelled so must be linked to the character.
 DBL_CHARACTER_RESOLVE_RATIO = 0.25
+DBL_CHARACTER_RESOLVE_ALIAS_RATIO = 2
 DBL_CHARACTER_RESOLVE_TMDB_SHARE = 0.5
 
 STR_CHR_TMP = ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
@@ -143,7 +148,7 @@ ARR_CHARACTER_TMP_TABLES = (
     "tmp_chr_p279", "tmp_chr_item2", "tmp_chr_pair", "tmp_chr_block", "tmp_chr_edge1", "tmp_chr_edge",
     "tmp_chr_best", "tmp_chr_best2", "tmp_chr_groupkey", "tmp_chr_main", "tmp_chr_char", "tmp_chr_worktie",
     "tmp_chr_link", "tmp_chr_credit", "tmp_chr_pairstat", "tmp_chr_spell", "tmp_chr_alias", "tmp_chr_namekey",
-    "tmp_chr_namenorm", "tmp_chr_keylist", "tmp_chr_keystat", "tmp_chr_keychars", "tmp_chr_keynames",
+    "tmp_chr_namenorm", "tmp_chr_keylist", "tmp_chr_keystat", "tmp_chr_keychars", "tmp_chr_tiecount", "tmp_chr_namerank", "tmp_chr_nameowner",
     "tmp_chr_tiecredit", "tmp_chr_spelllinked", "tmp_chr_orphan", "tmp_chr_orphan2", "tmp_chr_matchkey", "tmp_chr_workfact",
     "tmp_chr_charwork", "tmp_chr_count", "tmp_chr_personcount", "tmp_chr_aliaslinked", "tmp_chr_aliasrank",
     "tmp_chr_aliastop",
@@ -291,7 +296,7 @@ def f_charactersteps(arrtables=None, strold=None):
         "  HOME TINYINT NOT NULL DEFAULT 0, WORKS INT NOT NULL DEFAULT 0,\n"
         "  LABEL_EN VARCHAR(250) NULL, LABEL_FR VARCHAR(250) NULL,\n"
         "  DESC_EN MEDIUMTEXT NULL, DESC_FR MEDIUMTEXT NULL, ALIASES LONGTEXT NULL,\n"
-        "  LABEL_NORM VARCHAR(255) NULL, LABEL_KEY VARCHAR(255) NULL,\n"
+        "  LABEL_NORM VARCHAR(255) NULL, LABEL_KEY VARCHAR(255) NULL, LABEL_BASE_KEY VARCHAR(255) NULL,\n"
         "  IS_HUMAN TINYINT NOT NULL DEFAULT 0, HAS_P31 TINYINT NOT NULL DEFAULT 0, HAS_P279 TINYINT NOT NULL DEFAULT 0,\n"
         "  CLASS_OUT TINYINT NOT NULL DEFAULT 0, CLASS_REAL TINYINT NOT NULL DEFAULT 0, EXCLUDED TINYINT NOT NULL DEFAULT 0,\n"
         "  WAS_MAIN TINYINT NOT NULL DEFAULT 0, RANK_KEY VARCHAR(40) NULL,\n"
@@ -340,7 +345,8 @@ def f_charactersteps(arrtables=None, strold=None):
     add(None, "3e. UPDATE the normalised label and its key", (
         "UPDATE tmp_chr_item SET\n"
         "  LABEL_NORM = LEFT(" + _f_charnorm("LABEL_EN") + ", 255),\n"
-        "  LABEL_KEY = LEFT(" + _f_charkey("LABEL_EN") + ", 255)\n"
+        "  LABEL_KEY = LEFT(" + _f_charkey("LABEL_EN") + ", 255),\n"
+        "  LABEL_BASE_KEY = LEFT(" + _f_charkey(_f_charclean("LABEL_EN")) + ", 255)\n"
         "WHERE LABEL_EN IS NOT NULL"))
     add(None, "3f. CREATE tmp_chr_cls", (
         "CREATE TEMPORARY TABLE tmp_chr_cls (\n"
@@ -390,10 +396,10 @@ def f_charactersteps(arrtables=None, strold=None):
     add(None, "4a. CREATE tmp_chr_item2 (copy of the kept items, for the pairs)", (
         "CREATE TEMPORARY TABLE tmp_chr_item2 (\n"
         "  ID_ITEM VARCHAR(50) NOT NULL PRIMARY KEY, LABEL_EN VARCHAR(250) NULL,\n"
-        "  LABEL_NORM VARCHAR(255) NULL, LABEL_KEY VARCHAR(255) NULL, ALIASES LONGTEXT NULL\n" + STR_CHR_TMP))
+        "  LABEL_BASE_KEY VARCHAR(255) NULL, ALIASES LONGTEXT NULL\n" + STR_CHR_TMP))
     add(None, "4b. INSERT tmp_chr_item2", (
-        "INSERT INTO tmp_chr_item2 (ID_ITEM, LABEL_EN, LABEL_NORM, LABEL_KEY, ALIASES)\n"
-        "SELECT ID_ITEM, LABEL_EN, LABEL_NORM, LABEL_KEY, ALIASES FROM tmp_chr_item WHERE EXCLUDED = 0"))
+        "INSERT INTO tmp_chr_item2 (ID_ITEM, LABEL_EN, LABEL_BASE_KEY, ALIASES)\n"
+        "SELECT ID_ITEM, LABEL_EN, LABEL_BASE_KEY, ALIASES FROM tmp_chr_item WHERE EXCLUDED = 0"))
     add(None, "4c. CREATE tmp_chr_pair", (
         "CREATE TEMPORARY TABLE tmp_chr_pair (\n"
         "  ID_A VARCHAR(50) NOT NULL, ID_B VARCHAR(50) NOT NULL, PROP VARCHAR(20) NOT NULL,\n"
@@ -418,7 +424,6 @@ def f_charactersteps(arrtables=None, strold=None):
     add(None, "4h. CREATE tmp_chr_edge1", (
         "CREATE TEMPORARY TABLE tmp_chr_edge1 (\n"
         "  ID_A VARCHAR(50) NOT NULL, ID_B VARCHAR(50) NOT NULL, PRIMARY KEY (ID_A, ID_B)\n" + STR_CHR_TMP))
-    intmin = INT_CHARACTER_CONTAINED_MIN_LENGTH
     add("fold_round1", "4i. INSERT the tied pairs that share a name", (
         "INSERT IGNORE INTO tmp_chr_edge1 (ID_A, ID_B)\n"
         "SELECT p.ID_A, p.ID_B\n"
@@ -427,11 +432,9 @@ def f_charactersteps(arrtables=None, strold=None):
         "INNER JOIN tmp_chr_item2 b ON b.ID_ITEM = p.ID_B\n"
         "LEFT JOIN tmp_chr_block k ON k.ID_A = p.ID_A AND k.ID_B = p.ID_B\n"
         f"WHERE p.PROP <> '{STR_CHARACTER_DIFFERENT_FROM}' AND k.ID_A IS NULL\n"
-        "  AND ( a.LABEL_KEY = b.LABEL_KEY\n"
+        "  AND ( a.LABEL_BASE_KEY = b.LABEL_BASE_KEY\n"
         "     OR JSON_SEARCH(CASE WHEN JSON_VALID(b.ALIASES) THEN b.ALIASES ELSE '{}' END, 'one', a.LABEL_EN) IS NOT NULL\n"
-        "     OR JSON_SEARCH(CASE WHEN JSON_VALID(a.ALIASES) THEN a.ALIASES ELSE '{}' END, 'one', b.LABEL_EN) IS NOT NULL\n"
-        f"     OR (CHAR_LENGTH(a.LABEL_NORM) >= {intmin} AND CONCAT(' ', b.LABEL_NORM, ' ') LIKE CONCAT('% ', a.LABEL_NORM, ' %'))\n"
-        f"     OR (CHAR_LENGTH(b.LABEL_NORM) >= {intmin} AND CONCAT(' ', a.LABEL_NORM, ' ') LIKE CONCAT('% ', b.LABEL_NORM, ' %')) )"))
+        "     OR JSON_SEARCH(CASE WHEN JSON_VALID(a.ALIASES) THEN a.ALIASES ELSE '{}' END, 'one', b.LABEL_EN) IS NOT NULL )"))
     add(None, "4j. CREATE tmp_chr_edge (both directions)", (
         "CREATE TEMPORARY TABLE tmp_chr_edge (\n"
         "  ID_A VARCHAR(50) NOT NULL, ID_B VARCHAR(50) NOT NULL, PRIMARY KEY (ID_A, ID_B)\n" + STR_CHR_TMP))
@@ -471,8 +474,8 @@ def f_charactersteps(arrtables=None, strold=None):
         "  BEST VARCHAR(40) NOT NULL, LABEL_KEY VARCHAR(255) NOT NULL, PRIMARY KEY (BEST, LABEL_KEY)\n" + STR_CHR_TMP))
     add(None, "4o. INSERT the label keys of each group", (
         "INSERT IGNORE INTO tmp_chr_groupkey (BEST, LABEL_KEY)\n"
-        "SELECT b.BEST, i.LABEL_KEY FROM tmp_chr_best b INNER JOIN tmp_chr_item i ON i.ID_ITEM = b.ID_ITEM\n"
-        "WHERE i.LABEL_KEY IS NOT NULL AND i.LABEL_KEY <> ''"))
+        "SELECT b.BEST, i.LABEL_BASE_KEY FROM tmp_chr_best b INNER JOIN tmp_chr_item i ON i.ID_ITEM = b.ID_ITEM\n"
+        "WHERE i.LABEL_BASE_KEY IS NOT NULL AND i.LABEL_BASE_KEY <> ''"))
     for strside, strown, strother in (("p", "ID_A", "ID_B"), ("q", "ID_B", "ID_A")):
         add(f"fold_round2_{strside}", f"4{strside}. INSERT the tied pairs where {strown} bears a label of the other group", (
             "INSERT IGNORE INTO tmp_chr_edge1 (ID_A, ID_B)\n"
@@ -480,7 +483,7 @@ def f_charactersteps(arrtables=None, strold=None):
             "FROM tmp_chr_pair p\n"
             f"INNER JOIN tmp_chr_item a ON a.ID_ITEM = p.{strown}\n"
             f"INNER JOIN tmp_chr_best bb ON bb.ID_ITEM = p.{strother}\n"
-            "INNER JOIN tmp_chr_groupkey g ON g.BEST = bb.BEST AND g.LABEL_KEY = a.LABEL_KEY\n"
+            "INNER JOIN tmp_chr_groupkey g ON g.BEST = bb.BEST AND g.LABEL_KEY = a.LABEL_BASE_KEY\n"
             "LEFT JOIN tmp_chr_block k ON k.ID_A = p.ID_A AND k.ID_B = p.ID_B\n"
             f"WHERE p.PROP <> '{STR_CHARACTER_DIFFERENT_FROM}' AND k.ID_A IS NULL"))
     propagate("r")
@@ -626,7 +629,8 @@ def f_charactersteps(arrtables=None, strold=None):
         "  ID_CHARACTER INT NOT NULL, RAW_KEY VARCHAR(255) NOT NULL, SAMPLE VARCHAR(600) NULL,\n"
         "  CLEAN_NAME VARCHAR(250) NULL, CLEAN_KEY VARCHAR(255) NULL, WORDS INT NOT NULL DEFAULT 0,\n"
         "  HAS_SLASH TINYINT NOT NULL DEFAULT 0, OWN_WORKS INT NOT NULL DEFAULT 0,\n"
-        "  N_CHARS INT NOT NULL DEFAULT 0, NAME_CHARS INT NOT NULL DEFAULT 0, NAME_WORKS INT NOT NULL DEFAULT 0,\n"
+        "  N_CHARS INT NOT NULL DEFAULT 0, KEY_OWN_WORKS INT NOT NULL DEFAULT 0, OWNER_OK TINYINT NOT NULL DEFAULT 1,\n"
+        "  NAME_WORKS INT NOT NULL DEFAULT 0,\n"
         "  LINKED_WORKS INT NOT NULL DEFAULT 0, NAME_MATCH TINYINT NOT NULL DEFAULT 0, IS_SAFE TINYINT NOT NULL DEFAULT 0,\n"
         "  PRIMARY KEY (ID_CHARACTER, RAW_KEY), KEY IDX_KEY (RAW_KEY)\n" + STR_CHR_TMP))
     add("spellings", "8h. INSERT the spellings (one character, one string)", (
@@ -685,9 +689,14 @@ def f_charactersteps(arrtables=None, strold=None):
     add(None, "9j. CREATE tmp_chr_namenorm", (
         "CREATE TEMPORARY TABLE tmp_chr_namenorm (\n"
         "  ID_CHARACTER INT NOT NULL, NAME_NORM VARCHAR(255) NOT NULL, PRIMARY KEY (ID_CHARACTER, NAME_NORM)\n" + STR_CHR_TMP))
-    add(None, "9k. INSERT the normalised names of each character", (
+    # The names that find the actor of a tied work (step 11) are the labels, of the main
+    # item and of the folded ones, never the Wikidata aliases: an alias can be an identity
+    # another character bears in that very work ("Red Hood" is an alias of the Joker, and
+    # Jason Todd in Batman Ninja; the dry run of 2026-12-12 made his actor a Joker).
+    add(None, "9k. INSERT the normalised labels of each character", (
         "INSERT IGNORE INTO tmp_chr_namenorm (ID_CHARACTER, NAME_NORM)\n"
-        "SELECT ID_CHARACTER, LEFT(" + _f_charnorm("ALIAS_NAME") + ", 255) FROM tmp_chr_alias"))
+        "SELECT ID_CHARACTER, LEFT(" + _f_charnorm("ALIAS_NAME") + ", 255) FROM tmp_chr_alias\n"
+        "WHERE ALIAS_SOURCE IN ('label', 'version')"))
     add(None, "9l. UPDATE the spellings that are a name of their character", (
         "UPDATE tmp_chr_spell s INNER JOIN tmp_chr_namekey n ON n.ID_CHARACTER = s.ID_CHARACTER AND n.NAME_KEY = s.CLEAN_KEY\n"
         "SET s.NAME_MATCH = 1"))
@@ -718,17 +727,40 @@ def f_charactersteps(arrtables=None, strold=None):
         "GROUP BY k.NAME_KEY\n"
         "ON DUPLICATE KEY UPDATE SERIE_WORKS = VALUES(SERIE_WORKS)"))
     add(None, "10h. CREATE tmp_chr_keychars", (
-        "CREATE TEMPORARY TABLE tmp_chr_keychars (RAW_KEY VARCHAR(255) NOT NULL PRIMARY KEY, N INT NOT NULL\n" + STR_CHR_TMP))
-    add(None, "10i. INSERT how many characters each spelling was seen for", (
-        "INSERT INTO tmp_chr_keychars (RAW_KEY, N) SELECT RAW_KEY, COUNT(*) FROM tmp_chr_spell GROUP BY RAW_KEY"))
-    add(None, "10j. CREATE tmp_chr_keynames", (
-        "CREATE TEMPORARY TABLE tmp_chr_keynames (NAME_KEY VARCHAR(255) NOT NULL PRIMARY KEY, N INT NOT NULL\n" + STR_CHR_TMP))
-    add(None, "10k. INSERT how many characters bear each name", (
-        "INSERT INTO tmp_chr_keynames (NAME_KEY, N) SELECT NAME_KEY, COUNT(*) FROM tmp_chr_namekey GROUP BY NAME_KEY"))
-    add(None, "10l. UPDATE the spellings: characters seen", (
-        "UPDATE tmp_chr_spell s INNER JOIN tmp_chr_keychars k ON k.RAW_KEY = s.RAW_KEY SET s.N_CHARS = k.N"))
-    add(None, "10m. UPDATE the spellings: characters named so", (
-        "UPDATE tmp_chr_spell s INNER JOIN tmp_chr_keynames k ON k.NAME_KEY = s.RAW_KEY SET s.NAME_CHARS = k.N"))
+        "CREATE TEMPORARY TABLE tmp_chr_keychars (\n"
+        "  RAW_KEY VARCHAR(255) NOT NULL PRIMARY KEY, N INT NOT NULL, OWN INT NOT NULL\n" + STR_CHR_TMP))
+    add(None, "10i. INSERT how many characters each spelling was seen for, and in how many roles", (
+        "INSERT INTO tmp_chr_keychars (RAW_KEY, N, OWN) SELECT RAW_KEY, COUNT(*), SUM(OWN_WORKS) FROM tmp_chr_spell GROUP BY RAW_KEY"))
+    # The best-known bearer of each name, by the works Wikidata ties to it: a spelling that
+    # is a name must belong to that character to spread.
+    add(None, "10j. CREATE tmp_chr_tiecount", (
+        "CREATE TEMPORARY TABLE tmp_chr_tiecount (ID_CHARACTER INT NOT NULL PRIMARY KEY, WORKS INT NOT NULL\n" + STR_CHR_TMP))
+    add(None, "10j-a. INSERT the tied works of each character", (
+        "INSERT INTO tmp_chr_tiecount (ID_CHARACTER, WORKS) SELECT ID_CHARACTER, COUNT(*) FROM tmp_chr_worktie GROUP BY ID_CHARACTER"))
+    add(None, "10k. CREATE tmp_chr_namerank", (
+        "CREATE TEMPORARY TABLE tmp_chr_namerank (\n"
+        "  NAME_KEY VARCHAR(255) NOT NULL, ID_CHARACTER INT NOT NULL, WORKS INT NOT NULL, RN INT NOT NULL,\n"
+        "  PRIMARY KEY (NAME_KEY, ID_CHARACTER)\n" + STR_CHR_TMP))
+    add(None, "10k-a. INSERT the bearers of each name, the best known first", (
+        "INSERT INTO tmp_chr_namerank (NAME_KEY, ID_CHARACTER, WORKS, RN)\n"
+        "SELECT n.NAME_KEY, n.ID_CHARACTER, t.WORKS,\n"
+        "       ROW_NUMBER() OVER (PARTITION BY n.NAME_KEY ORDER BY t.WORKS DESC, n.ID_CHARACTER)\n"
+        "FROM tmp_chr_namekey n INNER JOIN tmp_chr_tiecount t ON t.ID_CHARACTER = n.ID_CHARACTER"))
+    add(None, "10k-b. CREATE tmp_chr_nameowner", (
+        "CREATE TEMPORARY TABLE tmp_chr_nameowner (\n"
+        "  NAME_KEY VARCHAR(255) NOT NULL PRIMARY KEY, ID_TOP INT NOT NULL, TOP_WORKS INT NOT NULL, SECOND_WORKS INT NOT NULL\n" + STR_CHR_TMP))
+    add(None, "10k-c. INSERT the best-known bearer of each name and the works of the next one", (
+        "INSERT INTO tmp_chr_nameowner (NAME_KEY, ID_TOP, TOP_WORKS, SECOND_WORKS)\n"
+        "SELECT NAME_KEY, MAX(CASE WHEN RN = 1 THEN ID_CHARACTER END), MAX(CASE WHEN RN = 1 THEN WORKS END),\n"
+        "       COALESCE(MAX(CASE WHEN RN = 2 THEN WORKS END), 0)\n"
+        "FROM tmp_chr_namerank WHERE RN <= 2 GROUP BY NAME_KEY"))
+    add(None, "10l. UPDATE the spellings: characters seen and roles so spelled", (
+        "UPDATE tmp_chr_spell s INNER JOIN tmp_chr_keychars k ON k.RAW_KEY = s.RAW_KEY\n"
+        "SET s.N_CHARS = k.N, s.KEY_OWN_WORKS = k.OWN"))
+    add(None, "10m. UPDATE the spellings that are the name of a better-known character", (
+        "UPDATE tmp_chr_spell s INNER JOIN tmp_chr_nameowner o ON o.NAME_KEY = s.CLEAN_KEY\n"
+        "SET s.OWNER_OK = 0\n"
+        "WHERE o.ID_TOP <> s.ID_CHARACTER OR o.TOP_WORKS < 2 * o.SECOND_WORKS"))
     add(None, "10n. UPDATE the spellings: works that carry them", (
         "UPDATE tmp_chr_spell s INNER JOIN tmp_chr_keystat k ON k.NAME_KEY = s.RAW_KEY\n"
         "SET s.NAME_WORKS = k.MOVIE_WORKS + k.SERIE_WORKS"))
@@ -766,13 +798,11 @@ def f_charactersteps(arrtables=None, strold=None):
     add(None, "10r-b. UPDATE the spellings: works tied to the character", (
         "UPDATE tmp_chr_spell s INNER JOIN tmp_chr_spelllinked x ON x.ID_CHARACTER = s.ID_CHARACTER AND x.RAW_KEY = s.RAW_KEY\n"
         "SET s.LINKED_WORKS = x.N"))
-    # The rule is in the comment of DBL_CHARACTER_SAFE_SHARE. NAME_CHARS guards against a
-    # spelling that is the name of another character: "Drake" is Dracula in one film and
-    # the label of other characters.
+    # The rule is in the comment of DBL_CHARACTER_SAFE_SHARE.
     add("spellings_safe", "10s. UPDATE the safe spellings", (
         "UPDATE tmp_chr_spell SET IS_SAFE = 1\n"
-        "WHERE N_CHARS = 1 AND LINKED_WORKS > 0 AND NAME_WORKS > LINKED_WORKS\n"
-        "  AND (NAME_CHARS = 0 OR (NAME_CHARS = 1 AND NAME_MATCH = 1 AND RAW_KEY = CLEAN_KEY))\n"
+        "WHERE LINKED_WORKS > 0 AND NAME_WORKS > LINKED_WORKS AND OWNER_OK = 1\n"
+        f"  AND (N_CHARS = 1 OR OWN_WORKS >= {DBL_CHARACTER_SAFE_OWN_SHARE} * KEY_OWN_WORKS)\n"
         f"  AND ( LINKED_WORKS >= {DBL_CHARACTER_SAFE_SHARE} * NAME_WORKS\n"
         f"     OR (WORDS >= 2 AND NAME_MATCH = 1 AND LINKED_WORKS >= {DBL_CHARACTER_SAFE_NAME_SHARE} * NAME_WORKS) )"))
 
@@ -790,10 +820,17 @@ def f_charactersteps(arrtables=None, strold=None):
     add(None, "11c. CREATE tmp_chr_matchkey", (
         "CREATE TEMPORARY TABLE tmp_chr_matchkey (\n"
         "  ID_CHARACTER INT NOT NULL, NAME_KEY VARCHAR(255) NOT NULL, PRIMARY KEY (ID_CHARACTER, NAME_KEY)\n" + STR_CHR_TMP))
-    add(None, "11d. INSERT the name keys", (
-        "INSERT IGNORE INTO tmp_chr_matchkey (ID_CHARACTER, NAME_KEY) SELECT ID_CHARACTER, NAME_KEY FROM tmp_chr_namekey"))
+    add(None, "11d. INSERT the keys of the labels", (
+        "INSERT IGNORE INTO tmp_chr_matchkey (ID_CHARACTER, NAME_KEY)\n"
+        "SELECT ID_CHARACTER, ALIAS_KEY FROM tmp_chr_alias WHERE ALIAS_SOURCE IN ('label', 'version')"))
     add(None, "11e. INSERT the spelling keys", (
         "INSERT IGNORE INTO tmp_chr_matchkey (ID_CHARACTER, NAME_KEY) SELECT ID_CHARACTER, RAW_KEY FROM tmp_chr_spell"))
+    # A spelling seen for this character alone, without a slash, is a name of it in the
+    # credits ("Bruce Wayne" for Batman): it may also be one role of a longer credit.
+    add(None, "11e-a. INSERT the one-role spellings as names to look for", (
+        "INSERT IGNORE INTO tmp_chr_namenorm (ID_CHARACTER, NAME_NORM)\n"
+        "SELECT ID_CHARACTER, LEFT(" + _f_charnorm("CLEAN_NAME") + ", 255) FROM tmp_chr_spell\n"
+        "WHERE HAS_SLASH = 0 AND N_CHARS = 1 AND CLEAN_KEY IS NOT NULL AND CLEAN_KEY <> ''"))
     # (a) the whole credit is a name or a known spelling of the character.
     add("links_credit_key", "11f. INSERT the credit links by whole string", (
         "INSERT IGNORE INTO tmp_chr_link (KIND, ID_WORK, ID_CHARACTER, ID_PERSON, LINK_SOURCE, IS_VOICE, CAST_CHARACTER)\n"
@@ -956,7 +993,8 @@ def f_charactersteps(arrtables=None, strold=None):
         f"SELECT a.ID_CHARACTER, a.ALIAS_NAME, a.ALIAS_LANGUAGE, a.ALIAS_SOURCE, {strcredits}, COALESCE(x.N, 0),\n"
         "       COALESCE(n.MOVIES + n.SERIES, 0),\n"
         "       CASE WHEN t.ID_TOP = a.ID_CHARACTER AND t.TOP_WORKS >= 2 * t.SECOND_WORKS\n"
-        f"             AND t.TOP_WORKS >= {DBL_CHARACTER_RESOLVE_RATIO} * ({strcredits} - COALESCE(x.N, 0))\n"
+        f"             AND t.TOP_WORKS >= (CASE WHEN a.ALIAS_SOURCE IN ('label', 'version') THEN {DBL_CHARACTER_RESOLVE_RATIO}\n"
+        f"                                      ELSE {DBL_CHARACTER_RESOLVE_ALIAS_RATIO} END) * ({strcredits} - COALESCE(x.N, 0))\n"
         f"             AND (a.ALIAS_SOURCE <> 'tmdb' OR COALESCE(x.N, 0) >= {DBL_CHARACTER_RESOLVE_TMDB_SHARE} * {strcredits})\n"
         "            THEN 1 ELSE 0 END,\n"
         "       0, CURDATE(), NOW()\n"

@@ -68,7 +68,7 @@ CREATE TEMPORARY TABLE TMP_DRY_PERSON_CHARACTER (
 
 -- ===== B. Process 82 =====
 -- 0. DROP of the working tables
-DROP TEMPORARY TABLE IF EXISTS tmp_chr_work, tmp_chr_person, tmp_chr_role, tmp_chr_tie, tmp_chr_item, tmp_chr_cls, tmp_chr_p279, tmp_chr_item2, tmp_chr_pair, tmp_chr_block, tmp_chr_edge1, tmp_chr_edge, tmp_chr_best, tmp_chr_best2, tmp_chr_groupkey, tmp_chr_main, tmp_chr_char, tmp_chr_worktie, tmp_chr_link, tmp_chr_credit, tmp_chr_pairstat, tmp_chr_spell, tmp_chr_alias, tmp_chr_namekey, tmp_chr_namenorm, tmp_chr_keylist, tmp_chr_keystat, tmp_chr_keychars, tmp_chr_keynames, tmp_chr_tiecredit, tmp_chr_spelllinked, tmp_chr_orphan, tmp_chr_orphan2, tmp_chr_matchkey, tmp_chr_workfact, tmp_chr_charwork, tmp_chr_count, tmp_chr_personcount, tmp_chr_aliaslinked, tmp_chr_aliasrank, tmp_chr_aliastop;
+DROP TEMPORARY TABLE IF EXISTS tmp_chr_work, tmp_chr_person, tmp_chr_role, tmp_chr_tie, tmp_chr_item, tmp_chr_cls, tmp_chr_p279, tmp_chr_item2, tmp_chr_pair, tmp_chr_block, tmp_chr_edge1, tmp_chr_edge, tmp_chr_best, tmp_chr_best2, tmp_chr_groupkey, tmp_chr_main, tmp_chr_char, tmp_chr_worktie, tmp_chr_link, tmp_chr_credit, tmp_chr_pairstat, tmp_chr_spell, tmp_chr_alias, tmp_chr_namekey, tmp_chr_namenorm, tmp_chr_keylist, tmp_chr_keystat, tmp_chr_keychars, tmp_chr_tiecount, tmp_chr_namerank, tmp_chr_nameowner, tmp_chr_tiecredit, tmp_chr_spelllinked, tmp_chr_orphan, tmp_chr_orphan2, tmp_chr_matchkey, tmp_chr_workfact, tmp_chr_charwork, tmp_chr_count, tmp_chr_personcount, tmp_chr_aliaslinked, tmp_chr_aliasrank, tmp_chr_aliastop;
 -- 1a. CREATE tmp_chr_work
 CREATE TEMPORARY TABLE tmp_chr_work (
   ID_WIKIDATA VARCHAR(50) NOT NULL, KIND VARCHAR(5) NOT NULL, ID_WORK INT NOT NULL,
@@ -142,7 +142,7 @@ CREATE TEMPORARY TABLE tmp_chr_item (
   HOME TINYINT NOT NULL DEFAULT 0, WORKS INT NOT NULL DEFAULT 0,
   LABEL_EN VARCHAR(250) NULL, LABEL_FR VARCHAR(250) NULL,
   DESC_EN MEDIUMTEXT NULL, DESC_FR MEDIUMTEXT NULL, ALIASES LONGTEXT NULL,
-  LABEL_NORM VARCHAR(255) NULL, LABEL_KEY VARCHAR(255) NULL,
+  LABEL_NORM VARCHAR(255) NULL, LABEL_KEY VARCHAR(255) NULL, LABEL_BASE_KEY VARCHAR(255) NULL,
   IS_HUMAN TINYINT NOT NULL DEFAULT 0, HAS_P31 TINYINT NOT NULL DEFAULT 0, HAS_P279 TINYINT NOT NULL DEFAULT 0,
   CLASS_OUT TINYINT NOT NULL DEFAULT 0, CLASS_REAL TINYINT NOT NULL DEFAULT 0, EXCLUDED TINYINT NOT NULL DEFAULT 0,
   WAS_MAIN TINYINT NOT NULL DEFAULT 0, RANK_KEY VARCHAR(40) NULL,
@@ -190,7 +190,8 @@ WHERE LABEL_EN = 'null' OR LABEL_FR = 'null' OR DESC_EN = 'null' OR DESC_FR = 'n
 -- 3e. UPDATE the normalised label and its key
 UPDATE tmp_chr_item SET
   LABEL_NORM = LEFT(TRIM(REGEXP_REPLACE(LCASE(REGEXP_REPLACE(LABEL_EN, '[^[:alnum:] ]', ' ')), ' +', ' ')), 255),
-  LABEL_KEY = LEFT(REPLACE(TRIM(REGEXP_REPLACE(LCASE(REGEXP_REPLACE(LABEL_EN, '[^[:alnum:] ]', ' ')), ' +', ' ')), ' ', ''), 255)
+  LABEL_KEY = LEFT(REPLACE(TRIM(REGEXP_REPLACE(LCASE(REGEXP_REPLACE(LABEL_EN, '[^[:alnum:] ]', ' ')), ' +', ' ')), ' ', ''), 255),
+  LABEL_BASE_KEY = LEFT(REPLACE(TRIM(REGEXP_REPLACE(LCASE(REGEXP_REPLACE(TRIM(REGEXP_REPLACE(LABEL_EN, '[[:space:]]*[(][^)]*[)]', '')), '[^[:alnum:] ]', ' ')), ' +', ' ')), ' ', ''), 255)
 WHERE LABEL_EN IS NOT NULL;
 -- 3f. CREATE tmp_chr_cls
 CREATE TEMPORARY TABLE tmp_chr_cls (
@@ -237,11 +238,11 @@ WHERE EXCLUDED = 0;
 -- 4a. CREATE tmp_chr_item2 (copy of the kept items, for the pairs)
 CREATE TEMPORARY TABLE tmp_chr_item2 (
   ID_ITEM VARCHAR(50) NOT NULL PRIMARY KEY, LABEL_EN VARCHAR(250) NULL,
-  LABEL_NORM VARCHAR(255) NULL, LABEL_KEY VARCHAR(255) NULL, ALIASES LONGTEXT NULL
+  LABEL_BASE_KEY VARCHAR(255) NULL, ALIASES LONGTEXT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 -- 4b. INSERT tmp_chr_item2
-INSERT INTO tmp_chr_item2 (ID_ITEM, LABEL_EN, LABEL_NORM, LABEL_KEY, ALIASES)
-SELECT ID_ITEM, LABEL_EN, LABEL_NORM, LABEL_KEY, ALIASES FROM tmp_chr_item WHERE EXCLUDED = 0;
+INSERT INTO tmp_chr_item2 (ID_ITEM, LABEL_EN, LABEL_BASE_KEY, ALIASES)
+SELECT ID_ITEM, LABEL_EN, LABEL_BASE_KEY, ALIASES FROM tmp_chr_item WHERE EXCLUDED = 0;
 -- 4c. CREATE tmp_chr_pair
 CREATE TEMPORARY TABLE tmp_chr_pair (
   ID_A VARCHAR(50) NOT NULL, ID_B VARCHAR(50) NOT NULL, PROP VARCHAR(20) NOT NULL,
@@ -278,11 +279,9 @@ INNER JOIN tmp_chr_item a ON a.ID_ITEM = p.ID_A
 INNER JOIN tmp_chr_item2 b ON b.ID_ITEM = p.ID_B
 LEFT JOIN tmp_chr_block k ON k.ID_A = p.ID_A AND k.ID_B = p.ID_B
 WHERE p.PROP <> 'P1889' AND k.ID_A IS NULL
-  AND ( a.LABEL_KEY = b.LABEL_KEY
+  AND ( a.LABEL_BASE_KEY = b.LABEL_BASE_KEY
      OR JSON_SEARCH(CASE WHEN JSON_VALID(b.ALIASES) THEN b.ALIASES ELSE '{}' END, 'one', a.LABEL_EN) IS NOT NULL
-     OR JSON_SEARCH(CASE WHEN JSON_VALID(a.ALIASES) THEN a.ALIASES ELSE '{}' END, 'one', b.LABEL_EN) IS NOT NULL
-     OR (CHAR_LENGTH(a.LABEL_NORM) >= 5 AND CONCAT(' ', b.LABEL_NORM, ' ') LIKE CONCAT('% ', a.LABEL_NORM, ' %'))
-     OR (CHAR_LENGTH(b.LABEL_NORM) >= 5 AND CONCAT(' ', a.LABEL_NORM, ' ') LIKE CONCAT('% ', b.LABEL_NORM, ' %')) );
+     OR JSON_SEARCH(CASE WHEN JSON_VALID(a.ALIASES) THEN a.ALIASES ELSE '{}' END, 'one', b.LABEL_EN) IS NOT NULL );
 SELECT 'fold_round1' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
 -- 4j. CREATE tmp_chr_edge (both directions)
 CREATE TEMPORARY TABLE tmp_chr_edge (
@@ -388,15 +387,15 @@ CREATE TEMPORARY TABLE tmp_chr_groupkey (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 -- 4o. INSERT the label keys of each group
 INSERT IGNORE INTO tmp_chr_groupkey (BEST, LABEL_KEY)
-SELECT b.BEST, i.LABEL_KEY FROM tmp_chr_best b INNER JOIN tmp_chr_item i ON i.ID_ITEM = b.ID_ITEM
-WHERE i.LABEL_KEY IS NOT NULL AND i.LABEL_KEY <> '';
+SELECT b.BEST, i.LABEL_BASE_KEY FROM tmp_chr_best b INNER JOIN tmp_chr_item i ON i.ID_ITEM = b.ID_ITEM
+WHERE i.LABEL_BASE_KEY IS NOT NULL AND i.LABEL_BASE_KEY <> '';
 -- 4p. INSERT the tied pairs where ID_A bears a label of the other group
 INSERT IGNORE INTO tmp_chr_edge1 (ID_A, ID_B)
 SELECT p.ID_A, p.ID_B
 FROM tmp_chr_pair p
 INNER JOIN tmp_chr_item a ON a.ID_ITEM = p.ID_A
 INNER JOIN tmp_chr_best bb ON bb.ID_ITEM = p.ID_B
-INNER JOIN tmp_chr_groupkey g ON g.BEST = bb.BEST AND g.LABEL_KEY = a.LABEL_KEY
+INNER JOIN tmp_chr_groupkey g ON g.BEST = bb.BEST AND g.LABEL_KEY = a.LABEL_BASE_KEY
 LEFT JOIN tmp_chr_block k ON k.ID_A = p.ID_A AND k.ID_B = p.ID_B
 WHERE p.PROP <> 'P1889' AND k.ID_A IS NULL;
 SELECT 'fold_round2_p' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
@@ -406,7 +405,7 @@ SELECT p.ID_A, p.ID_B
 FROM tmp_chr_pair p
 INNER JOIN tmp_chr_item a ON a.ID_ITEM = p.ID_B
 INNER JOIN tmp_chr_best bb ON bb.ID_ITEM = p.ID_A
-INNER JOIN tmp_chr_groupkey g ON g.BEST = bb.BEST AND g.LABEL_KEY = a.LABEL_KEY
+INNER JOIN tmp_chr_groupkey g ON g.BEST = bb.BEST AND g.LABEL_KEY = a.LABEL_BASE_KEY
 LEFT JOIN tmp_chr_block k ON k.ID_A = p.ID_A AND k.ID_B = p.ID_B
 WHERE p.PROP <> 'P1889' AND k.ID_A IS NULL;
 SELECT 'fold_round2_q' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
@@ -635,7 +634,8 @@ CREATE TEMPORARY TABLE tmp_chr_spell (
   ID_CHARACTER INT NOT NULL, RAW_KEY VARCHAR(255) NOT NULL, SAMPLE VARCHAR(600) NULL,
   CLEAN_NAME VARCHAR(250) NULL, CLEAN_KEY VARCHAR(255) NULL, WORDS INT NOT NULL DEFAULT 0,
   HAS_SLASH TINYINT NOT NULL DEFAULT 0, OWN_WORKS INT NOT NULL DEFAULT 0,
-  N_CHARS INT NOT NULL DEFAULT 0, NAME_CHARS INT NOT NULL DEFAULT 0, NAME_WORKS INT NOT NULL DEFAULT 0,
+  N_CHARS INT NOT NULL DEFAULT 0, KEY_OWN_WORKS INT NOT NULL DEFAULT 0, OWNER_OK TINYINT NOT NULL DEFAULT 1,
+  NAME_WORKS INT NOT NULL DEFAULT 0,
   LINKED_WORKS INT NOT NULL DEFAULT 0, NAME_MATCH TINYINT NOT NULL DEFAULT 0, IS_SAFE TINYINT NOT NULL DEFAULT 0,
   PRIMARY KEY (ID_CHARACTER, RAW_KEY), KEY IDX_KEY (RAW_KEY)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -707,9 +707,10 @@ INSERT IGNORE INTO tmp_chr_namekey (ID_CHARACTER, NAME_KEY) SELECT ID_CHARACTER,
 CREATE TEMPORARY TABLE tmp_chr_namenorm (
   ID_CHARACTER INT NOT NULL, NAME_NORM VARCHAR(255) NOT NULL, PRIMARY KEY (ID_CHARACTER, NAME_NORM)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
--- 9k. INSERT the normalised names of each character
+-- 9k. INSERT the normalised labels of each character
 INSERT IGNORE INTO tmp_chr_namenorm (ID_CHARACTER, NAME_NORM)
-SELECT ID_CHARACTER, LEFT(TRIM(REGEXP_REPLACE(LCASE(REGEXP_REPLACE(ALIAS_NAME, '[^[:alnum:] ]', ' ')), ' +', ' ')), 255) FROM tmp_chr_alias;
+SELECT ID_CHARACTER, LEFT(TRIM(REGEXP_REPLACE(LCASE(REGEXP_REPLACE(ALIAS_NAME, '[^[:alnum:] ]', ' ')), ' +', ' ')), 255) FROM tmp_chr_alias
+WHERE ALIAS_SOURCE IN ('label', 'version');
 -- 9l. UPDATE the spellings that are a name of their character
 UPDATE tmp_chr_spell s INNER JOIN tmp_chr_namekey n ON n.ID_CHARACTER = s.ID_CHARACTER AND n.NAME_KEY = s.CLEAN_KEY
 SET s.NAME_MATCH = 1;
@@ -742,19 +743,42 @@ GROUP BY k.NAME_KEY
 ON DUPLICATE KEY UPDATE SERIE_WORKS = VALUES(SERIE_WORKS);
 SELECT 'key_works_serie' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
 -- 10h. CREATE tmp_chr_keychars
-CREATE TEMPORARY TABLE tmp_chr_keychars (RAW_KEY VARCHAR(255) NOT NULL PRIMARY KEY, N INT NOT NULL
+CREATE TEMPORARY TABLE tmp_chr_keychars (
+  RAW_KEY VARCHAR(255) NOT NULL PRIMARY KEY, N INT NOT NULL, OWN INT NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
--- 10i. INSERT how many characters each spelling was seen for
-INSERT INTO tmp_chr_keychars (RAW_KEY, N) SELECT RAW_KEY, COUNT(*) FROM tmp_chr_spell GROUP BY RAW_KEY;
--- 10j. CREATE tmp_chr_keynames
-CREATE TEMPORARY TABLE tmp_chr_keynames (NAME_KEY VARCHAR(255) NOT NULL PRIMARY KEY, N INT NOT NULL
+-- 10i. INSERT how many characters each spelling was seen for, and in how many roles
+INSERT INTO tmp_chr_keychars (RAW_KEY, N, OWN) SELECT RAW_KEY, COUNT(*), SUM(OWN_WORKS) FROM tmp_chr_spell GROUP BY RAW_KEY;
+-- 10j. CREATE tmp_chr_tiecount
+CREATE TEMPORARY TABLE tmp_chr_tiecount (ID_CHARACTER INT NOT NULL PRIMARY KEY, WORKS INT NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
--- 10k. INSERT how many characters bear each name
-INSERT INTO tmp_chr_keynames (NAME_KEY, N) SELECT NAME_KEY, COUNT(*) FROM tmp_chr_namekey GROUP BY NAME_KEY;
--- 10l. UPDATE the spellings: characters seen
-UPDATE tmp_chr_spell s INNER JOIN tmp_chr_keychars k ON k.RAW_KEY = s.RAW_KEY SET s.N_CHARS = k.N;
--- 10m. UPDATE the spellings: characters named so
-UPDATE tmp_chr_spell s INNER JOIN tmp_chr_keynames k ON k.NAME_KEY = s.RAW_KEY SET s.NAME_CHARS = k.N;
+-- 10j-a. INSERT the tied works of each character
+INSERT INTO tmp_chr_tiecount (ID_CHARACTER, WORKS) SELECT ID_CHARACTER, COUNT(*) FROM tmp_chr_worktie GROUP BY ID_CHARACTER;
+-- 10k. CREATE tmp_chr_namerank
+CREATE TEMPORARY TABLE tmp_chr_namerank (
+  NAME_KEY VARCHAR(255) NOT NULL, ID_CHARACTER INT NOT NULL, WORKS INT NOT NULL, RN INT NOT NULL,
+  PRIMARY KEY (NAME_KEY, ID_CHARACTER)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- 10k-a. INSERT the bearers of each name, the best known first
+INSERT INTO tmp_chr_namerank (NAME_KEY, ID_CHARACTER, WORKS, RN)
+SELECT n.NAME_KEY, n.ID_CHARACTER, t.WORKS,
+       ROW_NUMBER() OVER (PARTITION BY n.NAME_KEY ORDER BY t.WORKS DESC, n.ID_CHARACTER)
+FROM tmp_chr_namekey n INNER JOIN tmp_chr_tiecount t ON t.ID_CHARACTER = n.ID_CHARACTER;
+-- 10k-b. CREATE tmp_chr_nameowner
+CREATE TEMPORARY TABLE tmp_chr_nameowner (
+  NAME_KEY VARCHAR(255) NOT NULL PRIMARY KEY, ID_TOP INT NOT NULL, TOP_WORKS INT NOT NULL, SECOND_WORKS INT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- 10k-c. INSERT the best-known bearer of each name and the works of the next one
+INSERT INTO tmp_chr_nameowner (NAME_KEY, ID_TOP, TOP_WORKS, SECOND_WORKS)
+SELECT NAME_KEY, MAX(CASE WHEN RN = 1 THEN ID_CHARACTER END), MAX(CASE WHEN RN = 1 THEN WORKS END),
+       COALESCE(MAX(CASE WHEN RN = 2 THEN WORKS END), 0)
+FROM tmp_chr_namerank WHERE RN <= 2 GROUP BY NAME_KEY;
+-- 10l. UPDATE the spellings: characters seen and roles so spelled
+UPDATE tmp_chr_spell s INNER JOIN tmp_chr_keychars k ON k.RAW_KEY = s.RAW_KEY
+SET s.N_CHARS = k.N, s.KEY_OWN_WORKS = k.OWN;
+-- 10m. UPDATE the spellings that are the name of a better-known character
+UPDATE tmp_chr_spell s INNER JOIN tmp_chr_nameowner o ON o.NAME_KEY = s.CLEAN_KEY
+SET s.OWNER_OK = 0
+WHERE o.ID_TOP <> s.ID_CHARACTER OR o.TOP_WORKS < 2 * o.SECOND_WORKS;
 -- 10n. UPDATE the spellings: works that carry them
 UPDATE tmp_chr_spell s INNER JOIN tmp_chr_keystat k ON k.NAME_KEY = s.RAW_KEY
 SET s.NAME_WORKS = k.MOVIE_WORKS + k.SERIE_WORKS;
@@ -799,8 +823,8 @@ UPDATE tmp_chr_spell s INNER JOIN tmp_chr_spelllinked x ON x.ID_CHARACTER = s.ID
 SET s.LINKED_WORKS = x.N;
 -- 10s. UPDATE the safe spellings
 UPDATE tmp_chr_spell SET IS_SAFE = 1
-WHERE N_CHARS = 1 AND LINKED_WORKS > 0 AND NAME_WORKS > LINKED_WORKS
-  AND (NAME_CHARS = 0 OR (NAME_CHARS = 1 AND NAME_MATCH = 1 AND RAW_KEY = CLEAN_KEY))
+WHERE LINKED_WORKS > 0 AND NAME_WORKS > LINKED_WORKS AND OWNER_OK = 1
+  AND (N_CHARS = 1 OR OWN_WORKS >= 0.8 * KEY_OWN_WORKS)
   AND ( LINKED_WORKS >= 0.8 * NAME_WORKS
      OR (WORDS >= 2 AND NAME_MATCH = 1 AND LINKED_WORKS >= 0.2 * NAME_WORKS) );
 SELECT 'spellings_safe' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
@@ -820,10 +844,15 @@ SELECT 'orphans' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
 CREATE TEMPORARY TABLE tmp_chr_matchkey (
   ID_CHARACTER INT NOT NULL, NAME_KEY VARCHAR(255) NOT NULL, PRIMARY KEY (ID_CHARACTER, NAME_KEY)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
--- 11d. INSERT the name keys
-INSERT IGNORE INTO tmp_chr_matchkey (ID_CHARACTER, NAME_KEY) SELECT ID_CHARACTER, NAME_KEY FROM tmp_chr_namekey;
+-- 11d. INSERT the keys of the labels
+INSERT IGNORE INTO tmp_chr_matchkey (ID_CHARACTER, NAME_KEY)
+SELECT ID_CHARACTER, ALIAS_KEY FROM tmp_chr_alias WHERE ALIAS_SOURCE IN ('label', 'version');
 -- 11e. INSERT the spelling keys
 INSERT IGNORE INTO tmp_chr_matchkey (ID_CHARACTER, NAME_KEY) SELECT ID_CHARACTER, RAW_KEY FROM tmp_chr_spell;
+-- 11e-a. INSERT the one-role spellings as names to look for
+INSERT IGNORE INTO tmp_chr_namenorm (ID_CHARACTER, NAME_NORM)
+SELECT ID_CHARACTER, LEFT(TRIM(REGEXP_REPLACE(LCASE(REGEXP_REPLACE(CLEAN_NAME, '[^[:alnum:] ]', ' ')), ' +', ' ')), 255) FROM tmp_chr_spell
+WHERE HAS_SLASH = 0 AND N_CHARS = 1 AND CLEAN_KEY IS NOT NULL AND CLEAN_KEY <> '';
 -- 11f. INSERT the credit links by whole string
 INSERT IGNORE INTO tmp_chr_link (KIND, ID_WORK, ID_CHARACTER, ID_PERSON, LINK_SOURCE, IS_VOICE, CAST_CHARACTER)
 SELECT STRAIGHT_JOIN o.KIND, o.ID_WORK, o.ID_CHARACTER, tc.ID_PERSON, 'credit', MAX(tc.CAST_CHARACTER LIKE '%(voice%'), MIN(tc.CAST_CHARACTER)
@@ -989,7 +1018,8 @@ INSERT INTO TMP_DRY_CHARACTER_ALIAS
 SELECT a.ID_CHARACTER, a.ALIAS_NAME, a.ALIAS_LANGUAGE, a.ALIAS_SOURCE, (COALESCE(k.MOVIE_WORKS, 0) + COALESCE(k.SERIE_WORKS, 0)), COALESCE(x.N, 0),
        COALESCE(n.MOVIES + n.SERIES, 0),
        CASE WHEN t.ID_TOP = a.ID_CHARACTER AND t.TOP_WORKS >= 2 * t.SECOND_WORKS
-             AND t.TOP_WORKS >= 0.25 * ((COALESCE(k.MOVIE_WORKS, 0) + COALESCE(k.SERIE_WORKS, 0)) - COALESCE(x.N, 0))
+             AND t.TOP_WORKS >= (CASE WHEN a.ALIAS_SOURCE IN ('label', 'version') THEN 0.25
+                                      ELSE 2 END) * ((COALESCE(k.MOVIE_WORKS, 0) + COALESCE(k.SERIE_WORKS, 0)) - COALESCE(x.N, 0))
              AND (a.ALIAS_SOURCE <> 'tmdb' OR COALESCE(x.N, 0) >= 0.5 * (COALESCE(k.MOVIE_WORKS, 0) + COALESCE(k.SERIE_WORKS, 0)))
             THEN 1 ELSE 0 END,
        0, CURDATE(), NOW()
@@ -1052,6 +1082,17 @@ ORDER BY i.WORK_COUNT DESC, c.CHARACTER_NAME LIMIT 80;
 SELECT 'C2c' AS PART, HOME, COUNT(*) AS ITEMS, SUM(EXCLUDED) AS EXCLUDED, SUM(EXCLUDED AND LABEL_EN IS NULL) AS NO_NAME,
        SUM(EXCLUDED AND CLASS_OUT = 1 AND CLASS_REAL = 0) AS GENERIC_CLASS, SUM(EXCLUDED AND HOME = 2 AND HAS_P279 = 1 AND HAS_P31 = 0) AS CLASS_ITEM
 FROM tmp_chr_item GROUP BY HOME ORDER BY HOME;
+-- The ties accepted between two items whose labels differ, and which test accepted them:
+-- the folds a reader should look at first.
+SELECT 'C2e' AS PART, p.PROP, a.LABEL_EN AS LABEL_A, a.ID_ITEM AS ID_A, a.WORKS AS WORKS_A, b.LABEL_EN AS LABEL_B, b.ID_ITEM AS ID_B,
+       (JSON_SEARCH(CASE WHEN JSON_VALID(b.ALIASES) THEN b.ALIASES ELSE '{}' END, 'one', a.LABEL_EN) IS NOT NULL) AS A_IS_ALIAS_OF_B,
+       (JSON_SEARCH(CASE WHEN JSON_VALID(a.ALIASES) THEN a.ALIASES ELSE '{}' END, 'one', b.LABEL_EN) IS NOT NULL) AS B_IS_ALIAS_OF_A
+FROM tmp_chr_edge1 e
+INNER JOIN tmp_chr_pair p ON p.ID_A = e.ID_A AND p.ID_B = e.ID_B
+INNER JOIN tmp_chr_item a ON a.ID_ITEM = e.ID_A
+INNER JOIN tmp_chr_item2 b ON b.ID_ITEM = e.ID_B
+WHERE a.LABEL_BASE_KEY <> b.LABEL_BASE_KEY AND p.PROP <> 'P1889'
+ORDER BY a.WORKS DESC, a.ID_ITEM, b.ID_ITEM LIMIT 200;
 -- The 40 most present characters.
 SELECT 'C2d' AS PART, ID_CHARACTER, CHARACTER_NAME, CHARACTER_NAME_FR, ID_WIKIDATA, IS_REAL_PERSON, ITEM_COUNT, MOVIE_COUNT, SERIE_COUNT, PERSON_COUNT
 FROM TMP_DRY_CHARACTER WHERE DELETED = 0 ORDER BY MOVIE_COUNT + SERIE_COUNT DESC, ID_CHARACTER LIMIT 40;
@@ -1067,12 +1108,18 @@ SELECT 'C3b' AS PART, c.CHARACTER_NAME, s.SAMPLE, s.WORDS, s.NAME_MATCH, s.OWN_W
 FROM tmp_chr_spell s INNER JOIN TMP_DRY_CHARACTER c ON c.ID_CHARACTER = s.ID_CHARACTER
 WHERE s.IS_SAFE = 1 ORDER BY s.NAME_WORKS - s.LINKED_WORKS DESC, s.RAW_KEY LIMIT 60;
 -- The 60 spellings of two words or more left unsafe that carry the most works: what a model would judge.
-SELECT 'C3c' AS PART, c.CHARACTER_NAME, s.SAMPLE, s.WORDS, s.N_CHARS, s.NAME_CHARS, s.NAME_MATCH, s.LINKED_WORKS, s.NAME_WORKS
+SELECT 'C3c' AS PART, c.CHARACTER_NAME, s.SAMPLE, s.WORDS, s.N_CHARS, s.OWNER_OK, s.NAME_MATCH, s.OWN_WORKS, s.KEY_OWN_WORKS, s.LINKED_WORKS, s.NAME_WORKS
 FROM tmp_chr_spell s INNER JOIN TMP_DRY_CHARACTER c ON c.ID_CHARACTER = s.ID_CHARACTER
 WHERE s.IS_SAFE = 0 AND s.WORDS >= 2 AND s.NAME_WORKS > s.LINKED_WORKS
 ORDER BY s.NAME_WORKS - s.LINKED_WORKS DESC, s.RAW_KEY LIMIT 60;
+-- The spellings of Sherlock Holmes and of the Joker, with every figure of the rule.
+SELECT 'C3e' AS PART, c.CHARACTER_NAME, s.SAMPLE, s.WORDS, s.N_CHARS, s.OWNER_OK, s.NAME_MATCH, s.OWN_WORKS, s.KEY_OWN_WORKS,
+       s.LINKED_WORKS, s.NAME_WORKS, s.IS_SAFE
+FROM tmp_chr_spell s INNER JOIN TMP_DRY_CHARACTER c ON c.ID_CHARACTER = s.ID_CHARACTER
+WHERE s.RAW_KEY IN ('sherlockholmes', 'joker', 'thejoker', 'q', 'batman', 'napoleonbonaparte', 'napoleon', 'jamesbond', 'maigret')
+ORDER BY s.RAW_KEY, s.OWN_WORKS DESC LIMIT 60;
 -- The same for one-word spellings.
-SELECT 'C3d' AS PART, c.CHARACTER_NAME, s.SAMPLE, s.N_CHARS, s.NAME_CHARS, s.NAME_MATCH, s.LINKED_WORKS, s.NAME_WORKS
+SELECT 'C3d' AS PART, c.CHARACTER_NAME, s.SAMPLE, s.N_CHARS, s.OWNER_OK, s.NAME_MATCH, s.LINKED_WORKS, s.NAME_WORKS
 FROM tmp_chr_spell s INNER JOIN TMP_DRY_CHARACTER c ON c.ID_CHARACTER = s.ID_CHARACTER
 WHERE s.IS_SAFE = 0 AND s.WORDS = 1 AND s.NAME_MATCH = 1 AND s.NAME_WORKS > s.LINKED_WORKS
 ORDER BY s.LINKED_WORKS DESC, s.RAW_KEY LIMIT 60;
