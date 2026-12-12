@@ -5488,6 +5488,8 @@ ARR_PAGE_DETAILS_TABLES = [
     # The image gallery of a collection in the API (/images/collection/{id}): the TMDb
     # images of the read-model collections, the only image family the read-model lacked
     # (movies, series, seasons, episodes, persons, companies and networks have theirs).
+    # ID_COLLECTION is the TMDb id, ID_RECORD of a T_WC_T2S_COLLECTION row whose
+    # COLLECTION_SOURCE is 'collection' (ID_T2S_COLLECTION is the read-model's own id).
     ("T_WC_T2S_COLLECTION_IMAGE",
      "ID_ROW int(11) NOT NULL, ID_COLLECTION int(11) NOT NULL, DELETED int(5) DEFAULT NULL,"
      " DISPLAY_ORDER int(5) DEFAULT NULL, TYPE_IMAGE varchar(20) DEFAULT NULL, LANG varchar(2) DEFAULT NULL,"
@@ -5499,7 +5501,8 @@ ARR_PAGE_DETAILS_TABLES = [
      "SELECT ci.ID_ROW, ci.ID_COLLECTION, ci.DELETED, ci.DISPLAY_ORDER, ci.TYPE_IMAGE, ci.LANG,"
      " ci.IMAGE_PATH, ci.ASPECT_RATIO, ci.WIDTH, ci.HEIGHT, ci.VOTE_AVERAGE, ci.VOTE_COUNT"
      " FROM T_WC_TMDB_COLLECTION_IMAGE ci"
-     " INNER JOIN T_WC_T2S_COLLECTION c ON c.ID_COLLECTION = ci.ID_COLLECTION"),
+     " INNER JOIN (SELECT DISTINCT ID_RECORD FROM T_WC_T2S_COLLECTION WHERE COLLECTION_SOURCE = 'collection'"
+     " AND COALESCE(DELETED, 0) = 0) c ON c.ID_RECORD = ci.ID_COLLECTION"),
 ]
 
 
