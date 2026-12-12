@@ -48,16 +48,18 @@ from tmdb_preprocess_helpers import (
     f_songschemamissing,
     f_carryscreenplaytopics,
     f_screenplayschemamissing,
-    f_topicfrusermessage,
-    f_topicfrparse,
-    f_topicfrcall,
-    TopicFrApiFatal,
-    STR_TOPIC_FR_DEFAULT_MODEL,
-    STR_TOPIC_FR_DEFAULT_THINKING,
-    INT_TOPIC_FR_DEFAULT_CAP,
-    INT_TOPIC_FR_CHUNK,
-    DBL_TOPIC_FR_PRICE_INPUT,
-    DBL_TOPIC_FR_PRICE_OUTPUT,
+    ClaudeApiFatal,
+    f_claudecost,
+    f_keywordcolumnsready,
+    f_keywordnamefrrun,
+    f_keywordtopicrun,
+    f_topicnamefrcopy,
+    STR_CLAUDE_DEFAULT_MODEL,
+    STR_CLAUDE_DEFAULT_THINKING,
+    INT_KEYWORD_FR_DEFAULT_CAP,
+    INT_KEYWORD_FR_DEFAULT_WORKERS,
+    INT_KEYWORD_TOPIC_DEFAULT_CAP,
+    INT_KEYWORD_TOPIC_DEFAULT_MIN_USAGE,
     INT_GROUP_WORK_MIN_MEMBERS,
     DBL_GROUP_WORK_MIN_SHARE,
     f_awarddrivingsql,
@@ -161,7 +163,7 @@ try:
             # Process 3 (T2S_TOPIC) only reads the ID_WIKIDATA that 60 stamps on
             # T_WC_TMDB_KEYWORD and is itself a rolling idempotent batch, so the two need not
             # run in the same invocation. The default scope ("main") excludes Process 60.
-            arrprocessscopemain = {0: 'T_WC_CUSTOM_LIST_UNESCAPE', 1: 'WIKIPEDIA_FORMAT_LINE', 64: 'WIKIDATA_COLOR', 2: 'T2S_MOVIE_TECHNICAL', 62: 'Link Wikidata items to T2S technical', 3: 'T2S_TOPIC', 78: 'T2S_TOPIC_NAME_FR', 79: 'T2S_SCREENPLAY_TOPIC', 41: 'T2S_COLLECTION', 61: 'Link Wikidata items to collections', 42: 'T2S_LIST', 43: 'T2S_GROUP', 44: 'T2S_AWARD', 47: 'T2S_NOMINATION', 45: 'T2S_MOVEMENT', 46: 'T2S_DEATH', 4: 'T2S_MOVIE', 5: 'T2S_SERIE', 52: 'T2S_TITLE_ALIAS', 6: 'T2S_PERSON', 51: 'T2S_PERSON_ALSO_KNOWN_AS', 7: 'T2S_COMPANY', 8: 'T2S_NETWORK', 9: 'T2S_PERSON_MOVIE', 10: 'T2S_PERSON_SERIE', 50: 'T2S_GENRE', 11: 'T2S_MOVIE_GENRE', 12: 'T2S_SERIE_GENRE', 36: 'T2S_MOVIE_SIMILAR', 37: 'T2S_MOVIE_RECOMMENDATION', 38: 'T2S_SERIE_SIMILAR', 39: 'T2S_SERIE_RECOMMENDATION', 13: 'T2S_MOVIE_COMPANY', 14: 'T2S_SERIE_COMPANY', 15: 'T2S_SERIE_NETWORK', 16: 'T2S_MOVIE_PRODUCTION_COUNTRY', 17: 'T2S_SERIE_PRODUCTION_COUNTRY', 18: 'T2S_MOVIE_SPOKEN_LANGUAGE', 19: 'T2S_SERIE_SPOKEN_LANGUAGE', 20: 'T2S_COMPANY_IMAGE', 21: 'T2S_MOVIE_IMAGE', 22: 'T2S_NETWORK_IMAGE', 23: 'T2S_PERSON_IMAGE', 24: 'T2S_SERIE_IMAGE', 25: 'T2S_MOVIE_VIDEO', 26: 'T2S_SERIE_VIDEO', 27: 'T2S_SEASON', 28: 'T2S_EPISODE', 29: 'T2S_PERSON_SEASON', 31: 'T2S_PERSON_EPISODE', 32: 'T2S_SEASON_IMAGE', 33: 'T2S_EPISODE_IMAGE', 34: 'T2S_SEASON_VIDEO', 35: 'T2S_EPISODE_VIDEO', 40: 'T2S_ITEM', 72: 'T2S_LOCATION', 73: 'T2S_SOURCE_WORK', 74: 'T2S_GROUP_WORK', 75: 'T2S_WORK_FINANCE', 77: 'T2S_SONG', 76: 'T2S_PAGE_DETAILS', 70: 'T2S_EVALUATION_ASSERTION_REFRESH', 71: 'T2S_WIKIPEDIA_MAIN_IMAGE'}
+            arrprocessscopemain = {0: 'T_WC_CUSTOM_LIST_UNESCAPE', 1: 'WIKIPEDIA_FORMAT_LINE', 64: 'WIKIDATA_COLOR', 2: 'T2S_MOVIE_TECHNICAL', 62: 'Link Wikidata items to T2S technical', 81: 'TMDB_KEYWORD_TOPIC_CLASSIFY', 80: 'TMDB_KEYWORD_NAME_FR', 3: 'T2S_TOPIC', 78: 'T2S_TOPIC_NAME_FR', 79: 'T2S_SCREENPLAY_TOPIC', 41: 'T2S_COLLECTION', 61: 'Link Wikidata items to collections', 42: 'T2S_LIST', 43: 'T2S_GROUP', 44: 'T2S_AWARD', 47: 'T2S_NOMINATION', 45: 'T2S_MOVEMENT', 46: 'T2S_DEATH', 4: 'T2S_MOVIE', 5: 'T2S_SERIE', 52: 'T2S_TITLE_ALIAS', 6: 'T2S_PERSON', 51: 'T2S_PERSON_ALSO_KNOWN_AS', 7: 'T2S_COMPANY', 8: 'T2S_NETWORK', 9: 'T2S_PERSON_MOVIE', 10: 'T2S_PERSON_SERIE', 50: 'T2S_GENRE', 11: 'T2S_MOVIE_GENRE', 12: 'T2S_SERIE_GENRE', 36: 'T2S_MOVIE_SIMILAR', 37: 'T2S_MOVIE_RECOMMENDATION', 38: 'T2S_SERIE_SIMILAR', 39: 'T2S_SERIE_RECOMMENDATION', 13: 'T2S_MOVIE_COMPANY', 14: 'T2S_SERIE_COMPANY', 15: 'T2S_SERIE_NETWORK', 16: 'T2S_MOVIE_PRODUCTION_COUNTRY', 17: 'T2S_SERIE_PRODUCTION_COUNTRY', 18: 'T2S_MOVIE_SPOKEN_LANGUAGE', 19: 'T2S_SERIE_SPOKEN_LANGUAGE', 20: 'T2S_COMPANY_IMAGE', 21: 'T2S_MOVIE_IMAGE', 22: 'T2S_NETWORK_IMAGE', 23: 'T2S_PERSON_IMAGE', 24: 'T2S_SERIE_IMAGE', 25: 'T2S_MOVIE_VIDEO', 26: 'T2S_SERIE_VIDEO', 27: 'T2S_SEASON', 28: 'T2S_EPISODE', 29: 'T2S_PERSON_SEASON', 31: 'T2S_PERSON_EPISODE', 32: 'T2S_SEASON_IMAGE', 33: 'T2S_EPISODE_IMAGE', 34: 'T2S_SEASON_VIDEO', 35: 'T2S_EPISODE_VIDEO', 40: 'T2S_ITEM', 72: 'T2S_LOCATION', 73: 'T2S_SOURCE_WORK', 74: 'T2S_GROUP_WORK', 75: 'T2S_WORK_FINANCE', 77: 'T2S_SONG', 76: 'T2S_PAGE_DETAILS', 70: 'T2S_EVALUATION_ASSERTION_REFRESH', 71: 'T2S_WIKIPEDIA_MAIN_IMAGE'}
             arrprocessscopewikidatatopics = {60: 'Link Wikidata items to topics'}
             # Pilot: the same decoupled, rate-limited pattern as Process 60, for
             # companies (Process 63). Run with TMDB_PREPROCESS_SCOPE=wikidata-companies.
@@ -252,12 +254,13 @@ try:
             # once doc/sql/migration-071-award-wins.sql is applied, and reruns on demand. In main,
             # 44 follows 43. Run with TMDB_PREPROCESS_SCOPE=awards.
             arrprocessscopeawards = {44: 'T2S_AWARD'}
-            # French topic names only (Process 78, TMDB-MOVIE-PREPROCESS-078): to hurry the
-            # first pass over the ~14,500 existing topics (each run translates at most
-            # TOPIC_FR_MAX_PER_RUN of them), and reruns on demand. In main, 78 follows 3, so a
-            # topic created by 3 gets its French name in the same run.
-            # Run with TMDB_PREPROCESS_SCOPE=topic-fr.
-            arrprocessscopetopicfr = {78: 'T2S_TOPIC_NAME_FR'}
+            # Keywords with Claude only (Processes 81, 80, 78; TMDB-MOVIE-PREPROCESS-078 and -080):
+            # classify the unflagged keywords as topics or not, translate the keywords without a
+            # French name, copy the French names into the existing topics. For the first pass over
+            # the ~109,000 keywords (raise KEYWORD_FR_MAX_PER_RUN for that run) and reruns. Topics
+            # for newly accepted keywords still wait for process 3 in the next main run.
+            # Run with TMDB_PREPROCESS_SCOPE=keywords (old name topic-fr kept as an alias).
+            arrprocessscopetopicfr = {81: 'TMDB_KEYWORD_TOPIC_CLASSIFY', 80: 'TMDB_KEYWORD_NAME_FR', 78: 'T2S_TOPIC_NAME_FR'}
             # Screenplay themes only (Process 79, LLM-TASKS-015): the first carry of the themes
             # read in the IMSDb screenplays into T_WC_T2S_MOVIE_TOPIC once
             # doc/sql/migration-llm-tasks-015-link-source.sql is applied, and reruns on demand
@@ -298,7 +301,7 @@ try:
                 arrprocessscope = arrprocessscopetitlealias
             elif strprocessscope in ("awards", "award"):
                 arrprocessscope = arrprocessscopeawards
-            elif strprocessscope in ("topic-fr", "topics-fr", "topic-name-fr"):
+            elif strprocessscope in ("keywords", "keyword-fr", "keywords-fr", "topic-fr", "topics-fr", "topic-name-fr"):
                 arrprocessscope = arrprocessscopetopicfr
             elif strprocessscope in ("screenplay-topics", "screenplay-topic", "screenplay"):
                 arrprocessscope = arrprocessscopescreenplaytopics
@@ -315,7 +318,7 @@ try:
             # il restait un piege pour le prochain lecteur et un precedent a ne pas suivre.
             # Un forcage ponctuel se fait par la variable d'environnement, jamais par une
             # date en dur qui survit a son jour.
-            cp.f_setservervariable("strtmdbmoviepreprocessscope", strprocessscope, "Selected process scope for this run (main | wikidata-topics | wikidata-companies | wikidata-all | assertion-refresh | wikipedia-main-image | neighbours | locations | source-works | group-works | finance | page-details | songs | wikidata-colour | genre-alias | title-alias | awards | topic-fr | screenplay-topics)", 0)
+            cp.f_setservervariable("strtmdbmoviepreprocessscope", strprocessscope, "Selected process scope for this run (main | wikidata-topics | wikidata-companies | wikidata-all | assertion-refresh | wikipedia-main-image | neighbours | locations | source-works | group-works | finance | page-details | songs | wikidata-colour | genre-alias | title-alias | awards | keywords | screenplay-topics)", 0)
             # Resume after a crash (2026-10-31): TMDB_PREPROCESS_FROM=<process number> keeps
             # the chosen scope but drops every process BEFORE that one in execution order
             # (dict insertion order, not numeric order). Empty or unset runs the whole
@@ -1392,22 +1395,24 @@ ORDER BY COMPTE DESC """
                                         if lngmoviecount + lngseriescount > 1:
                                             # This topic has more than one element (movie or serie)
                                             # So we create/update this topic
-                                            # TOPIC_NAME_FR is written by process 78 (Claude), never
-                                            # here: arrtopiccouples leaves it out, and f_sqlupdatearray
-                                            # only SETs the keys it is given, so a refresh keeps the
-                                            # French name. A topic deleted then recreated comes back
-                                            # with NULL and is translated again by 78. One exception
-                                            # (TMDB-MOVIE-PREPROCESS-078): when TMDb renamed the keyword,
-                                            # the French name describes the old one, so it is blanked
-                                            # in the same UPDATE and 78 retranslates it. Exact
+                                            # TOPIC_NAME_FR is written by process 78 (a copy of the
+                                            # keyword's NAME_FR, translated by Claude in process 80),
+                                            # never here: arrtopiccouples leaves it out, and
+                                            # f_sqlupdatearray only SETs the keys it is given, so a
+                                            # refresh keeps the French name. A topic deleted then
+                                            # recreated comes back with NULL and 78 copies the name
+                                            # again. One exception (TMDB-MOVIE-PREPROCESS-078): when
+                                            # TMDb renamed the keyword, the French name describes the
+                                            # old one, so it is blanked in the same UPDATE; 78 copies
+                                            # the new one once 80 has translated the new name. Exact
                                             # comparison on purpose: the column collation would call
-                                            # a case-only rename equal, and retranslating costs cents.
+                                            # a case-only rename equal.
                                             if target_field_name == "TOPIC_NAME":
                                                 cursor3.execute("SELECT TOPIC_NAME FROM " + strsqltablename + " WHERE " + strsqlupdatecondition)
                                                 rowtopicexisting = cursor3.fetchone()
                                                 if rowtopicexisting is not None and (rowtopicexisting['TOPIC_NAME'] or '') != (strrecordname or ''):
                                                     arrtopiccouples['TOPIC_NAME_FR'] = None
-                                                    print(f"Topic renamed: '{rowtopicexisting['TOPIC_NAME']}' -> '{strrecordname}', TOPIC_NAME_FR reset for process 78")
+                                                    print(f"Topic renamed: '{rowtopicexisting['TOPIC_NAME']}' -> '{strrecordname}', TOPIC_NAME_FR reset, process 78 copies the new one")
                                             lngtopicid = cp.f_sqlupdatearray(strsqltablename, arrtopiccouples, strsqlupdatecondition, 1)
                                             if lngtopicid is None:
                                                 strsqltopic = "SELECT ID_TOPIC FROM " + strsqltablename + " WHERE " + strsqlupdatecondition
@@ -1753,154 +1758,139 @@ SET
 
                     teltopic.finish()
 
-                elif intindex == 78:
+                elif intindex == 81:
                     #----------------------------------------------------
-                    # French topic names by Claude (TMDB-MOVIE-PREPROCESS-078).
+                    # Which new keywords become topics, decided by Claude (TMDB-MOVIE-PREPROCESS-080).
                     #
-                    # TOPIC_NAME_FR had no writer for keyword topics (only the retired list
-                    # branch of process 3 filled it), so the French documents of the ChromaDB
-                    # `topics` collection (embedding-update, process 201) were missing and a
-                    # French question could only reach a topic through its English name. This
-                    # step translates TOPIC_NAME with Claude for every topic whose French name
-                    # is NULL or empty: the existing topics in a first pass spread over a few
-                    # runs (cap TOPIC_FR_MAX_PER_RUN, most used topics first), then each new or
-                    # renamed topic (process 3 blanks the French name on a rename) on the run
-                    # after it appears. Prompt, parsing and API call: tmdb_preprocess_helpers.py.
-                    #
-                    # It must never break the nightly run: no key, cap 0, an API outage or a bad
-                    # answer only leave rows NULL for the next run. Hence the catch-all at the end.
-                    print("T2S_TOPIC_NAME_FR processing")
-                    teltopicfr = EntityTelemetry("topicfr", 78, "topic French name")
-                    teltopicfr.begin()
-                    lngtopicfrtranslated = 0
-                    lngtopicfrskipped = 0
-                    lngtopicfrtokensin = 0
-                    lngtopicfrtokensout = 0
-                    strtopicfrskipreason = ""
-                    strtopicfrapikey = os.getenv("ANTHROPIC_API_KEY", "").strip()
-                    strtopicfrmodel = os.getenv("TOPIC_FR_MODEL", "").strip() or STR_TOPIC_FR_DEFAULT_MODEL
-                    strtopicfrthinking = os.getenv("TOPIC_FR_THINKING", STR_TOPIC_FR_DEFAULT_THINKING).strip()
-                    strtopicfrcap = os.getenv("TOPIC_FR_MAX_PER_RUN", "").strip()
-                    lngtopicfrcap = int(strtopicfrcap) if strtopicfrcap.lstrip("-").isdigit() else INT_TOPIC_FR_DEFAULT_CAP
+                    # Process 3 builds a topic from every keyword flagged USED_FOR_T2S_TOPIC > 0.
+                    # The flag was set once, offline, on 2026-03-25; the keywords created since
+                    # carried no flag and could never become topics. This step classifies the
+                    # unflagged keywords used on KEYWORD_TOPIC_MIN_USAGE works or more, with the
+                    # keywords already classified as examples and places excluded (process 72
+                    # serves them). It runs before 3, so an accepted keyword becomes a topic in the
+                    # same run. Prompt, examples, parsing: tmdb_preprocess_helpers.py.
+                    # Never breaks the nightly run: no key, no migration, an outage or a bad answer
+                    # only leave the flags NULL for the next run.
+                    print("TMDB_KEYWORD_TOPIC_CLASSIFY processing")
+                    telkeywordtopic = EntityTelemetry("keywordtopic", 81, "keyword topic classification")
+                    telkeywordtopic.begin()
+                    strkeywordtopicskip = ""
+                    strkeywordtopicsummary = ""
+                    strclaudeapikey = os.getenv("ANTHROPIC_API_KEY", "").strip()
+                    strclaudemodel = os.getenv("KEYWORD_CLAUDE_MODEL", "").strip() or STR_CLAUDE_DEFAULT_MODEL
+                    strclaudethinking = os.getenv("KEYWORD_CLAUDE_THINKING", STR_CLAUDE_DEFAULT_THINKING).strip()
+                    strenvvalue = os.getenv("KEYWORD_TOPIC_MAX_PER_RUN", "").strip()
+                    lngkeywordtopiccap = int(strenvvalue) if strenvvalue.lstrip("-").isdigit() else INT_KEYWORD_TOPIC_DEFAULT_CAP
+                    strenvvalue = os.getenv("KEYWORD_TOPIC_MIN_USAGE", "").strip()
+                    lngkeywordtopicmin = int(strenvvalue) if strenvvalue.isdigit() else INT_KEYWORD_TOPIC_DEFAULT_MIN_USAGE
                     try:
-                        if strtopicfrapikey == "":
-                            strtopicfrskipreason = "ANTHROPIC_API_KEY is not set"
-                        elif lngtopicfrcap <= 0:
-                            strtopicfrskipreason = f"TOPIC_FR_MAX_PER_RUN={lngtopicfrcap}"
-                        if strtopicfrskipreason:
-                            print(f"78: SKIPPED, {strtopicfrskipreason}")
+                        if strclaudeapikey == "":
+                            strkeywordtopicskip = "ANTHROPIC_API_KEY is not set"
+                        elif lngkeywordtopiccap <= 0:
+                            strkeywordtopicskip = f"KEYWORD_TOPIC_MAX_PER_RUN={lngkeywordtopiccap}"
+                        if strkeywordtopicskip:
+                            print(f"81: SKIPPED, {strkeywordtopicskip}")
                         else:
-                            cp.f_setservervariable("strtmdbmoviepreprocesscurrentsubprocess","Select topics without a French name","Current sub process in the TMDb database preprocess",0)
-                            strsqltopicfr = (
-                                "SELECT ID_TOPIC, TOPIC_NAME FROM T_WC_T2S_TOPIC "
-                                "WHERE (TOPIC_NAME_FR IS NULL OR TOPIC_NAME_FR = '') "
-                                "AND TOPIC_NAME IS NOT NULL AND TOPIC_NAME <> '' "
-                                "ORDER BY COALESCE(MOVIE_COUNT, 0) + COALESCE(SERIE_COUNT, 0) DESC, ID_TOPIC ASC "
-                                f"LIMIT {lngtopicfrcap} "
-                            )
-                            print(strsqltopicfr)
-                            cursor2.execute(strsqltopicfr)
-                            arrtopicfrrows = cursor2.fetchall()
-                            print(f"78: {len(arrtopicfrrows)} topic(s) to translate (cap {lngtopicfrcap}, model {strtopicfrmodel})")
-                            for intchunkstart in range(0, len(arrtopicfrrows), INT_TOPIC_FR_CHUNK):
-                                arrtopicfrchunk = arrtopicfrrows[intchunkstart:intchunkstart + INT_TOPIC_FR_CHUNK]
-                                arrtopicfrnames = {row['ID_TOPIC']: row['TOPIC_NAME'] for row in arrtopicfrchunk}
-                                strtopicfrids = ",".join(str(lngid) for lngid in arrtopicfrnames)
-                                cp.f_setservervariable("strtmdbmoviepreprocesscurrentsubprocess",f"Translate topics {intchunkstart + 1}-{intchunkstart + len(arrtopicfrchunk)} of {len(arrtopicfrrows)}","Current sub process in the TMDb database preprocess",0)
-                                # Up to three of the topic's best titles (DISPLAY_ORDER is the
-                                # IMDb-weighted rank process 3 writes) tell Claude which sense
-                                # of an ambiguous tag is meant ("bond" the spy, not the bank).
-                                strsqltopicfrtitles = f"""
-SELECT ID_TOPIC, TITLE, TITLE_YEAR FROM (
-    SELECT mt.ID_TOPIC, m.MOVIE_TITLE AS TITLE, m.RELEASE_YEAR AS TITLE_YEAR, mt.DISPLAY_ORDER AS TITLE_ORDER, 0 AS TITLE_KIND
-    FROM T_WC_T2S_MOVIE_TOPIC mt
-    INNER JOIN T_WC_T2S_MOVIE m ON m.ID_MOVIE = mt.ID_MOVIE
-    WHERE mt.ID_TOPIC IN ({strtopicfrids}) AND mt.DISPLAY_ORDER <= 3
-    UNION ALL
-    SELECT st.ID_TOPIC, s.SERIE_TITLE, YEAR(s.DAT_FIRST_AIR), st.DISPLAY_ORDER, 1
-    FROM T_WC_T2S_SERIE_TOPIC st
-    INNER JOIN T_WC_T2S_SERIE s ON s.ID_SERIE = st.ID_SERIE
-    WHERE st.ID_TOPIC IN ({strtopicfrids}) AND st.DISPLAY_ORDER <= 3
-) x
-ORDER BY ID_TOPIC, TITLE_ORDER, TITLE_KIND """
-                                cursor2.execute(strsqltopicfrtitles)
-                                arrtopicfrtitles = {}
-                                for rowtitle in cursor2.fetchall():
-                                    if not rowtitle['TITLE']:
-                                        continue
-                                    arrtitlelist = arrtopicfrtitles.setdefault(rowtitle['ID_TOPIC'], [])
-                                    if len(arrtitlelist) < 3:
-                                        strtitlelabel = rowtitle['TITLE']
-                                        if rowtitle['TITLE_YEAR']:
-                                            strtitlelabel += f" ({rowtitle['TITLE_YEAR']})"
-                                        arrtitlelist.append(strtitlelabel)
-                                arrtopicfrpayload = [
-                                    {"id": lngid, "en": strname, "titles": arrtopicfrtitles.get(lngid, [])}
-                                    for lngid, strname in arrtopicfrnames.items()
-                                ]
-                                strtopicfrusertext = f_topicfrusermessage(arrtopicfrpayload)
-                                # ~20 output tokens per item; the margin keeps a long name from
-                                # cutting the array, which would lose the whole chunk.
-                                lngtopicfrmaxtokens = 64 * len(arrtopicfrchunk) + 1024
-                                arrtopicfrresult = None
-                                lngtopicfrinvalid = 0
-                                for intattempt in (1, 2):
-                                    try:
-                                        strtopicfrtext, lngin, lngout = f_topicfrcall(strtopicfrapikey, strtopicfrmodel, strtopicfrthinking, strtopicfrusertext, lngtopicfrmaxtokens)
-                                        lngtopicfrtokensin += lngin
-                                        lngtopicfrtokensout += lngout
-                                        arrtopicfrresult, lngtopicfrinvalid = f_topicfrparse(strtopicfrtext, set(arrtopicfrnames))
-                                        break
-                                    except TopicFrApiFatal:
-                                        raise
-                                    except Exception as exctopicfr:
-                                        lngtopicfrtokensin += getattr(exctopicfr, "lnginputtokens", 0)
-                                        lngtopicfrtokensout += getattr(exctopicfr, "lngoutputtokens", 0)
-                                        print(f"78: chunk at {intchunkstart}, attempt {intattempt} failed: {exctopicfr}")
-                                        if intattempt == 1:
-                                            time.sleep(5)
-                                if arrtopicfrresult is None:
-                                    lngtopicfrskipped += len(arrtopicfrchunk)
-                                    continue
-                                # Plain UPDATE rather than cp.f_sqlupdatearray: the helper INSERTs
-                                # when no row matches, and a topic that process 3 deleted between
-                                # the SELECT above and this write would come back as a row holding
-                                # nothing but a French name. The WHERE also refuses to write over
-                                # a French name set meanwhile, or onto a topic renamed meanwhile.
-                                # TIM_UPDATED is what embedding-update reads to pick the rows it
-                                # re-embeds, so it must move with the French name.
-                                strtopicfrnow = datetime.now(cp.paris_tz).strftime("%Y-%m-%d %H:%M:%S")
-                                for lngid, strfr in arrtopicfrresult.items():
-                                    cursor2.execute(
-                                        "UPDATE T_WC_T2S_TOPIC SET TOPIC_NAME_FR = %s, TIM_UPDATED = %s "
-                                        "WHERE ID_TOPIC = %s AND TOPIC_NAME = %s "
-                                        "AND (TOPIC_NAME_FR IS NULL OR TOPIC_NAME_FR = '')",
-                                        (strfr, strtopicfrnow, lngid, arrtopicfrnames[lngid]),
-                                    )
-                                    if cursor2.rowcount > 0:
-                                        lngtopicfrtranslated += 1
-                                        teltopicfr.created()
-                                    else:
-                                        lngtopicfrskipped += 1
-                                cp.connectioncp.commit()
-                                lngtopicfrskipped += len(arrtopicfrchunk) - len(arrtopicfrresult)
-                                teltopicfr.position(recordid=arrtopicfrchunk[-1]['ID_TOPIC'], currentvalue=arrtopicfrchunk[-1]['TOPIC_NAME'], currentprocess="78: translate TOPIC_NAME to TOPIC_NAME_FR", increment=False)
-                                teltopicfr.set_processed(intchunkstart + len(arrtopicfrchunk))
-                                print(f"78: chunk {intchunkstart // INT_TOPIC_FR_CHUNK + 1}: {len(arrtopicfrresult)} valid of {len(arrtopicfrchunk)} ({lngtopicfrinvalid} rejected), total translated {lngtopicfrtranslated}")
-                    except TopicFrApiFatal as exctopicfr:
-                        strtopicfrskipreason = f"API refused the request, step stopped: {exctopicfr}"
-                        print(f"78: ❌ {strtopicfrskipreason}")
-                    except Exception as exctopicfr:
-                        strtopicfrskipreason = f"step stopped on error: {exctopicfr}"
-                        print(f"78: ❌ {strtopicfrskipreason}")
+                            cp.f_setservervariable("strtmdbmoviepreprocesscurrentsubprocess","Classify new keywords as topics","Current sub process in the TMDb database preprocess",0)
+                            lngaccepted, lngrejected, lngskipped, arrclaudeusage = f_keywordtopicrun(cursor2, cp.connectioncp, strclaudeapikey, strclaudemodel, strclaudethinking, lngkeywordtopiccap, lngkeywordtopicmin, telkeywordtopic)
+                            strkeywordtopicsummary = f"accepted {lngaccepted}, rejected {lngrejected}, skipped {lngskipped}, estimated cost ${f_claudecost(arrclaudeusage):.4f} ({strclaudemodel}, tokens {arrclaudeusage})"
+                    except ClaudeApiFatal as excclaude:
+                        strkeywordtopicskip = f"API refused the request, step stopped: {excclaude}"
+                    except Exception as excclaude:
+                        strkeywordtopicskip = f"step stopped on error: {excclaude}"
                         try:
                             cp.connectioncp.rollback()
                         except Exception:
                             pass
-                    dbltopicfrcost = (lngtopicfrtokensin * DBL_TOPIC_FR_PRICE_INPUT + lngtopicfrtokensout * DBL_TOPIC_FR_PRICE_OUTPUT) / 1_000_000
-                    strtopicfrsummary = f"translated {lngtopicfrtranslated}, skipped {lngtopicfrskipped}, tokens in {lngtopicfrtokensin} / out {lngtopicfrtokensout}, estimated cost ${dbltopicfrcost:.4f} ({strtopicfrmodel})"
+                    if strkeywordtopicskip:
+                        print(f"81: {strkeywordtopicskip}")
+                    print(f"TMDB_KEYWORD_TOPIC_CLASSIFY complete: {strkeywordtopicsummary}")
+                    cp.f_setservervariable("strtmdbmoviepreprocesskeywordtopicsummary", strkeywordtopicsummary[:250], "Last run of the keyword topic classification by Claude (process 81)", 0)
+                    cp.f_setservervariable("strtmdbmoviepreprocesskeywordtopicskipreason", strkeywordtopicskip[:250], "Why process 81 skipped or stopped in its last run, empty when it ran in full", 0)
+                    telkeywordtopic.finish()
+
+                elif intindex == 80:
+                    #----------------------------------------------------
+                    # French keyword names by Claude (TMDB-MOVIE-PREPROCESS-080).
+                    #
+                    # Writes T_WC_TMDB_KEYWORD.NAME_FR (and NAME_FR_FROM, the English name it
+                    # translates) for every keyword without a French name or renamed since: the
+                    # first pass over the ~109,000 keywords in a few runs (cap
+                    # KEYWORD_FR_MAX_PER_RUN, topics first), then each new or renamed keyword on
+                    # the run after it appears. Process 78 copies the result into the topics.
+                    # Needs doc/sql/migration-080-keyword-name-fr.sql; without it the step says so
+                    # and does nothing. Never breaks the nightly run.
+                    print("TMDB_KEYWORD_NAME_FR processing")
+                    telkeywordfr = EntityTelemetry("keywordfr", 80, "keyword French name")
+                    telkeywordfr.begin()
+                    strkeywordfrskip = ""
+                    strkeywordfrsummary = ""
+                    strclaudeapikey = os.getenv("ANTHROPIC_API_KEY", "").strip()
+                    strclaudemodel = os.getenv("KEYWORD_CLAUDE_MODEL", "").strip() or STR_CLAUDE_DEFAULT_MODEL
+                    strclaudethinking = os.getenv("KEYWORD_CLAUDE_THINKING", STR_CLAUDE_DEFAULT_THINKING).strip()
+                    strenvvalue = os.getenv("KEYWORD_FR_MAX_PER_RUN", "").strip()
+                    lngkeywordfrcap = int(strenvvalue) if strenvvalue.lstrip("-").isdigit() else INT_KEYWORD_FR_DEFAULT_CAP
+                    strenvvalue = os.getenv("KEYWORD_FR_WORKERS", "").strip()
+                    intkeywordfrworkers = int(strenvvalue) if strenvvalue.isdigit() and int(strenvvalue) > 0 else INT_KEYWORD_FR_DEFAULT_WORKERS
+                    try:
+                        if strclaudeapikey == "":
+                            strkeywordfrskip = "ANTHROPIC_API_KEY is not set"
+                        elif lngkeywordfrcap <= 0:
+                            strkeywordfrskip = f"KEYWORD_FR_MAX_PER_RUN={lngkeywordfrcap}"
+                        elif not f_keywordcolumnsready(cursor2):
+                            strkeywordfrskip = "NAME_FR is missing: apply doc/sql/migration-080-keyword-name-fr.sql"
+                        if strkeywordfrskip:
+                            print(f"80: SKIPPED, {strkeywordfrskip}")
+                        else:
+                            lngtranslated, lngskipped, arrclaudeusage = f_keywordnamefrrun(cursor2, cp.connectioncp, strclaudeapikey, strclaudemodel, strclaudethinking, lngkeywordfrcap, intkeywordfrworkers, telkeywordfr)
+                            strkeywordfrsummary = f"translated {lngtranslated}, skipped {lngskipped}, estimated cost ${f_claudecost(arrclaudeusage):.4f} ({strclaudemodel}, tokens {arrclaudeusage})"
+                    except ClaudeApiFatal as excclaude:
+                        strkeywordfrskip = f"API refused the request, step stopped: {excclaude}"
+                    except Exception as excclaude:
+                        strkeywordfrskip = f"step stopped on error: {excclaude}"
+                        try:
+                            cp.connectioncp.rollback()
+                        except Exception:
+                            pass
+                    if strkeywordfrskip:
+                        print(f"80: {strkeywordfrskip}")
+                    print(f"TMDB_KEYWORD_NAME_FR complete: {strkeywordfrsummary}")
+                    cp.f_setservervariable("strtmdbmoviepreprocesskeywordfrsummary", strkeywordfrsummary[:250], "Last run of the French keyword names by Claude (process 80)", 0)
+                    cp.f_setservervariable("strtmdbmoviepreprocesskeywordfrskipreason", strkeywordfrskip[:250], "Why process 80 skipped or stopped in its last run, empty when it ran in full", 0)
+                    telkeywordfr.finish()
+
+                elif intindex == 78:
+                    #----------------------------------------------------
+                    # French topic names (TMDB-MOVIE-PREPROCESS-078, copy since -080).
+                    #
+                    # Copies T_WC_TMDB_KEYWORD.NAME_FR, written by process 80, into
+                    # T_WC_T2S_TOPIC.TOPIC_NAME_FR for every keyword topic. From 2026-12-11 to
+                    # 2026-12-12 this step translated the topics itself with Claude; the
+                    # translation moved upstream so that each keyword is translated once, topic
+                    # or not, and a keyword promoted later arrives with its French name. It runs
+                    # after 3, so a topic created by 3 gets its French name in the same run.
+                    print("T2S_TOPIC_NAME_FR processing")
+                    teltopicfr = EntityTelemetry("topicfr", 78, "topic French name", kind="copy")
+                    teltopicfr.begin()
+                    strtopicfrskipreason = ""
+                    strtopicfrsummary = ""
+                    try:
+                        if not f_keywordcolumnsready(cursor2):
+                            strtopicfrskipreason = "NAME_FR is missing: apply doc/sql/migration-080-keyword-name-fr.sql"
+                            print(f"78: SKIPPED, {strtopicfrskipreason}")
+                        else:
+                            lngtopicfrcopied, lngtopicfrmissing = f_topicnamefrcopy(cursor2, cp.connectioncp)
+                            teltopicfr.set_processed(lngtopicfrcopied)
+                            strtopicfrsummary = f"copied {lngtopicfrcopied} French name(s) from the keywords, {lngtopicfrmissing} topic(s) still without one"
+                    except Exception as exctopicfr:
+                        strtopicfrskipreason = f"step stopped on error: {exctopicfr}"
+                        print(f"78: {strtopicfrskipreason}")
+                        try:
+                            cp.connectioncp.rollback()
+                        except Exception:
+                            pass
                     print(f"T2S_TOPIC_NAME_FR complete: {strtopicfrsummary}")
-                    cp.f_setservervariable("strtmdbmoviepreprocesstopicfrsummary", strtopicfrsummary[:250], "Last run of the French topic names by Claude (process 78)", 0)
+                    cp.f_setservervariable("strtmdbmoviepreprocesstopicfrsummary", strtopicfrsummary[:250], "Last run of the French topic names copy from the keywords (process 78)", 0)
                     cp.f_setservervariable("strtmdbmoviepreprocesstopicfrskipreason", strtopicfrskipreason[:250], "Why process 78 skipped or stopped in its last run, empty when it ran in full", 0)
                     teltopicfr.finish()
 

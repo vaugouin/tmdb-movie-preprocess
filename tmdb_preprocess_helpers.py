@@ -5611,84 +5611,186 @@ def f_buildpagedetails():
 
 
 # ---------------------------------------------------------------------------
-# French topic names written by Claude (process 78, TMDB-MOVIE-PREPROCESS-078)
+# TMDb keywords with Claude: French names (process 80), topic selection (process 81),
+# and the copy of the French names into the topics (process 78).
+# TMDB-MOVIE-PREPROCESS-078 and -080.
 # ---------------------------------------------------------------------------
-# T_WC_T2S_TOPIC.TOPIC_NAME_FR was only ever filled by the retired list branch of
-# process 3, so every keyword topic (about 14,500 at the end of 2026) had no French
-# name. embedding-update (process 201) embeds TOPIC_NAME and TOPIC_NAME_FR into the
-# ChromaDB `topics` collection, and fastapi-text2sql resolves the topics of a French
-# question against it: without the French name, "seconde guerre mondiale" has to
-# match "world war ii" across languages, which the embeddings do badly. TMDb keywords
-# have no French label, hence a translation by an LLM, done once per topic.
+# TMDb keywords have no French label, and every T2S topic is a keyword (TOPIC_SOURCE
+# 'keyword', ID_RECORD = ID_KEYWORD, TOPIC_NAME = NAME). embedding-update (process 201)
+# embeds TOPIC_NAME and TOPIC_NAME_FR into the ChromaDB `topics` collection, and
+# fastapi-text2sql resolves the topics of a French question against it: without a French
+# name, "seconde guerre mondiale" has to match "world war ii" across languages, which the
+# embeddings do badly.
 #
-# The step works on the rows still lacking a French name, so a new topic is
-# translated on the run that follows its creation, and the first pass over the
-# existing topics spreads over a few runs (per-run cap). A row that fails
-# validation simply stays NULL and is tried again on the next run.
+# History: on 2026-12-11 process 78 translated the topics themselves. On 2026-12-12 the
+# translation moved upstream to the keywords (Philippe's decision): process 80 writes
+# T_WC_TMDB_KEYWORD.NAME_FR for every keyword, new and renamed ones included, and process
+# 78 only copies it into TOPIC_NAME_FR. One translation per keyword, whether or not it is a
+# topic today, so a keyword promoted to topic later arrives already translated.
 #
-# No SDK: the repo depends on `requests` only, and one POST per chunk of 100 topics
-# does not justify a new dependency. Claude 5.x models reject `temperature`,
-# `top_p` and `top_k` (400 error), so none is sent; the output is pinned by the
-# prompt and by the validation below instead.
+# Process 81 decides which new keywords become topics. Until 2026-03-25 the flag
+# USED_FOR_T2S_TOPIC was set offline (repo keywords-processing, a Claude Code pass over a
+# CSV export); keywords created since had no flag and never became topics (19,892 of them
+# on 2026-12-12). Process 81 classifies them with the same rules, the 89,000 keywords
+# already classified serving as examples, plus one change asked by Philippe on 2026-12-12:
+# a place is no longer a topic (process 72 serves places).
+#
+# No SDK: the repo depends on `requests` only, one POST per chunk does not justify a new
+# dependency. Claude 5.x models reject `temperature`, `top_p` and `top_k` (400 error), so
+# none is sent; the output is pinned by the prompt and by the validation below instead.
 
-STR_TOPIC_FR_API_URL = "https://api.anthropic.com/v1/messages"
-# Current API version for direct HTTP calls (the docs ask raw-HTTP clients to send
-# it); 2023-06-01 would work too for this plain request.
-STR_TOPIC_FR_API_VERSION = "2026-10-21"
-STR_TOPIC_FR_DEFAULT_MODEL = "claude-sonnet-5-5"
-# Sonnet 5.5 thinks before answering unless told otherwise; a tag translation needs
-# no reasoning, and thinking tokens are billed as output. "between_tools" is the
-# setting that turns up-front thinking off on Sonnet 5.5 (it rejects "disabled").
-# Another model may refuse it: TOPIC_FR_THINKING overrides it, empty sends nothing.
-STR_TOPIC_FR_DEFAULT_THINKING = "between_tools"
-INT_TOPIC_FR_DEFAULT_CAP = 2000
-INT_TOPIC_FR_CHUNK = 100
-# TOPIC_NAME_FR is varchar(250) in T2S-tables.sql (characters, utf8mb4).
-INT_TOPIC_FR_MAX_LENGTH = 250
-INT_TOPIC_FR_TIMEOUT_SECONDS = 180
-# USD per million tokens, Claude Sonnet 5.5 list price (2026-12). Only used to
-# print an estimate; with another model the printed cost is wrong, not the run.
-DBL_TOPIC_FR_PRICE_INPUT = 2.0
-DBL_TOPIC_FR_PRICE_OUTPUT = 10.0
+STR_CLAUDE_API_URL = "https://api.anthropic.com/v1/messages"
+# Current API version for direct HTTP calls (the docs ask raw-HTTP clients to send it).
+STR_CLAUDE_API_VERSION = "2026-10-21"
+STR_CLAUDE_DEFAULT_MODEL = "claude-sonnet-5-5"
+# Sonnet 5.5 thinks before answering unless told otherwise; a tag translation needs no
+# reasoning, and thinking tokens are billed as output. "between_tools" is the setting that
+# turns up-front thinking off on Sonnet 5.5 (it rejects "disabled"). Another model may
+# refuse it: KEYWORD_CLAUDE_THINKING overrides it, empty sends nothing.
+STR_CLAUDE_DEFAULT_THINKING = "between_tools"
+INT_CLAUDE_TIMEOUT_SECONDS = 180
+# USD per million tokens, Claude Sonnet 5.5 list price (2026-12): input, cache read, 1-hour
+# cache write (2 x input), output. Only used to print an estimate; with another model the
+# printed cost is wrong, not the run.
+DBL_CLAUDE_PRICE_INPUT = 2.0
+DBL_CLAUDE_PRICE_CACHE_READ = 0.10
+DBL_CLAUDE_PRICE_CACHE_WRITE_1H = 4.0
+DBL_CLAUDE_PRICE_OUTPUT = 10.0
 
-STR_TOPIC_FR_SYSTEM_PROMPT = """You translate the English topic tags of a film and TV database into French.
+INT_KEYWORD_FR_DEFAULT_CAP = 5000
+INT_KEYWORD_FR_CHUNK = 100
+# Chunks sent at the same time. The first pass covers about 109,000 keywords, some 1,100
+# chunks of 20 to 30 seconds each: nine hours one at a time, a little over two with four.
+INT_KEYWORD_FR_DEFAULT_WORKERS = 4
+# NAME_FR is varchar(250), like NAME (characters, utf8mb4).
+INT_KEYWORD_FR_MAX_LENGTH = 250
 
-Each topic is a TMDb keyword such as "world war ii", "time travel" or "based on novel or book". Some films and series tagged with it are given only to tell you which sense is meant; do not translate them.
+INT_KEYWORD_TOPIC_DEFAULT_CAP = 2000
+INT_KEYWORD_TOPIC_CHUNK = 50
+# A keyword tagged on fewer movies and series than this is left unclassified (NULL) and
+# looked at again on a later run, once TMDb contributors have tagged more works with it.
+# Measured on the 2026-03-25 classification: 0.1 % of the keywords used once were kept,
+# 2.5 % of those used 2 to 4 times, 23 % at 5 to 9, 96 % at 10 or more.
+INT_KEYWORD_TOPIC_DEFAULT_MIN_USAGE = 5
+# Examples per (category, decision) pair drawn from the keywords already classified.
+INT_KEYWORD_TOPIC_EXAMPLES_PER_CELL = 8
 
-For each topic, give the French tag a French film website would display for it:
+STR_KEYWORD_FR_SYSTEM_PROMPT = """You translate the English keyword tags of a film and TV database (TMDb keywords) into French.
+
+Each keyword is a tag such as "world war ii", "time travel" or "based on novel or book". Some films and series tagged with it are given only to tell you which sense is meant; do not translate them.
+
+For each keyword, give the French tag a French film website would display for it:
 - the usual French term, not a word-for-word translation ("world war ii" -> "seconde guerre mondiale", "based on novel or book" -> "adaptation d'un roman", "time travel" -> "voyage dans le temps");
 - lowercase, like the English tags, except proper nouns, which keep their capitals as French writes them;
 - proper nouns stay as they are unless French has an established form of its own ("new york city" -> "new york", "london, england" -> "londres, angleterre", "james bond" -> "james bond");
 - a title of a work takes its established French title if it has one, otherwise stays in its original form;
 - when the English tag is already what French uses (a name, a loanword such as "western" or "film noir"), repeat it unchanged;
-- one tag per topic, no explanation, no alternatives, no quotes, at most 250 characters.
+- a hashtag, a code or a tag that is not English stays as it is; an obvious typo is translated as the word it means;
+- one tag per keyword, no explanation, no alternatives, no quotes, at most 250 characters.
 
 Input: a JSON array of objects {"id": <integer>, "en": <English tag>, "titles": [<up to 3 titles>]}.
 Output: only a JSON array, nothing before or after it, with exactly one object {"id": <same integer>, "fr": <French tag>} per input object, in the same order."""
 
+STR_KEYWORD_TOPIC_SYSTEM_PROMPT_HEAD = """You select the TMDb keywords that become topics in a film and TV search system.
 
-def f_topicfrusermessage(arrtopics):
-    """Build the user message for one chunk.
+The keywords are tags linked to movies and series in a copy of the TMDb database. A topic answers questions such as "list movies about the Cuban revolution", "list movies about a rock star", "list series about dolphins". For each keyword, you give its category and decide whether it is a topic (1) or not (0).
 
-    ``arrtopics`` is a list of dicts ``{"id": int, "en": str, "titles": [str, ...]}``.
-    JSON keeps names with quotes, commas or non-ASCII characters unambiguous.
+Rules:
+- Keep: historical periods and events (12th century, 1920s, cuban revolution), jobs and occupations (yakuza, rock star, teacher), animals (bull, dolphin), character types, relationships, crime, sport, religion and mythology, nature, medicine and health, science and technology, social issues, emotions, objects, food, organizations, and any concrete subject a viewer would ask for.
+- Do NOT keep places: continents, countries, regions, states, cities, buildings, named landmarks (category "location", decision 0, always). Places are served elsewhere.
+- Do NOT keep adjectives, technical elements of a film (silent, technicolor, 1.37:1, 16mm), genres (musical, western, documentary, historical drama), film movements (nouvelle vague), hashtags, awards or nominations (best picture nominee), real persons of the film and TV industry (david attenborough, mabel normand).
+- Usage matters, given as "n" (number of movies and series tagged): a short, general keyword used on many works is a good topic; a long, very specific keyword used on few works is a topic only when it is a real subject. Vague or ambiguous keywords go to "unclear" with decision 0.
+- Use one of the categories of the examples below; "other" for a valid subject that fits none of them.
+
+Examples already decided (name | n | category | decision):
+"""
+
+STR_KEYWORD_TOPIC_SYSTEM_PROMPT_TAIL = """
+
+Input: a JSON array of objects {"id": <integer>, "keyword": <tag>, "n": <movies and series tagged>, "titles": [<up to 3 titles, to tell which sense is meant>]}.
+Output: only a JSON array, nothing before or after it, with exactly one object {"id": <same integer>, "category": <category>, "topic": <0 or 1>} per input object, in the same order."""
+
+
+class ClaudeApiFatal(Exception):
+    """An API answer that no retry will fix (bad key, unknown model, bad request):
+    the step stops for this run instead of spending the remaining chunks on it."""
+
+
+def f_claudecall(strapikey, strmodel, strthinking, strsystem, strusertext, lngmaxtokens, boocachesystem=False):
+    """One Messages API call. Returns ``(strtext, arrusage)``, ``arrusage`` holding
+    ``input``, ``cache_read``, ``cache_write`` and ``output`` token counts.
+
+    ``boocachesystem`` puts a 1-hour cache breakpoint on the system prompt (process 81,
+    whose prompt carries several hundred examples, the same on every chunk and every run).
+    Raises ``ClaudeApiFatal`` on 400/401/403/404, ``RuntimeError`` on any other failure
+    (network, 429, 5xx, refusal, truncated answer), which the caller retries once. Text is
+    read from the ``text`` blocks only: a response can also carry ``thinking`` blocks.
     """
-    return json.dumps(arrtopics, ensure_ascii=False)
+    arrheaders = {
+        "x-api-key": strapikey,
+        "anthropic-version": STR_CLAUDE_API_VERSION,
+        "content-type": "application/json",
+    }
+    if boocachesystem:
+        valuesystem = [{"type": "text", "text": strsystem, "cache_control": {"type": "ephemeral", "ttl": "1h"}}]
+    else:
+        valuesystem = strsystem
+    arrbody = {
+        "model": strmodel,
+        "max_tokens": lngmaxtokens,
+        "system": valuesystem,
+        "messages": [{"role": "user", "content": strusertext}],
+        "output_config": {"effort": "low"},
+    }
+    if strthinking:
+        arrbody["thinking"] = {"type": strthinking}
+    try:
+        response = requests.post(STR_CLAUDE_API_URL, headers=arrheaders, json=arrbody,
+                                 timeout=INT_CLAUDE_TIMEOUT_SECONDS)
+    except requests.RequestException as exc:
+        raise RuntimeError(f"request failed: {exc}") from exc
+    if response.status_code in (400, 401, 403, 404):
+        raise ClaudeApiFatal(f"HTTP {response.status_code}: {response.text[:300]}")
+    if response.status_code != 200:
+        raise RuntimeError(f"HTTP {response.status_code}: {response.text[:300]}")
+    arrresponse = response.json()
+    arrapiusage = arrresponse.get("usage") or {}
+    arrusage = {
+        "input": int(arrapiusage.get("input_tokens") or 0),
+        "cache_read": int(arrapiusage.get("cache_read_input_tokens") or 0),
+        "cache_write": int(arrapiusage.get("cache_creation_input_tokens") or 0),
+        "output": int(arrapiusage.get("output_tokens") or 0),
+    }
+    strstopreason = arrresponse.get("stop_reason")
+    strtext = "".join(block.get("text", "") for block in (arrresponse.get("content") or [])
+                      if block.get("type") == "text")
+    if strstopreason not in ("end_turn", "stop_sequence"):
+        # refusal, max_tokens (a cut array would lose its tail) or anything new: report the
+        # tokens spent anyway, through the exception.
+        exc = RuntimeError(f"stop_reason={strstopreason}")
+        exc.arrusage = arrusage
+        raise exc
+    return strtext, arrusage
 
 
-def f_topicfrparse(strtext, setchunkids):
-    """Parse and validate Claude's answer for one chunk.
+def f_claudecost(arrusage):
+    """Estimated USD of accumulated usage, at the Sonnet 5.5 list price."""
+    return (arrusage.get("input", 0) * DBL_CLAUDE_PRICE_INPUT
+            + arrusage.get("cache_read", 0) * DBL_CLAUDE_PRICE_CACHE_READ
+            + arrusage.get("cache_write", 0) * DBL_CLAUDE_PRICE_CACHE_WRITE_1H
+            + arrusage.get("output", 0) * DBL_CLAUDE_PRICE_OUTPUT) / 1_000_000
 
-    Returns ``(arrtranslations, lnginvalid)``: ``arrtranslations`` maps ID_TOPIC to
-    its French name, ``lnginvalid`` counts the items that were rejected (unknown or
-    repeated id, empty or non-string name, name longer than the column). Ids of the
-    chunk that are absent from the answer are not counted here: the caller compares
-    against the chunk. Raises ``ValueError`` when the text holds no JSON array at all,
-    so the caller can retry the request.
-    """
+
+def f_claudeusageadd(arrtotal, arrusage):
+    for strkey in ("input", "cache_read", "cache_write", "output"):
+        arrtotal[strkey] = arrtotal.get(strkey, 0) + int((arrusage or {}).get(strkey, 0))
+
+
+def f_jsonarray(strtext):
+    """The JSON array of an answer. The prompts ask for the bare array; a fenced block or a
+    stray line around it is tolerated by keeping what lies between the first "[" and the
+    last "]". Raises ``ValueError`` when there is none, so the caller retries."""
     strclean = (strtext or "").strip()
-    # The prompt asks for the bare array; tolerate a fenced block or a stray line
-    # around it by keeping what lies between the first "[" and the last "]".
     intstart = strclean.find("[")
     intend = strclean.rfind("]")
     if intstart < 0 or intend <= intstart:
@@ -5696,15 +5798,25 @@ def f_topicfrparse(strtext, setchunkids):
     arritems = json.loads(strclean[intstart:intend + 1])
     if not isinstance(arritems, list):
         raise ValueError("the answer is not a JSON array")
+    return arritems
+
+
+def f_keywordfrparse(strtext, setchunkids):
+    """Parse and validate the French names of one chunk.
+
+    Returns ``(arrtranslations, lnginvalid)``: ``arrtranslations`` maps ID_KEYWORD to its
+    French name, ``lnginvalid`` counts the items rejected (unknown or repeated id, empty or
+    non-string name, name longer than the column). Ids of the chunk absent from the answer
+    are not counted here: the caller compares against the chunk.
+    """
     arrtranslations = {}
     lnginvalid = 0
-    for item in arritems:
+    for item in f_jsonarray(strtext):
         if not isinstance(item, dict):
             lnginvalid += 1
             continue
-        valueid = item.get("id")
         try:
-            lngid = int(valueid)
+            lngid = int(item.get("id"))
         except (TypeError, ValueError):
             lnginvalid += 1
             continue
@@ -5713,64 +5825,307 @@ def f_topicfrparse(strtext, setchunkids):
             lnginvalid += 1
             continue
         strfr = " ".join(valuefr.split())
-        if strfr == "" or len(strfr) > INT_TOPIC_FR_MAX_LENGTH:
+        if strfr == "" or len(strfr) > INT_KEYWORD_FR_MAX_LENGTH:
             lnginvalid += 1
             continue
         arrtranslations[lngid] = strfr
     return arrtranslations, lnginvalid
 
 
-class TopicFrApiFatal(Exception):
-    """An API answer that no retry will fix (bad key, unknown model, bad request):
-    the step stops for this run instead of spending the remaining chunks on it."""
+_RE_KEYWORD_CATEGORY = re.compile(r"^[a-z][a-z_]{1,49}$")
 
 
-def f_topicfrcall(strapikey, strmodel, strthinking, strusertext, lngmaxtokens):
-    """One Messages API call. Returns ``(strtext, lnginputtokens, lngoutputtokens)``.
+def f_keywordtopicparse(strtext, setchunkids):
+    """Parse and validate the topic decisions of one chunk.
 
-    Raises ``TopicFrApiFatal`` on 400/401/403/404, ``RuntimeError`` on any other
-    failure (network, 429, 5xx, refusal, truncated answer), which the caller retries
-    once. Text is read from the ``text`` blocks only: a response can also carry
-    ``thinking`` blocks, so ``content[0]`` is not necessarily the answer.
+    Returns ``(arrdecisions, lnginvalid)``: ``arrdecisions`` maps ID_KEYWORD to
+    ``(category, 0 or 1)``. A category must be snake_case and fit CLASSIFIER_CATEGORY
+    (varchar(50)). A place is never a topic: "location" forces the decision to 0 whatever
+    the model answered.
     """
-    arrheaders = {
-        "x-api-key": strapikey,
-        "anthropic-version": STR_TOPIC_FR_API_VERSION,
-        "content-type": "application/json",
-    }
-    arrbody = {
-        "model": strmodel,
-        "max_tokens": lngmaxtokens,
-        "system": STR_TOPIC_FR_SYSTEM_PROMPT,
-        "messages": [{"role": "user", "content": strusertext}],
-        "output_config": {"effort": "low"},
-    }
-    if strthinking:
-        arrbody["thinking"] = {"type": strthinking}
-    try:
-        response = requests.post(STR_TOPIC_FR_API_URL, headers=arrheaders, json=arrbody,
-                                 timeout=INT_TOPIC_FR_TIMEOUT_SECONDS)
-    except requests.RequestException as exc:
-        raise RuntimeError(f"request failed: {exc}") from exc
-    if response.status_code in (400, 401, 403, 404):
-        raise TopicFrApiFatal(f"HTTP {response.status_code}: {response.text[:300]}")
-    if response.status_code != 200:
-        raise RuntimeError(f"HTTP {response.status_code}: {response.text[:300]}")
-    arrresponse = response.json()
-    arrusage = arrresponse.get("usage") or {}
-    lnginputtokens = int(arrusage.get("input_tokens") or 0)
-    lngoutputtokens = int(arrusage.get("output_tokens") or 0)
-    strstopreason = arrresponse.get("stop_reason")
-    strtext = "".join(block.get("text", "") for block in (arrresponse.get("content") or [])
-                      if block.get("type") == "text")
-    if strstopreason not in ("end_turn", "stop_sequence"):
-        # refusal, max_tokens (a cut array would lose its tail) or anything new:
-        # report the tokens spent anyway, through the exception.
-        exc = RuntimeError(f"stop_reason={strstopreason}")
-        exc.lnginputtokens = lnginputtokens
-        exc.lngoutputtokens = lngoutputtokens
-        raise exc
-    return strtext, lnginputtokens, lngoutputtokens
+    arrdecisions = {}
+    lnginvalid = 0
+    for item in f_jsonarray(strtext):
+        if not isinstance(item, dict):
+            lnginvalid += 1
+            continue
+        try:
+            lngid = int(item.get("id"))
+            inttopic = int(item.get("topic"))
+        except (TypeError, ValueError):
+            lnginvalid += 1
+            continue
+        strcategory = str(item.get("category") or "").strip().lower()
+        if (lngid not in setchunkids or lngid in arrdecisions or inttopic not in (0, 1)
+                or not _RE_KEYWORD_CATEGORY.match(strcategory)):
+            lnginvalid += 1
+            continue
+        if strcategory == "location":
+            inttopic = 0
+        arrdecisions[lngid] = (strcategory, inttopic)
+    return arrdecisions, lnginvalid
+
+
+def f_keywordtitles(cursor, arrids):
+    """Up to three of each keyword's most popular non-adult movies and series, as
+    "Title (year)", to tell Claude which sense of an ambiguous tag is meant ("bond" the spy,
+    not the bank). Returns ``{ID_KEYWORD: [label, ...]}``."""
+    if not arrids:
+        return {}
+    strids = ",".join(str(int(lngid)) for lngid in arrids)
+    strsql = f"""
+SELECT ID_KEYWORD, TITLE, TITLE_YEAR, RN, TITLE_KIND FROM (
+    SELECT mk.ID_KEYWORD, m.TITLE, m.RELEASE_YEAR AS TITLE_YEAR, 0 AS TITLE_KIND,
+           ROW_NUMBER() OVER (PARTITION BY mk.ID_KEYWORD ORDER BY m.POPULARITY DESC) AS RN
+    FROM T_WC_TMDB_MOVIE_KEYWORD mk
+    INNER JOIN T_WC_TMDB_MOVIE m ON m.ID_MOVIE = mk.ID_MOVIE
+    WHERE mk.ID_KEYWORD IN ({strids}) AND COALESCE(mk.DELETED, 0) = 0
+      AND COALESCE(m.DELETED, 0) = 0 AND COALESCE(m.ADULT, 0) = 0
+    UNION ALL
+    SELECT sk.ID_KEYWORD, s.TITLE, s.FIRST_AIR_YEAR, 1,
+           ROW_NUMBER() OVER (PARTITION BY sk.ID_KEYWORD ORDER BY s.POPULARITY DESC)
+    FROM T_WC_TMDB_SERIE_KEYWORD sk
+    INNER JOIN T_WC_TMDB_SERIE s ON s.ID_SERIE = sk.ID_SERIE
+    WHERE sk.ID_KEYWORD IN ({strids}) AND COALESCE(sk.DELETED, 0) = 0
+      AND COALESCE(s.DELETED, 0) = 0 AND COALESCE(s.ADULT, 0) = 0
+) x
+WHERE RN <= 3
+ORDER BY ID_KEYWORD, RN, TITLE_KIND """
+    cursor.execute(strsql)
+    arrtitles = {}
+    for row in cursor.fetchall():
+        if not row['TITLE']:
+            continue
+        arrlist = arrtitles.setdefault(row['ID_KEYWORD'], [])
+        if len(arrlist) < 3:
+            strlabel = row['TITLE']
+            if row['TITLE_YEAR']:
+                strlabel += f" ({row['TITLE_YEAR']})"
+            arrlist.append(strlabel)
+    return arrtitles
+
+
+def f_keywordcolumnsready(cursor):
+    """True when migration-080 is applied (T_WC_TMDB_KEYWORD.NAME_FR and NAME_FR_FROM)."""
+    cursor.execute("SHOW COLUMNS FROM T_WC_TMDB_KEYWORD WHERE Field IN ('NAME_FR', 'NAME_FR_FROM')")
+    return len(cursor.fetchall()) == 2
+
+
+def f_claudechunk(strapikey, strmodel, strthinking, strsystem, strusertext, lngmaxtokens,
+                  fparse, setids, boocachesystem=False):
+    """Call and parse one chunk, two attempts. Returns ``(result or None, lnginvalid,
+    arrusage, strerror)``; raises ``ClaudeApiFatal``. Runs in a worker thread: no database."""
+    arrusage = {}
+    strerror = ""
+    for intattempt in (1, 2):
+        try:
+            strtext, arrcallusage = f_claudecall(strapikey, strmodel, strthinking, strsystem,
+                                                 strusertext, lngmaxtokens, boocachesystem)
+            f_claudeusageadd(arrusage, arrcallusage)
+            arrresult, lnginvalid = fparse(strtext, setids)
+            return arrresult, lnginvalid, arrusage, ""
+        except ClaudeApiFatal:
+            raise
+        except Exception as exc:
+            f_claudeusageadd(arrusage, getattr(exc, "arrusage", None))
+            strerror = f"attempt {intattempt} failed: {exc}"
+            if intattempt == 1:
+                time.sleep(5)
+    return None, 0, arrusage, strerror
+
+
+def f_keywordnamefrrun(cursor, connection, strapikey, strmodel, strthinking, lngcap, intworkers, telemetry):
+    """Process 80: translate into NAME_FR the keywords without a French name, or whose
+    NAME changed since it was translated (NAME_FR_FROM differs). Topic keywords first, then
+    by usage. Returns ``(lngtranslated, lngskipped, arrusage)``.
+
+    Chunks go to Claude ``intworkers`` at a time; the database is only touched from this
+    thread. The write is guarded on the English name: a keyword renamed between the SELECT
+    and the write keeps its NULL and is retranslated on the next run.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+    cursor.execute(
+        "SELECT ID_KEYWORD, NAME FROM T_WC_TMDB_KEYWORD "
+        "WHERE COALESCE(DELETED, 0) = 0 AND NAME IS NOT NULL AND NAME <> '' "
+        "AND (NAME_FR IS NULL OR NAME_FR = '' OR NAME_FR_FROM IS NULL OR BINARY NAME_FR_FROM <> BINARY NAME) "
+        "ORDER BY (COALESCE(USED_FOR_T2S_TOPIC, 0) > 0 OR COALESCE(USE_FOR_TAGGING, 0) > 0) DESC, "
+        "COALESCE(MOVIE_COUNT, 0) + COALESCE(SERIE_COUNT, 0) DESC, ID_KEYWORD ASC "
+        f"LIMIT {int(lngcap)}"
+    )
+    arrrows = cursor.fetchall()
+    print(f"80: {len(arrrows)} keyword(s) to translate (cap {lngcap}, model {strmodel}, {intworkers} worker(s))")
+    lngtranslated = 0
+    lngskipped = 0
+    arrusage = {}
+    arrchunks = [arrrows[i:i + INT_KEYWORD_FR_CHUNK] for i in range(0, len(arrrows), INT_KEYWORD_FR_CHUNK)]
+    with ThreadPoolExecutor(max_workers=max(1, intworkers)) as executor:
+        for intwave in range(0, len(arrchunks), max(1, intworkers)):
+            arrwave = arrchunks[intwave:intwave + max(1, intworkers)]
+            arrjobs = []
+            for arrchunk in arrwave:
+                arrnames = {row['ID_KEYWORD']: row['NAME'] for row in arrchunk}
+                arrtitles = f_keywordtitles(cursor, list(arrnames))
+                strusertext = json.dumps(
+                    [{"id": lngid, "en": strname, "titles": arrtitles.get(lngid, [])}
+                     for lngid, strname in arrnames.items()], ensure_ascii=False)
+                # ~20 output tokens per item; the margin keeps a long name from cutting the
+                # array, which would lose the whole chunk.
+                lngmaxtokens = 64 * len(arrchunk) + 1024
+                future = executor.submit(f_claudechunk, strapikey, strmodel, strthinking,
+                                         STR_KEYWORD_FR_SYSTEM_PROMPT, strusertext, lngmaxtokens,
+                                         f_keywordfrparse, set(arrnames))
+                arrjobs.append((arrchunk, arrnames, future))
+            for arrchunk, arrnames, future in arrjobs:
+                arrresult, lnginvalid, arrchunkusage, strerror = future.result()
+                f_claudeusageadd(arrusage, arrchunkusage)
+                if arrresult is None:
+                    print(f"80: chunk starting at keyword {arrchunk[0]['ID_KEYWORD']}: {strerror}")
+                    lngskipped += len(arrchunk)
+                    continue
+                for lngid, strfr in arrresult.items():
+                    cursor.execute(
+                        "UPDATE T_WC_TMDB_KEYWORD SET NAME_FR = %s, NAME_FR_FROM = NAME "
+                        "WHERE ID_KEYWORD = %s AND BINARY NAME = BINARY %s",
+                        (strfr, lngid, arrnames[lngid]),
+                    )
+                    if cursor.rowcount > 0:
+                        lngtranslated += 1
+                        telemetry.created()
+                    else:
+                        lngskipped += 1
+                connection.commit()
+                lngskipped += len(arrchunk) - len(arrresult)
+            intdone = sum(len(c) for c in arrchunks[:intwave + len(arrwave)])
+            telemetry.position(recordid=arrwave[-1][-1]['ID_KEYWORD'], currentvalue=arrwave[-1][-1]['NAME'], currentprocess="80: translate T_WC_TMDB_KEYWORD.NAME to NAME_FR", increment=False)
+            telemetry.set_processed(intdone)
+            cp.f_setservervariable("strtmdbmoviepreprocesscurrentsubprocess", f"Translate keywords {intdone} of {len(arrrows)}", "Current sub process in the TMDb database preprocess", 0)
+            print(f"80: {intdone}/{len(arrrows)} sent, translated {lngtranslated}, skipped {lngskipped}, cost so far ${f_claudecost(arrusage):.2f}")
+    return lngtranslated, lngskipped, arrusage
+
+
+def f_keywordtopicexamples(cursor):
+    """The examples of process 81: up to INT_KEYWORD_TOPIC_EXAMPLES_PER_CELL keywords per
+    (category, decision) pair among those already classified and used on 5 or more works,
+    picked by CRC32 of the id so the set, and thus the cached prompt, is the same on every
+    run. Places are shown as rejected, the rule since 2026-12-12, whatever their old flag.
+    Returns the text block of the prompt and the list of categories."""
+    cursor.execute(f"""
+SELECT NAME, CLASSIFIER_CATEGORY, USED_FOR_T2S_TOPIC, N FROM (
+    SELECT NAME, CLASSIFIER_CATEGORY, USED_FOR_T2S_TOPIC,
+           COALESCE(MOVIE_COUNT, 0) + COALESCE(SERIE_COUNT, 0) AS N,
+           ROW_NUMBER() OVER (PARTITION BY CLASSIFIER_CATEGORY, USED_FOR_T2S_TOPIC ORDER BY CRC32(ID_KEYWORD), ID_KEYWORD) AS RN
+    FROM T_WC_TMDB_KEYWORD
+    WHERE COALESCE(DELETED, 0) = 0 AND USED_FOR_T2S_TOPIC IN (0, 1)
+      AND CLASSIFIER_CATEGORY IS NOT NULL AND CLASSIFIER_CATEGORY <> ''
+      AND COALESCE(MOVIE_COUNT, 0) + COALESCE(SERIE_COUNT, 0) >= 5
+) x
+WHERE RN <= {int(INT_KEYWORD_TOPIC_EXAMPLES_PER_CELL)}
+ORDER BY CLASSIFIER_CATEGORY, USED_FOR_T2S_TOPIC DESC, RN """)
+    arrlines = []
+    setcategories = set()
+    for row in cursor.fetchall():
+        strcategory = str(row['CLASSIFIER_CATEGORY']).strip().lower()
+        if not _RE_KEYWORD_CATEGORY.match(strcategory):
+            continue
+        setcategories.add(strcategory)
+        inttopic = 0 if strcategory == "location" else int(row['USED_FOR_T2S_TOPIC'])
+        arrlines.append(f"{row['NAME']} | {int(row['N'])} | {strcategory} | {inttopic}")
+    return "\n".join(arrlines), sorted(setcategories)
+
+
+def f_keywordtopicrun(cursor, connection, strapikey, strmodel, strthinking, lngcap, lngminusage, telemetry):
+    """Process 81: give a category and a topic decision to the keywords that have none
+    (USED_FOR_T2S_TOPIC IS NULL) and are tagged on at least ``lngminusage`` live movies and
+    series, most used first. Process 3 turns the accepted ones into topics. Returns
+    ``(lngaccepted, lngrejected, lngskipped, arrusage)``.
+
+    The write only fills a NULL flag: a decision made by hand, or by the 2026-03-25 pass,
+    is never overwritten.
+    """
+    strexamples, arrcategories = f_keywordtopicexamples(cursor)
+    strsystem = (STR_KEYWORD_TOPIC_SYSTEM_PROMPT_HEAD + strexamples
+                 + "\n\nCategories: " + ", ".join(arrcategories)
+                 + STR_KEYWORD_TOPIC_SYSTEM_PROMPT_TAIL)
+    cursor.execute(f"""
+SELECT k.ID_KEYWORD, k.NAME, u.N FROM T_WC_TMDB_KEYWORD k
+INNER JOIN (
+    SELECT ID_KEYWORD, COUNT(*) AS N FROM (
+        SELECT ID_KEYWORD FROM T_WC_TMDB_MOVIE_KEYWORD WHERE COALESCE(DELETED, 0) = 0
+        UNION ALL
+        SELECT ID_KEYWORD FROM T_WC_TMDB_SERIE_KEYWORD WHERE COALESCE(DELETED, 0) = 0
+    ) l GROUP BY ID_KEYWORD HAVING COUNT(*) >= {int(lngminusage)}
+) u ON u.ID_KEYWORD = k.ID_KEYWORD
+WHERE COALESCE(k.DELETED, 0) = 0 AND k.USED_FOR_T2S_TOPIC IS NULL
+  AND k.NAME IS NOT NULL AND k.NAME <> ''
+ORDER BY u.N DESC, k.ID_KEYWORD ASC
+LIMIT {int(lngcap)} """)
+    arrrows = cursor.fetchall()
+    print(f"81: {len(arrrows)} keyword(s) to classify (min usage {lngminusage}, cap {lngcap}, model {strmodel}, {strexamples.count(chr(10)) + 1} examples)")
+    lngaccepted = 0
+    lngrejected = 0
+    lngskipped = 0
+    arrusage = {}
+    for intstart in range(0, len(arrrows), INT_KEYWORD_TOPIC_CHUNK):
+        arrchunk = arrrows[intstart:intstart + INT_KEYWORD_TOPIC_CHUNK]
+        arrids = [row['ID_KEYWORD'] for row in arrchunk]
+        arrtitles = f_keywordtitles(cursor, arrids)
+        strusertext = json.dumps(
+            [{"id": row['ID_KEYWORD'], "keyword": row['NAME'], "n": int(row['N']),
+              "titles": arrtitles.get(row['ID_KEYWORD'], [])} for row in arrchunk],
+            ensure_ascii=False)
+        lngmaxtokens = 48 * len(arrchunk) + 1024
+        arrresult, lnginvalid, arrchunkusage, strerror = f_claudechunk(
+            strapikey, strmodel, strthinking, strsystem, strusertext, lngmaxtokens,
+            f_keywordtopicparse, set(arrids), boocachesystem=True)
+        f_claudeusageadd(arrusage, arrchunkusage)
+        if arrresult is None:
+            print(f"81: chunk at {intstart}: {strerror}")
+            lngskipped += len(arrchunk)
+            continue
+        for lngid, (strcategory, inttopic) in arrresult.items():
+            cursor.execute(
+                "UPDATE T_WC_TMDB_KEYWORD SET CLASSIFIER_CATEGORY = %s, USED_FOR_T2S_TOPIC = %s "
+                "WHERE ID_KEYWORD = %s AND USED_FOR_T2S_TOPIC IS NULL",
+                (strcategory, inttopic, lngid),
+            )
+            if cursor.rowcount > 0:
+                if inttopic == 1:
+                    lngaccepted += 1
+                    telemetry.created()
+                else:
+                    lngrejected += 1
+            else:
+                lngskipped += 1
+        connection.commit()
+        lngskipped += len(arrchunk) - len(arrresult)
+        telemetry.position(recordid=arrchunk[-1]['ID_KEYWORD'], currentvalue=arrchunk[-1]['NAME'], currentprocess="81: classify keywords as topics", increment=False)
+        telemetry.set_processed(intstart + len(arrchunk))
+        print(f"81: chunk {intstart // INT_KEYWORD_TOPIC_CHUNK + 1}: {len(arrresult)} valid of {len(arrchunk)} ({lnginvalid} rejected), accepted {lngaccepted}, rejected {lngrejected}, cost so far ${f_claudecost(arrusage):.2f}")
+    return lngaccepted, lngrejected, lngskipped, arrusage
+
+
+def f_topicnamefrcopy(cursor, connection):
+    """Process 78: copy T_WC_TMDB_KEYWORD.NAME_FR into T_WC_T2S_TOPIC.TOPIC_NAME_FR for
+    every keyword topic whose French name is missing or differs. Only a French name made
+    from the topic's current English name is copied (NAME_FR_FROM = TOPIC_NAME, exact
+    comparison: the collation would call a case-only rename equal). TIM_UPDATED moves with
+    it, since embedding-update re-embeds the rows it reads there. Returns
+    ``(lngcopied, lngstillmissing)``."""
+    strnow = datetime.now(cp.paris_tz).strftime("%Y-%m-%d %H:%M:%S")
+    cursor.execute(
+        "UPDATE T_WC_T2S_TOPIC t "
+        "INNER JOIN T_WC_TMDB_KEYWORD k ON k.ID_KEYWORD = t.ID_RECORD "
+        "SET t.TOPIC_NAME_FR = k.NAME_FR, t.TIM_UPDATED = %s "
+        "WHERE t.TOPIC_SOURCE = 'keyword' AND k.NAME_FR IS NOT NULL AND k.NAME_FR <> '' "
+        "AND BINARY k.NAME_FR_FROM = BINARY t.TOPIC_NAME "
+        "AND (t.TOPIC_NAME_FR IS NULL OR BINARY t.TOPIC_NAME_FR <> BINARY k.NAME_FR)",
+        (strnow,),
+    )
+    lngcopied = max(cursor.rowcount, 0)
+    connection.commit()
+    cursor.execute("SELECT COUNT(*) AS N FROM T_WC_T2S_TOPIC WHERE TOPIC_NAME_FR IS NULL OR TOPIC_NAME_FR = ''")
+    lngstillmissing = int(cursor.fetchone()['N'])
+    return lngcopied, lngstillmissing
 
 
 # ===========================================================================

@@ -49,7 +49,9 @@ Core preprocessing stage of **Cinephile App** (owner `vaugouin`; sibling roster 
 
 **Liens lus dans les scenarios (LLM-TASKS-015, processus 79 et etape 3c-bis du 72) : decisions a ne pas defaire.** Seuls passent dans T2S les themes de confiance `high` (96 % justes au juge, `medium` 74 %) et les lieux de portee `main` (un vrai lieu de l'histoire 36 fois sur 37 ; `part`, un sur sept n'est qu'un lieu de passage), decision de Philippe du 2026-12-12. Ces lignes portent `SOURCE = 'screenplay'` et ne doublent jamais un lien TMDb ou Wikidata. La citation (`EVIDENCE` des tables `T_WC_IMSDB_SCRIPT_*`) est du texte sous droit d'auteur : elle n'entre dans aucune table `T_WC_T2S_*`. Les instructions vivent dans `f_screenplaytopicsteps()` et `f_screenplaylocationsql()` et **ne nomment jamais deux fois la meme table** : l'essai a blanc (`test-llm-tasks-015-screenplay-carry.py`, qui ecrit `doc/sql/test-llm-tasks-015-screenplay-carry.sql`) les rejoue sur des tables temporaires, que MariaDB ne rouvre pas dans une meme instruction. Apres toute modification de ces deux fonctions, regenerer le `.sql` et le repasser. Ne pas mettre ce report dans la requete du processus 3 : un lien attendrait jusqu'a trente jours le tour de son theme.
 
-**`TOPIC_NAME_FR` n'a qu'un auteur, le processus 78 (Claude, -078).** Le processus 3 ne l'ecrit jamais, sauf pour le remettre a NULL quand TMDb renomme le mot-cle (le francais decrirait l'ancien nom). Ne pas le remettre dans le dictionnaire d'upsert du processus 3 : il effacerait chaque nuit les traductions payees. Le 78 ecrit par un `UPDATE` direct conditionne sur `TOPIC_NAME`, pas par `cp.f_sqlupdatearray` (qui insererait une ligne nue si la rubrique avait ete supprimee entre-temps), et fait avancer `TIM_UPDATED`, que lit embedding-update.
+**`TOPIC_NAME_FR` n'a qu'un auteur, le processus 78, qui copie `T_WC_TMDB_KEYWORD.NAME_FR` (-078, -080).** La traduction se fait en amont, sur les mots-cles (processus 80, Claude) ; `NAME_FR_FROM` garde le nom anglais traduit, et le 78 ne copie qu'un nom francais fait a partir du `TOPIC_NAME` courant. Le processus 3 n'ecrit jamais `TOPIC_NAME_FR`, sauf pour le remettre a NULL quand TMDb renomme le mot-cle. Ne pas le remettre dans le dictionnaire d'upsert du processus 3 : il effacerait chaque nuit les noms copies. Le 78 fait avancer `TIM_UPDATED`, que lit embedding-update.
+
+**Le processus 81 ne remplit que les drapeaux NULL.** `USED_FOR_T2S_TOPIC` et `CLASSIFIER_CATEGORY` poses a la main ou par le passage du 2026-03-25 ne sont jamais reecrits. Un lieu n'est jamais une rubrique (Philippe, 2026-12-12) : le parseur force la decision 0 sur la categorie `location`.
 
 **Les processus 72, 73 et 75 sautent quand wikidata-crawler ecrit les tables Wikidata (-063).** `f_wikidataloadbusy()` lit les variables serveur du crawler ; un saut laisse la table de la veille, ecrit une ligne `<n>: SKIPPED, ...` et sa raison en variable serveur, et n'ecrase pas les comptes du dernier passage reussi. Tout nouveau processus qui lit les tables cibles Wikidata doit passer par cette garde.
 
@@ -79,14 +81,14 @@ Since 1.1.54 a row of `T_WC_T2S_MOVIE_AWARD`, `T_WC_T2S_SERIE_AWARD`, `T_WC_T2S_
 
 ## Configuration & secrets
 
-Env vars: `.env.example` and README § Secrets handling. Secrets are never committed nor baked into the image; the runtime env file lives outside the source tree. One LLM call only: Process 78 (TMDB-MOVIE-PREPROCESS-078) translates `T_WC_T2S_TOPIC.TOPIC_NAME` into `TOPIC_NAME_FR` with the Anthropic Messages API, through `requests` (no SDK), key `ANTHROPIC_API_KEY`; without the key it logs one line and is skipped. Claude 5.x models reject `temperature`/`top_p`/`top_k`: never send them. No OpenAI dependency. The PyMySQL connection sets `local_infile=True`: keep it in mind if you touch connection setup.
+Env vars: `.env.example` and README § Secrets handling. Secrets are never committed nor baked into the image; the runtime env file lives outside the source tree. LLM calls: Processes 80 (French keyword names) and 81 (keyword topic selection), TMDB-MOVIE-PREPROCESS-080, call the Anthropic Messages API through `requests` (no SDK, `f_claudecall` in `tmdb_preprocess_helpers.py`), key `ANTHROPIC_API_KEY`; without the key each logs one line and is skipped. Claude 5.x models reject `temperature`/`top_p`/`top_k`: never send them. No OpenAI dependency. The PyMySQL connection sets `local_infile=True`: keep it in mind if you touch connection setup.
 
 **Clock rule (2026-10-19, DEPLOYMENT-015, TMDB-MOVIE-PREPROCESS-060).** Every naive `DATETIME`/`DATE` this repo writes is **naive Europe/Paris**: always `datetime.now(cp.paris_tz)`, never a bare `datetime.now()` (the container runs in UTC, the VPS host stays `Etc/UTC`), and never a fixed `+02:00`. A human-read date with an offset uses the zone too. Compare a Paris column against a cutoff computed in Python with `cp.paris_tz`, not against `NOW()`. The SQL-side `NOW()`/`CURDATE()` writes (`ASSERTION_REFRESH_LAST`, `DAT_CREAT`/`TIM_UPDATED` of the Wikidata-sourced T2S rows in `tmdb_preprocess_helpers.py`) follow the MariaDB clock, which is UTC until TMDB-FRONT-100 sets it to Europe/Paris: values written before that switch are UTC. `TIM_WIKIPEDIA_SEARCH` values written by versions before 1.1.18 are naive UTC as well.
 
 ---
 
 **Last Updated**: 2026-12-12
-**Current Version**: 1.1.118
+**Current Version**: 1.1.120
 
 ## Backlog (Nestor second-brain)
 
