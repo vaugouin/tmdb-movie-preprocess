@@ -144,7 +144,7 @@ ARR_CHARACTER_TMP_TABLES = (
     "tmp_chr_best", "tmp_chr_best2", "tmp_chr_groupkey", "tmp_chr_main", "tmp_chr_char", "tmp_chr_worktie",
     "tmp_chr_link", "tmp_chr_credit", "tmp_chr_pairstat", "tmp_chr_spell", "tmp_chr_alias", "tmp_chr_namekey",
     "tmp_chr_namenorm", "tmp_chr_keylist", "tmp_chr_keystat", "tmp_chr_keychars", "tmp_chr_keynames",
-    "tmp_chr_spelllinked", "tmp_chr_orphan", "tmp_chr_orphan2", "tmp_chr_matchkey", "tmp_chr_workfact",
+    "tmp_chr_tiecredit", "tmp_chr_spelllinked", "tmp_chr_orphan", "tmp_chr_orphan2", "tmp_chr_matchkey", "tmp_chr_workfact",
     "tmp_chr_charwork", "tmp_chr_count", "tmp_chr_personcount", "tmp_chr_aliaslinked", "tmp_chr_aliasrank",
     "tmp_chr_aliastop",
 )
@@ -704,17 +704,17 @@ def f_charactersteps(arrtables=None, strold=None):
     add(None, "10e. CREATE tmp_chr_keystat", (
         "CREATE TEMPORARY TABLE tmp_chr_keystat (\n"
         "  NAME_KEY VARCHAR(255) NOT NULL PRIMARY KEY, MOVIE_WORKS INT NOT NULL DEFAULT 0, SERIE_WORKS INT NOT NULL DEFAULT 0\n" + STR_CHR_TMP))
-    add(None, "10f. INSERT the movies that carry a cast credit of each key", (
+    add("key_works_movie", "10f. INSERT the movies that carry a cast credit of each key", (
         "INSERT INTO tmp_chr_keystat (NAME_KEY, MOVIE_WORKS)\n"
         "SELECT k.NAME_KEY, COUNT(DISTINCT pc.ID_MOVIE)\n"
         "FROM tmp_chr_keylist k\n"
-        "INNER JOIN T_WC_T2S_PERSON_MOVIE pc ON pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0 AND pc.CAST_CHARACTER_KEY = k.NAME_KEY\n"
+        "STRAIGHT_JOIN T_WC_T2S_PERSON_MOVIE pc ON pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0 AND pc.CAST_CHARACTER_KEY = k.NAME_KEY\n"
         "GROUP BY k.NAME_KEY"))
-    add(None, "10g. INSERT the series that carry a cast credit of each key", (
+    add("key_works_serie", "10g. INSERT the series that carry a cast credit of each key", (
         "INSERT INTO tmp_chr_keystat (NAME_KEY, SERIE_WORKS)\n"
         "SELECT k.NAME_KEY, COUNT(DISTINCT pc.ID_SERIE)\n"
         "FROM tmp_chr_keylist k\n"
-        "INNER JOIN T_WC_T2S_PERSON_SERIE pc ON pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0 AND pc.CAST_CHARACTER_KEY = k.NAME_KEY\n"
+        "STRAIGHT_JOIN T_WC_T2S_PERSON_SERIE pc ON pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0 AND pc.CAST_CHARACTER_KEY = k.NAME_KEY\n"
         "GROUP BY k.NAME_KEY\n"
         "ON DUPLICATE KEY UPDATE SERIE_WORKS = VALUES(SERIE_WORKS)"))
     add(None, "10h. CREATE tmp_chr_keychars", (
@@ -732,27 +732,38 @@ def f_charactersteps(arrtables=None, strold=None):
     add(None, "10n. UPDATE the spellings: works that carry them", (
         "UPDATE tmp_chr_spell s INNER JOIN tmp_chr_keystat k ON k.NAME_KEY = s.RAW_KEY\n"
         "SET s.NAME_WORKS = k.MOVIE_WORKS + k.SERIE_WORKS"))
-    add(None, "10o. CREATE tmp_chr_spelllinked", (
+    # The cast credits of the works Wikidata ties to a character, read once. Three steps
+    # need them (the works that carry a spelling, the actor of a tie without one, by whole
+    # string and by one role of the string): joining the credit tables three times let the
+    # optimizer pick a plan that ran past ten minutes in the dry run of 2026-12-12.
+    add(None, "10o. CREATE tmp_chr_tiecredit", (
+        "CREATE TEMPORARY TABLE tmp_chr_tiecredit (\n"
+        "  KIND VARCHAR(5) NOT NULL, ID_WORK INT NOT NULL, ID_PERSON INT NOT NULL,\n"
+        "  CAST_CHARACTER VARCHAR(600) NULL, CAST_KEY VARCHAR(255) NULL, ROLES VARCHAR(700) NULL,\n"
+        "  KEY IDX_KEY (KIND, ID_WORK, CAST_KEY)\n" + STR_CHR_TMP))
+    for strkind, strtable, strid in (("movie", "T_WC_T2S_PERSON_MOVIE", "ID_MOVIE"), ("serie", "T_WC_T2S_PERSON_SERIE", "ID_SERIE")):
+        add(f"tie_credits_{strkind}", f"10p. INSERT the cast credits of the tied works ({strkind})", (
+            "INSERT INTO tmp_chr_tiecredit (KIND, ID_WORK, ID_PERSON, CAST_CHARACTER, CAST_KEY)\n"
+            f"SELECT STRAIGHT_JOIN '{strkind}', pc.{strid}, pc.ID_PERSON, pc.CAST_CHARACTER, LEFT(pc.CAST_CHARACTER_KEY, 255)\n"
+            f"FROM (SELECT DISTINCT ID_WORK FROM tmp_chr_worktie WHERE KIND = '{strkind}') w\n"
+            f"INNER JOIN {strtable} pc ON pc.{strid} = w.ID_WORK\n"
+            "WHERE pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0 AND pc.CAST_CHARACTER IS NOT NULL AND pc.CAST_CHARACTER <> ''"))
+    # The roles of a credit as names between bars, computed once and only where the string
+    # has several roles or a parenthesis: "Bruce Wayne / Batman (voice)" gives "bruce wayne|batman".
+    add("tie_credit_roles", "10q. UPDATE the roles of the credits that have a slash or a parenthesis", (
+        "UPDATE tmp_chr_tiecredit SET ROLES = LEFT(" + _f_charcomponents("CAST_CHARACTER") + ", 700)\n"
+        "WHERE CAST_CHARACTER LIKE '%/%' OR CAST_CHARACTER LIKE '%(%'"))
+    add(None, "10r. CREATE tmp_chr_spelllinked", (
         "CREATE TEMPORARY TABLE tmp_chr_spelllinked (\n"
         "  ID_CHARACTER INT NOT NULL, RAW_KEY VARCHAR(255) NOT NULL, N INT NOT NULL, PRIMARY KEY (ID_CHARACTER, RAW_KEY)\n" + STR_CHR_TMP))
-    add(None, "10p. INSERT the movies that carry the spelling and are tied to the character", (
+    add("spellings_linked", "10r-a. INSERT the tied works that carry each spelling of the character", (
         "INSERT INTO tmp_chr_spelllinked (ID_CHARACTER, RAW_KEY, N)\n"
-        "SELECT s.ID_CHARACTER, s.RAW_KEY, COUNT(DISTINCT pc.ID_MOVIE)\n"
+        "SELECT STRAIGHT_JOIN s.ID_CHARACTER, s.RAW_KEY, COUNT(DISTINCT w.KIND, w.ID_WORK)\n"
         "FROM tmp_chr_spell s\n"
-        "INNER JOIN tmp_chr_worktie w ON w.ID_CHARACTER = s.ID_CHARACTER AND w.KIND = 'movie'\n"
-        "INNER JOIN T_WC_T2S_PERSON_MOVIE pc ON pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0\n"
-        "       AND pc.CAST_CHARACTER_KEY = s.RAW_KEY AND pc.ID_MOVIE = w.ID_WORK\n"
+        "INNER JOIN tmp_chr_worktie w ON w.ID_CHARACTER = s.ID_CHARACTER\n"
+        "INNER JOIN tmp_chr_tiecredit tc ON tc.KIND = w.KIND AND tc.ID_WORK = w.ID_WORK AND tc.CAST_KEY = s.RAW_KEY\n"
         "GROUP BY s.ID_CHARACTER, s.RAW_KEY"))
-    add(None, "10q. INSERT the series that carry the spelling and are tied to the character", (
-        "INSERT INTO tmp_chr_spelllinked (ID_CHARACTER, RAW_KEY, N)\n"
-        "SELECT s.ID_CHARACTER, s.RAW_KEY, COUNT(DISTINCT pc.ID_SERIE)\n"
-        "FROM tmp_chr_spell s\n"
-        "INNER JOIN tmp_chr_worktie w ON w.ID_CHARACTER = s.ID_CHARACTER AND w.KIND = 'serie'\n"
-        "INNER JOIN T_WC_T2S_PERSON_SERIE pc ON pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0\n"
-        "       AND pc.CAST_CHARACTER_KEY = s.RAW_KEY AND pc.ID_SERIE = w.ID_WORK\n"
-        "GROUP BY s.ID_CHARACTER, s.RAW_KEY\n"
-        "ON DUPLICATE KEY UPDATE N = N + VALUES(N)"))
-    add(None, "10r. UPDATE the spellings: works tied to the character", (
+    add(None, "10r-b. UPDATE the spellings: works tied to the character", (
         "UPDATE tmp_chr_spell s INNER JOIN tmp_chr_spelllinked x ON x.ID_CHARACTER = s.ID_CHARACTER AND x.RAW_KEY = s.RAW_KEY\n"
         "SET s.LINKED_WORKS = x.N"))
     # The rule is in the comment of DBL_CHARACTER_SAFE_SHARE. NAME_CHARS guards against a
@@ -783,30 +794,25 @@ def f_charactersteps(arrtables=None, strold=None):
         "INSERT IGNORE INTO tmp_chr_matchkey (ID_CHARACTER, NAME_KEY) SELECT ID_CHARACTER, NAME_KEY FROM tmp_chr_namekey"))
     add(None, "11e. INSERT the spelling keys", (
         "INSERT IGNORE INTO tmp_chr_matchkey (ID_CHARACTER, NAME_KEY) SELECT ID_CHARACTER, RAW_KEY FROM tmp_chr_spell"))
-    strcomponents = _f_charcomponents("pc.CAST_CHARACTER")
-    for strkind, strtable, strid in (("movie", "T_WC_T2S_PERSON_MOVIE", "ID_MOVIE"), ("serie", "T_WC_T2S_PERSON_SERIE", "ID_SERIE")):
-        # (a) the whole credit is a name or a known spelling of the character.
-        add(f"links_credit_key_{strkind}", f"11f. INSERT the credit links by whole string ({strkind})", (
-            "INSERT IGNORE INTO tmp_chr_link (KIND, ID_WORK, ID_CHARACTER, ID_PERSON, LINK_SOURCE, IS_VOICE, CAST_CHARACTER)\n"
-            f"SELECT '{strkind}', o.ID_WORK, o.ID_CHARACTER, pc.ID_PERSON, 'credit', MAX(pc.CAST_CHARACTER LIKE '%(voice%'), MIN(pc.CAST_CHARACTER)\n"
-            "FROM tmp_chr_orphan o\n"
-            "INNER JOIN tmp_chr_matchkey k ON k.ID_CHARACTER = o.ID_CHARACTER\n"
-            f"INNER JOIN {strtable} pc ON pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0\n"
-            f"       AND pc.CAST_CHARACTER_KEY = k.NAME_KEY AND pc.{strid} = o.ID_WORK\n"
-            f"WHERE o.KIND = '{strkind}'\n"
-            "GROUP BY o.ID_WORK, o.ID_CHARACTER, pc.ID_PERSON"))
-        # (b) one role of the credit is a name of the character: "Bruce Wayne / Batman",
-        # "Sherlock Holmes (voice)". A whole role, never a part of one: "Madame Maigret"
-        # is not Maigret.
-        add(f"links_credit_role_{strkind}", f"11g. INSERT the credit links by one role of the string ({strkind})", (
-            "INSERT IGNORE INTO tmp_chr_link (KIND, ID_WORK, ID_CHARACTER, ID_PERSON, LINK_SOURCE, IS_VOICE, CAST_CHARACTER)\n"
-            f"SELECT '{strkind}', o.ID_WORK, o.ID_CHARACTER, pc.ID_PERSON, 'credit', MAX(pc.CAST_CHARACTER LIKE '%(voice%'), MIN(pc.CAST_CHARACTER)\n"
-            "FROM tmp_chr_orphan o\n"
-            "INNER JOIN tmp_chr_namenorm n ON n.ID_CHARACTER = o.ID_CHARACTER\n"
-            f"INNER JOIN {strtable} pc ON pc.{strid} = o.ID_WORK AND pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0\n"
-            f"WHERE o.KIND = '{strkind}' AND (pc.CAST_CHARACTER LIKE '%/%' OR pc.CAST_CHARACTER LIKE '%(%')\n"
-            "  AND CONCAT('|', " + strcomponents + ", '|') LIKE CONCAT('%|', n.NAME_NORM, '|%')\n"
-            "GROUP BY o.ID_WORK, o.ID_CHARACTER, pc.ID_PERSON"))
+    # (a) the whole credit is a name or a known spelling of the character.
+    add("links_credit_key", "11f. INSERT the credit links by whole string", (
+        "INSERT IGNORE INTO tmp_chr_link (KIND, ID_WORK, ID_CHARACTER, ID_PERSON, LINK_SOURCE, IS_VOICE, CAST_CHARACTER)\n"
+        "SELECT STRAIGHT_JOIN o.KIND, o.ID_WORK, o.ID_CHARACTER, tc.ID_PERSON, 'credit', MAX(tc.CAST_CHARACTER LIKE '%(voice%'), MIN(tc.CAST_CHARACTER)\n"
+        "FROM tmp_chr_orphan o\n"
+        "INNER JOIN tmp_chr_matchkey k ON k.ID_CHARACTER = o.ID_CHARACTER\n"
+        "INNER JOIN tmp_chr_tiecredit tc ON tc.KIND = o.KIND AND tc.ID_WORK = o.ID_WORK AND tc.CAST_KEY = k.NAME_KEY\n"
+        "GROUP BY o.KIND, o.ID_WORK, o.ID_CHARACTER, tc.ID_PERSON"))
+    # (b) one role of the credit is a name of the character: "Bruce Wayne / Batman",
+    # "Sherlock Holmes (voice)". A whole role, never a part of one: "Madame Maigret" is
+    # not Maigret.
+    add("links_credit_role", "11g. INSERT the credit links by one role of the string", (
+        "INSERT IGNORE INTO tmp_chr_link (KIND, ID_WORK, ID_CHARACTER, ID_PERSON, LINK_SOURCE, IS_VOICE, CAST_CHARACTER)\n"
+        "SELECT STRAIGHT_JOIN o.KIND, o.ID_WORK, o.ID_CHARACTER, tc.ID_PERSON, 'credit', MAX(tc.CAST_CHARACTER LIKE '%(voice%'), MIN(tc.CAST_CHARACTER)\n"
+        "FROM tmp_chr_orphan o\n"
+        "INNER JOIN tmp_chr_namenorm n ON n.ID_CHARACTER = o.ID_CHARACTER\n"
+        "INNER JOIN tmp_chr_tiecredit tc ON tc.KIND = o.KIND AND tc.ID_WORK = o.ID_WORK\n"
+        "WHERE tc.ROLES IS NOT NULL AND CONCAT('|', tc.ROLES, '|') LIKE CONCAT('%|', n.NAME_NORM, '|%')\n"
+        "GROUP BY o.KIND, o.ID_WORK, o.ID_CHARACTER, tc.ID_PERSON"))
 
     # --- 12. The credits spelled in a way proper to the character, in other works ------------
     for strkind, strtable, strid in (("movie", "T_WC_T2S_PERSON_MOVIE", "ID_MOVIE"), ("serie", "T_WC_T2S_PERSON_SERIE", "ID_SERIE")):
@@ -814,7 +820,7 @@ def f_charactersteps(arrtables=None, strold=None):
             "INSERT IGNORE INTO tmp_chr_link (KIND, ID_WORK, ID_CHARACTER, ID_PERSON, LINK_SOURCE, IS_VOICE, CAST_CHARACTER)\n"
             f"SELECT '{strkind}', pc.{strid}, s.ID_CHARACTER, pc.ID_PERSON, 'spelling', MAX(pc.CAST_CHARACTER LIKE '%(voice%'), MIN(pc.CAST_CHARACTER)\n"
             "FROM tmp_chr_spell s\n"
-            f"INNER JOIN {strtable} pc ON pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0 AND pc.CAST_CHARACTER_KEY = s.RAW_KEY\n"
+            f"STRAIGHT_JOIN {strtable} pc ON pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0 AND pc.CAST_CHARACTER_KEY = s.RAW_KEY\n"
             "WHERE s.IS_SAFE = 1\n"
             f"GROUP BY pc.{strid}, s.ID_CHARACTER, pc.ID_PERSON"))
 
@@ -835,10 +841,13 @@ def f_charactersteps(arrtables=None, strold=None):
 
     # --- 14. The three link tables ---------------------------------------------------------------
     for strkind, strid in (("movie", "ID_MOVIE"), ("serie", "ID_SERIE")):
+        # CHARACTER_NAME is copied into the link: a query that names a character filters
+        # the link table on it, without a join.
         add(f"{strkind}_links", f"14a. INSERT the {strkind} links", (
-            f"INSERT INTO {T[strkind]} ({strid}, ID_CHARACTER, ID_PERSON, LINK_SOURCE, IS_VOICE, CAST_CHARACTER, DELETED, DAT_CREAT, TIM_UPDATED)\n"
-            "SELECT l.ID_WORK, l.ID_CHARACTER, l.ID_PERSON, l.LINK_SOURCE, l.IS_VOICE, l.CAST_CHARACTER, 0, CURDATE(), NOW()\n"
-            f"FROM tmp_chr_link l WHERE l.KIND = '{strkind}'"))
+            f"INSERT INTO {T[strkind]} ({strid}, ID_CHARACTER, CHARACTER_NAME, ID_PERSON, LINK_SOURCE, IS_VOICE, CAST_CHARACTER, DELETED, DAT_CREAT, TIM_UPDATED)\n"
+            "SELECT l.ID_WORK, l.ID_CHARACTER, c.CHARACTER_NAME, l.ID_PERSON, l.LINK_SOURCE, l.IS_VOICE, l.CAST_CHARACTER, 0, CURDATE(), NOW()\n"
+            "FROM tmp_chr_link l INNER JOIN tmp_chr_char c ON c.ID_CHARACTER = l.ID_CHARACTER\n"
+            f"WHERE l.KIND = '{strkind}'"))
     add(None, "14b. CREATE tmp_chr_workfact", (
         "CREATE TEMPORARY TABLE tmp_chr_workfact (\n"
         "  KIND VARCHAR(5) NOT NULL, ID_WORK INT NOT NULL, WORK_YEAR INT NULL,\n"
@@ -856,10 +865,11 @@ def f_charactersteps(arrtables=None, strold=None):
         "INNER JOIN T_WC_T2S_SERIE s ON s.ID_SERIE = l.ID_WORK"))
     add("person_links", "14e. INSERT the person links, derived from the work links", (
         f"INSERT INTO {T['person']}\n"
-        "    (ID_PERSON, ID_CHARACTER, MOVIE_COUNT, SERIE_COUNT, FIRST_YEAR, LAST_YEAR, IS_VOICE_ONLY, DELETED, DAT_CREAT, TIM_UPDATED)\n"
-        "SELECT l.ID_PERSON, l.ID_CHARACTER, SUM(l.KIND = 'movie'), SUM(l.KIND = 'serie'),\n"
+        "    (ID_PERSON, ID_CHARACTER, CHARACTER_NAME, MOVIE_COUNT, SERIE_COUNT, FIRST_YEAR, LAST_YEAR, IS_VOICE_ONLY, DELETED, DAT_CREAT, TIM_UPDATED)\n"
+        "SELECT l.ID_PERSON, l.ID_CHARACTER, MIN(c.CHARACTER_NAME), SUM(l.KIND = 'movie'), SUM(l.KIND = 'serie'),\n"
         "       MIN(f.WORK_YEAR), MAX(f.WORK_YEAR), MIN(l.IS_VOICE), 0, CURDATE(), NOW()\n"
         "FROM tmp_chr_link l\n"
+        "INNER JOIN tmp_chr_char c ON c.ID_CHARACTER = l.ID_CHARACTER\n"
         "LEFT JOIN tmp_chr_workfact f ON f.KIND = l.KIND AND f.ID_WORK = l.ID_WORK\n"
         "WHERE l.ID_PERSON > 0\n"
         "GROUP BY l.ID_PERSON, l.ID_CHARACTER"))
@@ -908,26 +918,17 @@ def f_charactersteps(arrtables=None, strold=None):
         "WHERE s.HAS_SLASH = 0 AND s.N_CHARS = 1 AND s.NAME_MATCH = 0\n"
         "  AND s.CLEAN_NAME IS NOT NULL AND s.CLEAN_NAME <> '' AND s.CLEAN_KEY IS NOT NULL AND s.CLEAN_KEY <> ''\n"
         "  AND (s.OWN_WORKS >= 2 OR 2 * s.LINKED_WORKS >= s.NAME_WORKS)"))
+    # LINKED_WORK_COUNT: the works where the credit of the linked actor is spelled exactly
+    # as the name. Read on the links themselves, which carry that credit string.
     add(None, "16b. CREATE tmp_chr_aliaslinked", (
         "CREATE TEMPORARY TABLE tmp_chr_aliaslinked (\n"
         "  ID_CHARACTER INT NOT NULL, ALIAS_KEY VARCHAR(255) NOT NULL, N INT NOT NULL, PRIMARY KEY (ID_CHARACTER, ALIAS_KEY)\n" + STR_CHR_TMP))
-    add(None, "16c. INSERT the movies that carry the name and are linked to the character", (
+    add("aliases_linked", "16c. INSERT the works of each character by the spelling of the linked credit", (
         "INSERT INTO tmp_chr_aliaslinked (ID_CHARACTER, ALIAS_KEY, N)\n"
-        "SELECT a.ID_CHARACTER, a.ALIAS_KEY, COUNT(DISTINCT pc.ID_MOVIE)\n"
-        "FROM (SELECT DISTINCT ID_CHARACTER, ALIAS_KEY FROM tmp_chr_alias) a\n"
-        "INNER JOIN tmp_chr_charwork w ON w.ID_CHARACTER = a.ID_CHARACTER AND w.KIND = 'movie'\n"
-        "INNER JOIN T_WC_T2S_PERSON_MOVIE pc ON pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0\n"
-        "       AND pc.CAST_CHARACTER_KEY = a.ALIAS_KEY AND pc.ID_MOVIE = w.ID_WORK\n"
-        "GROUP BY a.ID_CHARACTER, a.ALIAS_KEY"))
-    add(None, "16d. INSERT the series that carry the name and are linked to the character", (
-        "INSERT INTO tmp_chr_aliaslinked (ID_CHARACTER, ALIAS_KEY, N)\n"
-        "SELECT a.ID_CHARACTER, a.ALIAS_KEY, COUNT(DISTINCT pc.ID_SERIE)\n"
-        "FROM (SELECT DISTINCT ID_CHARACTER, ALIAS_KEY FROM tmp_chr_alias) a\n"
-        "INNER JOIN tmp_chr_charwork w ON w.ID_CHARACTER = a.ID_CHARACTER AND w.KIND = 'serie'\n"
-        "INNER JOIN T_WC_T2S_PERSON_SERIE pc ON pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0\n"
-        "       AND pc.CAST_CHARACTER_KEY = a.ALIAS_KEY AND pc.ID_SERIE = w.ID_WORK\n"
-        "GROUP BY a.ID_CHARACTER, a.ALIAS_KEY\n"
-        "ON DUPLICATE KEY UPDATE N = N + VALUES(N)"))
+        "SELECT x.ID_CHARACTER, x.K, COUNT(DISTINCT x.KIND, x.ID_WORK)\n"
+        "FROM (SELECT l.ID_CHARACTER, l.KIND, l.ID_WORK, LEFT(" + _f_charkey("l.CAST_CHARACTER") + ", 255) AS K\n"
+        "      FROM tmp_chr_link l WHERE l.CAST_CHARACTER IS NOT NULL AND l.CAST_CHARACTER <> '') x\n"
+        "GROUP BY x.ID_CHARACTER, x.K"))
     add(None, "16e. CREATE tmp_chr_aliasrank", (
         "CREATE TEMPORARY TABLE tmp_chr_aliasrank (\n"
         "  ALIAS_KEY VARCHAR(255) NOT NULL, ID_CHARACTER INT NOT NULL, WORKS INT NOT NULL, RN INT NOT NULL,\n"
@@ -950,9 +951,10 @@ def f_charactersteps(arrtables=None, strold=None):
     strcredits = "(COALESCE(k.MOVIE_WORKS, 0) + COALESCE(k.SERIE_WORKS, 0))"
     add("aliases", "16i. INSERT the names, with what resolves", (
         f"INSERT INTO {T['alias']}\n"
-        "    (ID_CHARACTER, ALIAS_NAME, ALIAS_LANGUAGE, ALIAS_SOURCE, CREDIT_WORK_COUNT, LINKED_WORK_COUNT, IS_RESOLVABLE,\n"
-        "     DELETED, DAT_CREAT, TIM_UPDATED)\n"
+        "    (ID_CHARACTER, ALIAS_NAME, ALIAS_LANGUAGE, ALIAS_SOURCE, CREDIT_WORK_COUNT, LINKED_WORK_COUNT, CHARACTER_WORK_COUNT,\n"
+        "     IS_RESOLVABLE, DELETED, DAT_CREAT, TIM_UPDATED)\n"
         f"SELECT a.ID_CHARACTER, a.ALIAS_NAME, a.ALIAS_LANGUAGE, a.ALIAS_SOURCE, {strcredits}, COALESCE(x.N, 0),\n"
+        "       COALESCE(n.MOVIES + n.SERIES, 0),\n"
         "       CASE WHEN t.ID_TOP = a.ID_CHARACTER AND t.TOP_WORKS >= 2 * t.SECOND_WORKS\n"
         f"             AND t.TOP_WORKS >= {DBL_CHARACTER_RESOLVE_RATIO} * ({strcredits} - COALESCE(x.N, 0))\n"
         f"             AND (a.ALIAS_SOURCE <> 'tmdb' OR COALESCE(x.N, 0) >= {DBL_CHARACTER_RESOLVE_TMDB_SHARE} * {strcredits})\n"
@@ -961,7 +963,15 @@ def f_charactersteps(arrtables=None, strold=None):
         "FROM tmp_chr_alias a\n"
         "LEFT JOIN tmp_chr_keystat k ON k.NAME_KEY = a.ALIAS_KEY\n"
         "LEFT JOIN tmp_chr_aliaslinked x ON x.ID_CHARACTER = a.ID_CHARACTER AND x.ALIAS_KEY = a.ALIAS_KEY\n"
-        "LEFT JOIN tmp_chr_aliastop t ON t.ALIAS_KEY = a.ALIAS_KEY"))
+        "LEFT JOIN tmp_chr_aliastop t ON t.ALIAS_KEY = a.ALIAS_KEY\n"
+        "LEFT JOIN tmp_chr_count n ON n.ID_CHARACTER = a.ID_CHARACTER"))
+    # The characters a question may be answered by: the API loads their names, and
+    # embedding-update embeds them and no other (a character whose only names are borne
+    # by hundreds of unrelated credits must not be found by a vector search either).
+    add("characters_resolvable", "16j. UPDATE the characters that have a name that resolves", (
+        f"UPDATE {T['character']} b INNER JOIN (\n"
+        f"    SELECT ID_CHARACTER FROM {T['alias']} WHERE IS_RESOLVABLE = 1 GROUP BY ID_CHARACTER) x ON x.ID_CHARACTER = b.ID_CHARACTER\n"
+        "SET b.IS_RESOLVABLE = 1 WHERE b.DELETED = 0"))
     return arrsteps
 
 
@@ -1055,11 +1065,8 @@ def f_buildcharactertables():
         arrresult["served"] = int(arrrow["C"])
         arrresult["real_persons"] = int(arrrow["P"])
         arrresult["folded"] = int(arrrow["F"])
-        cursor.execute(f"SELECT COALESCE(SUM(IS_RESOLVABLE), 0) AS R, COUNT(DISTINCT CASE WHEN IS_RESOLVABLE = 1 THEN ID_CHARACTER END) AS C "
-                       f"FROM {ARR_CHARACTER_TABLES['alias']}_BUILD")
-        arrrow = cursor.fetchone()
-        arrresult["aliases_resolvable"] = int(arrrow["R"])
-        arrresult["characters_resolvable"] = int(arrrow["C"])
+        cursor.execute(f"SELECT COALESCE(SUM(IS_RESOLVABLE), 0) AS R FROM {ARR_CHARACTER_TABLES['alias']}_BUILD")
+        arrresult["aliases_resolvable"] = int(cursor.fetchone()["R"])
         cursor.execute("DROP TEMPORARY TABLE IF EXISTS " + ", ".join(ARR_CHARACTER_TMP_TABLES))
 
         # A rebuild that found no character is a failed read of Wikidata, not a result to

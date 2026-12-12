@@ -26,6 +26,7 @@ for intindex, strdesc in arrprocessscope.items():
 - `finance` (aliases `work-finance`, `box-office`), **only** Process 75 (TMDB-MOVIE-PREPROCESS-066): rebuild `T_WC_T2S_WORK_FINANCE`, the budgets and box office of the movies and series from Wikidata, by place and date. Wrapper: `tmdb-movie-preprocess-finance.sh`. The table is created by the process. Acceptance: `doc/sql/test-066-work-finance.sql`. In `main` it runs after 74, hence after 72 whose locations it links.
 - `page-details`, **only** Process 76: the columns and tables the entity pages of the web front read through the API (see Process 76). Wrapper: `tmdb-movie-preprocess-page-details.sh`. Run it once right after `doc/sql/migration-t2s-page-details.sql`. In `main` it runs after 75.
 - `songs` (alias `song`), **only** Process 77 (TMDB-MOVIE-PREPROCESS-077): the song items of Wikidata with their performers, the songs read on Wikipedia pages matched to them, and the movie and series links (see Process 77). Wrapper: `tmdb-movie-preprocess-songs.sh`. Prerequisite once: `doc/sql/migration-077-song-performer.sql`. Acceptance: `doc/sql/test-077-songs.sql`. In `main` it runs after 75 and before 76.
+- `characters` (alias `character`), **only** Process 82 (TMDB-MOVIE-PREPROCESS-079): rebuild `T_WC_T2S_CHARACTER` and its five satellite tables (`T_WC_T2S_CHARACTER_ITEM`, `T_WC_T2S_CHARACTER_ALIAS`, `T_WC_T2S_MOVIE_CHARACTER`, `T_WC_T2S_SERIE_CHARACTER`, `T_WC_T2S_PERSON_CHARACTER`) from the Wikidata character statements and the TMDb cast credits (see Process 82). Wrapper: `tmdb-movie-preprocess-characters.sh`. Prerequisite once: `doc/sql/migration-079-t2s-character.sql`. `ID_CHARACTER` is stable across rebuilds; consumers filter `DELETED = 0`.
 - `genre-alias` (alias `genres-aliases`), **only** Processes 51 and 50 (`T_WC_T2S_PERSON_ALSO_KNOWN_AS`, then `T_WC_T2S_GENRE` and `T_WC_T2S_GENRE_LANG`). For the first build of the three tables and reruns on demand; in `main`, 51 runs right after 6 and 50 right before 11. Wrapper: `tmdb-movie-preprocess-genre-alias.sh`.
 - `awards` (alias `award`), **only** Process 44 (TMDB-MOVIE-PREPROCESS-071): rebuild `T_WC_T2S_AWARD` and the three win tables `T_WC_T2S_MOVIE_AWARD`, `T_WC_T2S_SERIE_AWARD`, `T_WC_T2S_PERSON_AWARD`. For the first build of the win rows and reruns on demand; in `main`, 44 runs right after 43. Wrapper: `tmdb-movie-preprocess-awards.sh`. Prerequisite once: `doc/sql/migration-071-award-wins.sql` (without it the process skips itself and says so). Acceptance: `doc/sql/test-071-award-wins.sql`.
 - `keywords` (aliases `keyword-fr`, `keywords-fr`, and the old `topic-fr`, `topics-fr`, `topic-name-fr`), **only** Processes 81, 80 and 78 (TMDB-MOVIE-PREPROCESS-080): classify the unflagged keywords as topics or not, translate the keywords into `T_WC_TMDB_KEYWORD.NAME_FR`, copy the French names into `T_WC_T2S_TOPIC.TOPIC_NAME_FR`. For the first pass over the ~109,000 keywords and reruns; in `main`, 81 and 80 run right before 3 and 78 right after it. Wrapper: `tmdb-movie-preprocess-keywords.sh [cap]` (the optional cap sets `KEYWORD_FR_MAX_PER_RUN` for that run). Prerequisite once: `doc/sql/migration-080-keyword-name-fr.sql` (without it 80 and 78 skip themselves and say so).
@@ -450,15 +451,15 @@ Computes movie/serie counts per production company and copies qualifying compani
 
 Not in any scope: its entry is commented out in `tmdb-movie-preprocess.py`, so it runs only when wired in by hand.
 
-Builds the character dimension from acting credits in `T_WC_T2S_PERSON_MOVIE` and `T_WC_T2S_PERSON_SERIE`.
+Builds one row per distinct cast string from the acting credits in `T_WC_T2S_PERSON_MOVIE` and `T_WC_T2S_PERSON_SERIE`, in the `T_WC_TMDB_*` tables. It is not the character entity of the read-model: `T_WC_T2S_CHARACTER` is built by Process 82 from Wikidata (corrected 2026-12-12, the section used to name the T2S tables).
 
 **Reads:** `T_WC_T2S_PERSON_MOVIE`, `T_WC_T2S_PERSON_SERIE`, `T_WC_T2S_MOVIE`, `T_WC_T2S_SERIE`, `T_WC_T2S_PERSON`
-**Writes:** `T_WC_T2S_CHARACTER`, `T_WC_T2S_MOVIE_CHARACTER`, `T_WC_T2S_SERIE_CHARACTER`, `T_WC_T2S_PERSON_CHARACTER`
+**Writes:** `T_WC_TMDB_CHARACTER`, `T_WC_TMDB_MOVIE_CHARACTER`, `T_WC_TMDB_SERIE_CHARACTER`, `T_WC_TMDB_PERSON_CHARACTER`
 
 **Filter:** `CREDIT_TYPE = 'cast'` AND `DELETED = 0 (or NULL)` AND `CAST_CHARACTER` not null/empty
 
 **Operations:**
-- Inserts missing characters into `T_WC_T2S_CHARACTER` based on `CAST_CHARACTER` (no splitting).
+- Inserts missing cast strings into `T_WC_TMDB_CHARACTER` based on `CAST_CHARACTER` (no splitting).
 - Rebuilds character junction tables from person-movie and person-serie acting credits.
 - Updates per-character KPIs:
   - `MOVIE_COUNT`, `SERIE_COUNT`, `PERSON_COUNT`
@@ -1095,6 +1096,25 @@ This is a pure performance change — the output set is unchanged because the pr
 
 ---
 
+### Process 82 - T2S_CHARACTER
+
+Characters as an entity (TMDB-MOVIE-PREPROCESS-079). Scope `characters`, wrapper `tmdb-movie-preprocess-characters.sh`, builder `f_buildcharactertables()` in `tmdb_preprocess_characters.py`, whose module docstring and constants hold the rules. Not in `main` yet (2026-12-12): it joins the nightly run, after 73, once a first pass of the scope has been read. Skipped while wikidata-crawler loads (`f_wikidataloadbusy`) and until `doc/sql/migration-079-t2s-character.sql` is applied; `strtmdbmoviepreprocesscharacterskipped` says why, `strtmdbmoviepreprocesscharactererror` holds the last error, and a failure leaves the served tables as they were.
+
+**Reads:** `T_WC_WIKIDATA_STATEMENT` with `ITEM_VALUE`, `STATEMENT_QUALIFIER` and `QUALIFIER_ITEM_VALUE` (P453 on P161 / P725, P674, P1441, P31, P279, and the fold properties P144, P4969, P460, P11799, P1074, P1889), `T_WC_WIKIDATA_CHARACTER`, `T_WC_WIKIDATA_ITEM`, `T_WC_WIKIDATA_PERSON` (labels, descriptions, aliases), `T_WC_T2S_MOVIE`, `T_WC_T2S_SERIE`, `T_WC_T2S_PERSON`, `T_WC_T2S_PERSON_MOVIE`, `T_WC_T2S_PERSON_SERIE` (cast credits)
+**Writes:** `T_WC_T2S_CHARACTER`, `T_WC_T2S_CHARACTER_ITEM`, `T_WC_T2S_CHARACTER_ALIAS`, `T_WC_T2S_MOVIE_CHARACTER`, `T_WC_T2S_SERIE_CHARACTER`, `T_WC_T2S_PERSON_CHARACTER` (full rebuild in `_BUILD` tables, one atomic `RENAME`; `ID_CHARACTER` stable, a character that left the perimeter stays with `DELETED = 1`)
+
+**Identity.** One character per Wikidata item tied to a T2S film or series (role of a cast or voice statement, characters of the work, present in work). `CHARACTER_UID` is `wd:<Q-id of the main item>`. Items that are versions of one character are folded into it (the Joker has five items, Batman thirteen): they must be tied by Wikidata (based on, derivative work, said to be the same as, alternate universe counterpart, fictional analog of), share a name (same label, the label of one among the aliases of the other or contained as whole words in it, or the label of a member already folded), and not be said different (P1889). `T_WC_T2S_CHARACTER_ITEM` lists the items of each character. Real persons portrayed are characters, `IS_REAL_PERSON = 1`, with `ID_PERSON` when the person is in `T_WC_T2S_PERSON`. Left out: the item "self", items typed as a given name, a profession, a role, a kinship, a title, a disambiguation page or a list, and cache-only class items.
+
+**The link carries the work.** `T_WC_T2S_MOVIE_CHARACTER` and `T_WC_T2S_SERIE_CHARACTER` hold (work, character, person), unique on the three, `ID_PERSON = 0` when no actor is known, `IS_VOICE`, the TMDb credit string, and `LINK_SOURCE`: `role` (Wikidata names work, actor and character), `credit` (Wikidata names the work, the actor comes from a TMDb credit that carries a name of the character, whole or as one role of a "A / B" credit), `spelling` (a TMDb credit in a work Wikidata does not name, under a spelling proper to the character), `work` (no actor found). `T_WC_T2S_PERSON_CHARACTER` is derived: one row per actor and character, with counts and years.
+
+**Spellings.** A spelling is learnt where Wikidata gives a (work, actor) pair one character and TMDb one string. It links credits in other works only when no other character bears it and either 80 % of the works that carry it are tied to the character, or it is a name of the character of two words or more and 20 % are ("Sherlock Holmes" yes, "Joker" alone no). Constants `DBL_CHARACTER_SAFE_SHARE` and `DBL_CHARACTER_SAFE_NAME_SHARE`.
+
+**Names.** `T_WC_T2S_CHARACTER_ALIAS` holds the labels, the Wikidata aliases, the labels of the folded items and the TMDb spellings, English and French (`xx` for a TMDb spelling), with `CREDIT_WORK_COUNT` (works with a cast credit spelled so) and `LINKED_WORK_COUNT` (of which linked to the character). `IS_RESOLVABLE = 1` marks the names a question may be answered by: the character is the best-known bearer, and it has at least a quarter as many works as there are unrelated credits spelled so. "Batman" resolves; "Philippe", "Death" and "Santa Claus" do not, and the API keeps its credit-string path for them. `T_WC_T2S_CHARACTER.IS_RESOLVABLE` flags the characters with such a name: the only ones embedding-update embeds (process 218, `t2scharacters`).
+
+**Dry run.** `test-079-character-build.py` writes `doc/sql/test-079-character-build.sql`, which replays the same statements on temporary tables and checks the ids the evaluations of the bank assert (3052 to 3062 and the older character questions). Run both again after any change to `f_charactersteps()`.
+
+Process 48 (`T_WC_TMDB_CHARACTER`, one row per cast string) is another thing and stays in no scope.
+
 ### Process 77 - T2S_SONG
 
 Songs used in movies and series (TMDB-MOVIE-PREPROCESS-077). Scope `songs`, wrapper `tmdb-movie-preprocess-songs.sh`, builder `f_buildsongtables()` in `tmdb_preprocess_helpers.py`, whose docstring holds the rules. In `main` it runs after 75 and before 76. Skipped while wikidata-crawler loads (`f_wikidataloadbusy`) and until `doc/sql/migration-077-song-performer.sql` is applied; `strtmdbmoviepreprocesssongskipped` says why, `strtmdbmoviepreprocesssongerror` holds the last failure, and the tables then keep their previous content.
@@ -1384,4 +1404,5 @@ The one-column form is unchanged and remains right for a single-kind question (`
 | T_WC_CUSTOM_LIST (TARGET_TABLE=4) | T_WC_T2S_MOVEMENT, T_WC_T2S_MOVIE_MOVEMENT, T_WC_T2S_SERIE_MOVEMENT |
 | T_WC_WIKIDATA_STATEMENT + T_WC_WIKIDATA_ITEM_VALUE (P509, P1196) | T_WC_T2S_DEATH, T_WC_T2S_PERSON_DEATH |
 | T_WC_WIKIDATA_STATEMENT + T_WC_WIKIDATA_ITEM_VALUE (P1411) | T_WC_T2S_NOMINATION, T_WC_T2S_MOVIE_NOMINATION, T_WC_T2S_SERIE_NOMINATION, T_WC_T2S_PERSON_NOMINATION |
-| T_WC_T2S_PERSON_MOVIE / T_WC_T2S_PERSON_SERIE (acting credits) | T_WC_T2S_CHARACTER, T_WC_T2S_MOVIE_CHARACTER, T_WC_T2S_SERIE_CHARACTER, T_WC_T2S_PERSON_CHARACTER |
+| T_WC_T2S_PERSON_MOVIE / T_WC_T2S_PERSON_SERIE (acting credits, Process 48, in no scope) | T_WC_TMDB_CHARACTER, T_WC_TMDB_MOVIE_CHARACTER, T_WC_TMDB_SERIE_CHARACTER, T_WC_TMDB_PERSON_CHARACTER |
+| T_WC_WIKIDATA_STATEMENT with its qualifiers (P453 on P161 / P725, P674, P1441) + T_WC_T2S_PERSON_MOVIE / T_WC_T2S_PERSON_SERIE (Process 82) | T_WC_T2S_CHARACTER, T_WC_T2S_CHARACTER_ITEM, T_WC_T2S_CHARACTER_ALIAS, T_WC_T2S_MOVIE_CHARACTER, T_WC_T2S_SERIE_CHARACTER, T_WC_T2S_PERSON_CHARACTER |

@@ -89,6 +89,13 @@ from tmdb_preprocess_helpers import (
     validate_format_line,
     write_movie_technical_junction,
 )
+# Process 82 (characters as an entity) has its own module: its statements are also read by
+# test-079-character-build.py, which writes their dry run.
+from tmdb_preprocess_characters import (
+    f_buildcharactertables,
+    f_characterschemamissing,
+    INT_CHARACTER_FOLD_PASSES,
+)
 
 # Global settings for pre processing
 # Test settings 2024-11-29
@@ -268,6 +275,15 @@ try:
             # settings of the same screenplays are carried by Process 72 (scope locations).
             # Run with TMDB_PREPROCESS_SCOPE=screenplay-topics.
             arrprocessscopescreenplaytopics = {79: 'T2S_SCREENPLAY_TOPIC'}
+            # Characters only (Process 82, TMDB-MOVIE-PREPROCESS-079): the first build of
+            # T_WC_T2S_CHARACTER and its five satellite tables once
+            # doc/sql/migration-079-t2s-character.sql is applied, and reruns on demand. NOT IN
+            # MAIN YET (2026-12-12): it enters the nightly run, after 73, once its dry run
+            # (doc/sql/test-079-character-build.sql) has passed on the live base and a first
+            # pass of this scope has been read. It reads the movies, series, persons and cast
+            # credits of T2S.
+            # Run with TMDB_PREPROCESS_SCOPE=characters.
+            arrprocessscopecharacters = {82: 'T2S_CHARACTER'}
             strprocessscope =os.getenv("TMDB_PREPROCESS_SCOPE", "main").strip().lower()
             if strprocessscope == "wikidata-topics":
                 arrprocessscope = arrprocessscopewikidatatopics
@@ -305,6 +321,8 @@ try:
                 arrprocessscope = arrprocessscopetopicfr
             elif strprocessscope in ("screenplay-topics", "screenplay-topic", "screenplay"):
                 arrprocessscope = arrprocessscopescreenplaytopics
+            elif strprocessscope in ("characters", "character"):
+                arrprocessscope = arrprocessscopecharacters
             else:
                 strprocessscope = "main"
                 arrprocessscope = arrprocessscopemain
@@ -318,7 +336,7 @@ try:
             # il restait un piege pour le prochain lecteur et un precedent a ne pas suivre.
             # Un forcage ponctuel se fait par la variable d'environnement, jamais par une
             # date en dur qui survit a son jour.
-            cp.f_setservervariable("strtmdbmoviepreprocessscope", strprocessscope, "Selected process scope for this run (main | wikidata-topics | wikidata-companies | wikidata-all | assertion-refresh | wikipedia-main-image | neighbours | locations | source-works | group-works | finance | page-details | songs | wikidata-colour | genre-alias | title-alias | awards | keywords | screenplay-topics)", 0)
+            cp.f_setservervariable("strtmdbmoviepreprocessscope", strprocessscope, "Selected process scope for this run (main | wikidata-topics | wikidata-companies | wikidata-all | assertion-refresh | wikipedia-main-image | neighbours | locations | source-works | group-works | finance | page-details | songs | wikidata-colour | genre-alias | title-alias | awards | keywords | screenplay-topics | characters)", 0)
             # Resume after a crash (2026-10-31): TMDB_PREPROCESS_FROM=<process number> keeps
             # the chosen scope but drops every process BEFORE that one in execution order
             # (dict insertion order, not numeric order). Empty or unset runs the whole
@@ -8117,6 +8135,98 @@ ORDER BY COMPTE DESC
                             cp.f_setservervariable("strtmdbmoviepreprocesssourcework" + strkey.replace("_", "") + "count", str(arrsourceworkcounts.get(strkey, 0)), strsourceworkdesc + " the source-work rebuild (process 73)", 0)
                     telsourcework.set_processed(arrsourceworkcounts.get("sources", 0))
                     telsourcework.finish()
+
+                elif intindex == 82:
+                    #----------------------------------------------------
+                    # T2S_CHARACTER : characters as an entity (TMDB-MOVIE-PREPROCESS-079)
+                    #
+                    # One character per Wikidata item tied to a T2S work (role qualifier of a
+                    # cast statement, characters of the work, present in work), its versions
+                    # folded into it, and the triple (work, character, person) in
+                    # T_WC_T2S_MOVIE_CHARACTER / T_WC_T2S_SERIE_CHARACTER, from which
+                    # T_WC_T2S_PERSON_CHARACTER is derived. The names (labels, aliases, TMDb
+                    # spellings) go to T_WC_T2S_CHARACTER_ALIAS with what may resolve. The
+                    # reasons of each rule are at the top of tmdb_preprocess_characters.py.
+                    #
+                    # Same pattern as 72 and 73: full rebuild in _BUILD tables, one atomic
+                    # RENAME, ID_CHARACTER kept stable, failure isolated so that the rest of
+                    # the pipeline still runs. PLACE: after T2S_MOVIE, T2S_SERIE, T2S_PERSON and
+                    # the cast credits (9, 10), which it reads. Skipped, with the reason in a
+                    # server variable, until doc/sql/migration-079-t2s-character.sql is applied.
+                    print("T2S_CHARACTER processing")
+                    telcharacter = EntityTelemetry("character", 82, "character", kind="copy")
+                    telcharacter.begin()
+                    cp.f_setservervariable("strtmdbmoviepreprocesscurrentsubprocess","Rebuilding T2S_CHARACTER and its links","Current sub process in the TMDb database movie preprocess",0)
+                    arrcharactercounts = {}
+                    strcharacterskipped = ""
+                    # The schema check is inside the try as well: it reads the database, and an
+                    # error there must cost this process, not the run.
+                    try:
+                        strcharacterskipped = f_characterschemamissing()
+                        if not strcharacterskipped:
+                            # Same guard as 72 and 73: a rebuild read in the middle of a
+                            # wikidata-crawler load would drop characters for a day.
+                            strcharacterskipped = f_wikidataloadbusy("82")
+                        if strcharacterskipped:
+                            print(f"82: SKIPPED, {strcharacterskipped}. The served character tables are unchanged.")
+                        else:
+                            arrcharactercounts = f_buildcharactertables()
+                        cp.f_setservervariable("strtmdbmoviepreprocesscharactererror", "", "Last error of the character rebuild (process 82), empty when it succeeded", 0)
+                    except Exception as charactererror:
+                        strcharactererror = f"{type(charactererror).__name__}: {charactererror}"
+                        print(f"82: FAILED, the served tables are unchanged: {strcharactererror}")
+                        print("82: the rest of the pipeline continues. Re-run with TMDB_PREPROCESS_SCOPE=characters once wikidata-crawler is idle.")
+                        try:
+                            cp.connectioncp.rollback()
+                        except Exception:
+                            pass
+                        cp.f_setservervariable("strtmdbmoviepreprocesscharactererror", strcharactererror, "Last error of the character rebuild (process 82), empty when it succeeded", 0)
+                    cp.f_setservervariable("strtmdbmoviepreprocesscharacterskipped", strcharacterskipped, "Why the character rebuild (process 82) was skipped in the last run, empty when it ran", 0)
+                    # After a skip or a failure the counts are empty: the server variables keep
+                    # those of the last pass that ran, a zero would read as "no character left".
+                    if arrcharactercounts:
+                        print(f"82: {arrcharactercounts.get('served', 0)} characters "
+                              f"({arrcharactercounts.get('kept', 0)} kept their ID_CHARACTER, "
+                              f"{arrcharactercounts.get('new', 0)} new, "
+                              f"{arrcharactercounts.get('deleted', 0)} left the perimeter and stay as DELETED = 1), "
+                              f"{arrcharactercounts.get('real_persons', 0)} real persons, "
+                              f"{arrcharactercounts.get('folded', 0)} made of several Wikidata items, "
+                              f"{arrcharactercounts.get('excluded', 0)} items left out, "
+                              f"{arrcharactercounts.get('movie_links', 0)} movie links, "
+                              f"{arrcharactercounts.get('serie_links', 0)} serie links, "
+                              f"{arrcharactercounts.get('person_links', 0)} person links, "
+                              f"{arrcharactercounts.get('aliases', 0)} names of which "
+                              f"{arrcharactercounts.get('aliases_resolvable', 0)} resolve "
+                              f"({arrcharactercounts.get('characters_resolvable', 0)} characters)")
+                        for strcharactermajor in ("movie", "serie"):
+                            for strcharactersource, lngcharactersourcecount in arrcharactercounts.get(strcharactermajor + "_sources", {}).items():
+                                print(f"82: {strcharactermajor} links from {strcharactersource}: {lngcharactersourcecount}")
+                        # The propagation that groups the versions of a character must have
+                        # settled: a last pass that still changes rows means a group deeper
+                        # than the passes reach, to raise INT_CHARACTER_FOLD_PASSES for.
+                        for strcharacterround in ("m", "r"):
+                            lngcharacterlastpass = arrcharactercounts.get(f"fold_{strcharacterround}_pass{INT_CHARACTER_FOLD_PASSES}", 0)
+                            if lngcharacterlastpass:
+                                print(f"82: WARNING, the last fold pass of round {strcharacterround} still changed {lngcharacterlastpass} items")
+                        # strcharacterdesc and not strdesc, which is the pipeline loop variable (AGENTS.md).
+                        for strkey, strcharacterdesc in (("served", "Characters served after"),
+                                                         ("kept", "Characters that kept their ID_CHARACTER in"),
+                                                         ("new", "New characters created by"),
+                                                         ("deleted", "Characters kept as DELETED = 1 by"),
+                                                         ("real_persons", "Characters that are real persons after"),
+                                                         ("folded", "Characters made of several Wikidata items after"),
+                                                         ("excluded", "Wikidata items left out (generic class, self, no name) by"),
+                                                         ("movie_links", "Movie-character links rebuilt by"),
+                                                         ("serie_links", "Serie-character links rebuilt by"),
+                                                         ("person_links", "Person-character links rebuilt by"),
+                                                         ("aliases", "Character names written by"),
+                                                         ("aliases_resolvable", "Character names that resolve after"),
+                                                         ("characters_resolvable", "Characters with a name that resolves after")):
+                            cp.f_setservervariable("strtmdbmoviepreprocesscharacter" + strkey.replace("_", "") + "count", str(arrcharactercounts.get(strkey, 0)), strcharacterdesc + " the character rebuild (process 82)", 0)
+                    telcharacter.created(arrcharactercounts.get("new", 0))
+                    telcharacter.deleted(arrcharactercounts.get("deleted", 0))
+                    telcharacter.set_processed(arrcharactercounts.get("served", 0))
+                    telcharacter.finish()
 
                 elif intindex == 74:
                     #----------------------------------------------------

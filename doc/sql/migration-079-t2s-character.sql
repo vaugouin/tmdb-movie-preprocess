@@ -88,6 +88,8 @@ ALTER TABLE T_WC_T2S_CHARACTER
       COMMENT 'Scope of a tmdb character: the collection inside which the name is one character' AFTER ID_PERSON,
   ADD COLUMN IF NOT EXISTS ITEM_COUNT int(11) DEFAULT NULL
       COMMENT 'Number of Wikidata items folded into this character' AFTER PERSON_COUNT,
+  ADD COLUMN IF NOT EXISTS IS_RESOLVABLE tinyint(1) NOT NULL DEFAULT 0
+      COMMENT '1 when at least one name of the character resolves (T_WC_T2S_CHARACTER_ALIAS.IS_RESOLVABLE): the characters a question may be answered by, and the only ones embedded' AFTER ITEM_COUNT,
   ADD COLUMN IF NOT EXISTS CHARACTER_NAME_NORM varchar(255)
       GENERATED ALWAYS AS (lcase(regexp_replace(regexp_replace(`CHARACTER_NAME`,'[^[:alnum:] ]',' '),' +',' '))) STORED,
   ADD COLUMN IF NOT EXISTS CHARACTER_NAME_KEY varchar(255)
@@ -101,6 +103,7 @@ ALTER TABLE T_WC_T2S_CHARACTER
   ADD KEY IF NOT EXISTS CHARACTER_NAME_FR (CHARACTER_NAME_FR),
   ADD KEY IF NOT EXISTS CHARACTER_SOURCE (CHARACTER_SOURCE),
   ADD KEY IF NOT EXISTS IS_REAL_PERSON (IS_REAL_PERSON),
+  ADD KEY IF NOT EXISTS IS_RESOLVABLE (IS_RESOLVABLE),
   ADD KEY IF NOT EXISTS ID_PERSON (ID_PERSON),
   ADD KEY IF NOT EXISTS ID_T2S_COLLECTION (ID_T2S_COLLECTION),
   ADD KEY IF NOT EXISTS IDX_T2S_CHARACTER_NAME_NORM (CHARACTER_NAME_NORM),
@@ -111,8 +114,10 @@ ALTER TABLE T_WC_T2S_CHARACTER
 -- 2. The work links: the person who plays the character, and the source.
 -- ---------------------------------------------------------------------------
 ALTER TABLE T_WC_T2S_MOVIE_CHARACTER
+  ADD COLUMN IF NOT EXISTS CHARACTER_NAME varchar(250) DEFAULT NULL
+      COMMENT 'English name of the character, copied from T_WC_T2S_CHARACTER so that a query filters on the name without a join' AFTER ID_CHARACTER,
   ADD COLUMN IF NOT EXISTS ID_PERSON int(11) NOT NULL DEFAULT 0
-      COMMENT 'T2S person who plays the character in this movie, 0 when no actor is known' AFTER ID_CHARACTER,
+      COMMENT 'T2S person who plays the character in this movie, 0 when no actor is known' AFTER CHARACTER_NAME,
   ADD COLUMN IF NOT EXISTS LINK_SOURCE varchar(20) NOT NULL DEFAULT 'role'
       COMMENT 'role: Wikidata names work, actor and character. credit: Wikidata names the work, the actor comes from the TMDb credit. spelling: TMDb credit under a spelling proper to the character. work: Wikidata names the work, no actor found' AFTER ID_PERSON,
   ADD COLUMN IF NOT EXISTS IS_VOICE tinyint(1) NOT NULL DEFAULT 0
@@ -121,12 +126,15 @@ ALTER TABLE T_WC_T2S_MOVIE_CHARACTER
       COMMENT 'The TMDb credit string of that person in that movie, when there is one' AFTER IS_VOICE,
   ADD UNIQUE KEY IF NOT EXISTS UK_T2S_MOVIE_CHARACTER (ID_MOVIE, ID_CHARACTER, ID_PERSON),
   ADD KEY IF NOT EXISTS IDX_T2S_MOVIE_CHARACTER_CHARACTER (ID_CHARACTER, DELETED, ID_MOVIE),
+  ADD KEY IF NOT EXISTS IDX_T2S_MOVIE_CHARACTER_NAME (CHARACTER_NAME, ID_MOVIE),
   ADD KEY IF NOT EXISTS IDX_T2S_MOVIE_CHARACTER_PERSON (ID_PERSON, ID_CHARACTER),
   ADD KEY IF NOT EXISTS LINK_SOURCE (LINK_SOURCE);
 
 ALTER TABLE T_WC_T2S_SERIE_CHARACTER
+  ADD COLUMN IF NOT EXISTS CHARACTER_NAME varchar(250) DEFAULT NULL
+      COMMENT 'English name of the character, copied from T_WC_T2S_CHARACTER so that a query filters on the name without a join' AFTER ID_CHARACTER,
   ADD COLUMN IF NOT EXISTS ID_PERSON int(11) NOT NULL DEFAULT 0
-      COMMENT 'T2S person who plays the character in this series, 0 when no actor is known' AFTER ID_CHARACTER,
+      COMMENT 'T2S person who plays the character in this series, 0 when no actor is known' AFTER CHARACTER_NAME,
   ADD COLUMN IF NOT EXISTS LINK_SOURCE varchar(20) NOT NULL DEFAULT 'role'
       COMMENT 'role: Wikidata names work, actor and character. credit: Wikidata names the work, the actor comes from the TMDb credit. spelling: TMDb credit under a spelling proper to the character. work: Wikidata names the work, no actor found' AFTER ID_PERSON,
   ADD COLUMN IF NOT EXISTS IS_VOICE tinyint(1) NOT NULL DEFAULT 0
@@ -135,6 +143,7 @@ ALTER TABLE T_WC_T2S_SERIE_CHARACTER
       COMMENT 'The TMDb credit string of that person in that series, when there is one' AFTER IS_VOICE,
   ADD UNIQUE KEY IF NOT EXISTS UK_T2S_SERIE_CHARACTER (ID_SERIE, ID_CHARACTER, ID_PERSON),
   ADD KEY IF NOT EXISTS IDX_T2S_SERIE_CHARACTER_CHARACTER (ID_CHARACTER, DELETED, ID_SERIE),
+  ADD KEY IF NOT EXISTS IDX_T2S_SERIE_CHARACTER_NAME (CHARACTER_NAME, ID_SERIE),
   ADD KEY IF NOT EXISTS IDX_T2S_SERIE_CHARACTER_PERSON (ID_PERSON, ID_CHARACTER),
   ADD KEY IF NOT EXISTS LINK_SOURCE (LINK_SOURCE);
 
@@ -142,8 +151,10 @@ ALTER TABLE T_WC_T2S_SERIE_CHARACTER
 -- 3. The actor link, derived from the two work links.
 -- ---------------------------------------------------------------------------
 ALTER TABLE T_WC_T2S_PERSON_CHARACTER
+  ADD COLUMN IF NOT EXISTS CHARACTER_NAME varchar(250) DEFAULT NULL
+      COMMENT 'English name of the character, copied from T_WC_T2S_CHARACTER so that a query filters on the name without a join' AFTER ID_CHARACTER,
   ADD COLUMN IF NOT EXISTS MOVIE_COUNT int(11) NOT NULL DEFAULT 0
-      COMMENT 'Movies in which the person plays the character' AFTER ID_CHARACTER,
+      COMMENT 'Movies in which the person plays the character' AFTER CHARACTER_NAME,
   ADD COLUMN IF NOT EXISTS SERIE_COUNT int(11) NOT NULL DEFAULT 0
       COMMENT 'Series in which the person plays the character' AFTER MOVIE_COUNT,
   ADD COLUMN IF NOT EXISTS FIRST_YEAR int(11) DEFAULT NULL
@@ -153,7 +164,8 @@ ALTER TABLE T_WC_T2S_PERSON_CHARACTER
   ADD COLUMN IF NOT EXISTS IS_VOICE_ONLY tinyint(1) NOT NULL DEFAULT 0
       COMMENT '1 when every role of the person as this character is a voice role' AFTER LAST_YEAR,
   ADD UNIQUE KEY IF NOT EXISTS UK_T2S_PERSON_CHARACTER (ID_PERSON, ID_CHARACTER),
-  ADD KEY IF NOT EXISTS IDX_T2S_PERSON_CHARACTER_CHARACTER (ID_CHARACTER, DELETED, ID_PERSON);
+  ADD KEY IF NOT EXISTS IDX_T2S_PERSON_CHARACTER_CHARACTER (ID_CHARACTER, DELETED, ID_PERSON),
+  ADD KEY IF NOT EXISTS IDX_T2S_PERSON_CHARACTER_NAME (CHARACTER_NAME, ID_PERSON);
 
 -- ---------------------------------------------------------------------------
 -- 4. The Wikidata items of a character.
@@ -184,21 +196,28 @@ CREATE TABLE IF NOT EXISTS T_WC_T2S_CHARACTER_ALIAS (
   ALIAS_LANGUAGE varchar(5) NOT NULL DEFAULT 'en' COMMENT 'en, fr, or xx for a TMDb spelling, which carries no language',
   ALIAS_SOURCE varchar(20) NOT NULL DEFAULT 'label' COMMENT 'label: Wikidata label of the main item. alias: Wikidata alias. version: label of a folded item. tmdb: spelling of a TMDb credit of the character',
   CREDIT_WORK_COUNT int(11) NOT NULL DEFAULT 0 COMMENT 'T2S works with a cast credit spelled exactly so, whoever the character',
-  LINKED_WORK_COUNT int(11) NOT NULL DEFAULT 0 COMMENT 'Of those works, the ones linked to this character',
+  LINKED_WORK_COUNT int(11) NOT NULL DEFAULT 0 COMMENT 'Of those works, the ones where the credit spelled so is a link of this character',
   IS_RESOLVABLE tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 when a question naming this alias may be answered by the character: no better-known character bears it, and the character has enough works against the unrelated credits spelled so',
+  CHARACTER_WORK_COUNT int(11) NOT NULL DEFAULT 0 COMMENT 'Works of the character, copied here so that the names of the best-known character come first among candidates',
   DELETED int(5) DEFAULT NULL,
   DAT_CREAT date DEFAULT NULL,
   TIM_UPDATED datetime DEFAULT NULL,
   ALIAS_NAME_NORM varchar(255) GENERATED ALWAYS AS (lcase(regexp_replace(regexp_replace(`ALIAS_NAME`,'[^[:alnum:] ]',' '),' +',' '))) STORED,
   ALIAS_NAME_KEY varchar(255) GENERATED ALWAYS AS (replace(`ALIAS_NAME_NORM`,' ','')) STORED,
+  RESOLVE_NAME_NORM varchar(255) GENERATED ALWAYS AS (case when `IS_RESOLVABLE` = 1 then lcase(regexp_replace(regexp_replace(`ALIAS_NAME`,'[^[:alnum:] ]',' '),' +',' ')) end) STORED COMMENT 'The normalised name when the alias resolves, NULL otherwise: the column a name lexicon is built on, so that it holds the resolvable names and no other',
+  RESOLVE_NAME_KEY varchar(255) GENERATED ALWAYS AS (replace(`RESOLVE_NAME_NORM`,' ','')) STORED,
   PRIMARY KEY (ID_ROW),
   UNIQUE KEY UK_T2S_CHARACTER_ALIAS (ID_CHARACTER, ALIAS_NAME, ALIAS_LANGUAGE),
   KEY ALIAS_NAME (ALIAS_NAME),
   KEY IS_RESOLVABLE (IS_RESOLVABLE, DELETED),
   KEY IDX_T2S_CHARACTER_ALIAS_NORM (ALIAS_NAME_NORM),
   KEY IDX_T2S_CHARACTER_ALIAS_KEY (ALIAS_NAME_KEY),
+  KEY IDX_T2S_CHARACTER_RESOLVE_NORM (RESOLVE_NAME_NORM),
+  KEY IDX_T2S_CHARACTER_RESOLVE_KEY (RESOLVE_NAME_KEY),
+  KEY ID_CHARACTER (ID_CHARACTER),
   KEY DELETED (DELETED),
-  FULLTEXT KEY ft_character_alias_norm (ALIAS_NAME_NORM)
+  FULLTEXT KEY ft_character_alias_norm (ALIAS_NAME_NORM),
+  FULLTEXT KEY ft_character_resolve_norm (RESOLVE_NAME_NORM)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
