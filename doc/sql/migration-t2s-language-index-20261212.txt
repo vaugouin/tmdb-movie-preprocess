@@ -1,0 +1,17 @@
+-- migration-t2s-language-index.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-12 08:53:48 +0100
+--
++----------------+------------+---------------+--------------+-------------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+
+| Table          | Non_unique | Key_name      | Seq_in_index | Column_name       | Collation | Cardinality | Sub_part | Packed | Null | Index_type | Comment | Index_comment | Ignored |
++----------------+------------+---------------+--------------+-------------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+
+| T_WC_T2S_MOVIE |          1 | LANGUAGE_PAGE |            1 | ORIGINAL_LANGUAGE | A         |         182 |     NULL | NULL   | YES  | BTREE      |         |               | NO      |
+| T_WC_T2S_MOVIE |          1 | LANGUAGE_PAGE |            2 | POPULARITY        | A         |      313278 |     NULL | NULL   | YES  | BTREE      |         |               | NO      |
+| T_WC_T2S_MOVIE |          1 | LANGUAGE_PAGE |            3 | ID_MOVIE          | A         |      626557 |     NULL | NULL   |      | BTREE      |         |               | NO      |
++----------------+------------+---------------+--------------+-------------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+
++----------------+------------+---------------+--------------+-------------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+
+| Table          | Non_unique | Key_name      | Seq_in_index | Column_name       | Collation | Cardinality | Sub_part | Packed | Null | Index_type | Comment | Index_comment | Ignored |
++----------------+------------+---------------+--------------+-------------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+
+| T_WC_T2S_SERIE |          1 | LANGUAGE_PAGE |            1 | ORIGINAL_LANGUAGE | A         |         110 |     NULL | NULL   | YES  | BTREE      |         |               | NO      |
+| T_WC_T2S_SERIE |          1 | LANGUAGE_PAGE |            2 | POPULARITY        | A         |      104453 |     NULL | NULL   | YES  | BTREE      |         |               | NO      |
+| T_WC_T2S_SERIE |          1 | LANGUAGE_PAGE |            3 | ID_SERIE          | A         |      104453 |     NULL | NULL   |      | BTREE      |         |               | NO      |
++----------------+------------+---------------+--------------+-------------------+-----------+-------------+----------+--------+------+------------+---------+---------------+---------+
