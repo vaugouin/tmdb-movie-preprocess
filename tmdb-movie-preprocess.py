@@ -46,6 +46,8 @@ from tmdb_preprocess_helpers import (
     f_buildpagedetails,
     f_buildsongtables,
     f_songschemamissing,
+    f_carryscreenplaytopics,
+    f_screenplayschemamissing,
     ClaudeApiFatal,
     f_claudecost,
     f_keywordcolumnsready,
@@ -161,7 +163,7 @@ try:
             # Process 3 (T2S_TOPIC) only reads the ID_WIKIDATA that 60 stamps on
             # T_WC_TMDB_KEYWORD and is itself a rolling idempotent batch, so the two need not
             # run in the same invocation. The default scope ("main") excludes Process 60.
-            arrprocessscopemain = {0: 'T_WC_CUSTOM_LIST_UNESCAPE', 1: 'WIKIPEDIA_FORMAT_LINE', 64: 'WIKIDATA_COLOR', 2: 'T2S_MOVIE_TECHNICAL', 62: 'Link Wikidata items to T2S technical', 81: 'TMDB_KEYWORD_TOPIC_CLASSIFY', 80: 'TMDB_KEYWORD_NAME_FR', 3: 'T2S_TOPIC', 78: 'T2S_TOPIC_NAME_FR', 41: 'T2S_COLLECTION', 61: 'Link Wikidata items to collections', 42: 'T2S_LIST', 43: 'T2S_GROUP', 44: 'T2S_AWARD', 47: 'T2S_NOMINATION', 45: 'T2S_MOVEMENT', 46: 'T2S_DEATH', 4: 'T2S_MOVIE', 5: 'T2S_SERIE', 52: 'T2S_TITLE_ALIAS', 6: 'T2S_PERSON', 51: 'T2S_PERSON_ALSO_KNOWN_AS', 7: 'T2S_COMPANY', 8: 'T2S_NETWORK', 9: 'T2S_PERSON_MOVIE', 10: 'T2S_PERSON_SERIE', 50: 'T2S_GENRE', 11: 'T2S_MOVIE_GENRE', 12: 'T2S_SERIE_GENRE', 36: 'T2S_MOVIE_SIMILAR', 37: 'T2S_MOVIE_RECOMMENDATION', 38: 'T2S_SERIE_SIMILAR', 39: 'T2S_SERIE_RECOMMENDATION', 13: 'T2S_MOVIE_COMPANY', 14: 'T2S_SERIE_COMPANY', 15: 'T2S_SERIE_NETWORK', 16: 'T2S_MOVIE_PRODUCTION_COUNTRY', 17: 'T2S_SERIE_PRODUCTION_COUNTRY', 18: 'T2S_MOVIE_SPOKEN_LANGUAGE', 19: 'T2S_SERIE_SPOKEN_LANGUAGE', 20: 'T2S_COMPANY_IMAGE', 21: 'T2S_MOVIE_IMAGE', 22: 'T2S_NETWORK_IMAGE', 23: 'T2S_PERSON_IMAGE', 24: 'T2S_SERIE_IMAGE', 25: 'T2S_MOVIE_VIDEO', 26: 'T2S_SERIE_VIDEO', 27: 'T2S_SEASON', 28: 'T2S_EPISODE', 29: 'T2S_PERSON_SEASON', 31: 'T2S_PERSON_EPISODE', 32: 'T2S_SEASON_IMAGE', 33: 'T2S_EPISODE_IMAGE', 34: 'T2S_SEASON_VIDEO', 35: 'T2S_EPISODE_VIDEO', 40: 'T2S_ITEM', 72: 'T2S_LOCATION', 73: 'T2S_SOURCE_WORK', 74: 'T2S_GROUP_WORK', 75: 'T2S_WORK_FINANCE', 77: 'T2S_SONG', 76: 'T2S_PAGE_DETAILS', 70: 'T2S_EVALUATION_ASSERTION_REFRESH', 71: 'T2S_WIKIPEDIA_MAIN_IMAGE'}
+            arrprocessscopemain = {0: 'T_WC_CUSTOM_LIST_UNESCAPE', 1: 'WIKIPEDIA_FORMAT_LINE', 64: 'WIKIDATA_COLOR', 2: 'T2S_MOVIE_TECHNICAL', 62: 'Link Wikidata items to T2S technical', 81: 'TMDB_KEYWORD_TOPIC_CLASSIFY', 80: 'TMDB_KEYWORD_NAME_FR', 3: 'T2S_TOPIC', 78: 'T2S_TOPIC_NAME_FR', 79: 'T2S_SCREENPLAY_TOPIC', 41: 'T2S_COLLECTION', 61: 'Link Wikidata items to collections', 42: 'T2S_LIST', 43: 'T2S_GROUP', 44: 'T2S_AWARD', 47: 'T2S_NOMINATION', 45: 'T2S_MOVEMENT', 46: 'T2S_DEATH', 4: 'T2S_MOVIE', 5: 'T2S_SERIE', 52: 'T2S_TITLE_ALIAS', 6: 'T2S_PERSON', 51: 'T2S_PERSON_ALSO_KNOWN_AS', 7: 'T2S_COMPANY', 8: 'T2S_NETWORK', 9: 'T2S_PERSON_MOVIE', 10: 'T2S_PERSON_SERIE', 50: 'T2S_GENRE', 11: 'T2S_MOVIE_GENRE', 12: 'T2S_SERIE_GENRE', 36: 'T2S_MOVIE_SIMILAR', 37: 'T2S_MOVIE_RECOMMENDATION', 38: 'T2S_SERIE_SIMILAR', 39: 'T2S_SERIE_RECOMMENDATION', 13: 'T2S_MOVIE_COMPANY', 14: 'T2S_SERIE_COMPANY', 15: 'T2S_SERIE_NETWORK', 16: 'T2S_MOVIE_PRODUCTION_COUNTRY', 17: 'T2S_SERIE_PRODUCTION_COUNTRY', 18: 'T2S_MOVIE_SPOKEN_LANGUAGE', 19: 'T2S_SERIE_SPOKEN_LANGUAGE', 20: 'T2S_COMPANY_IMAGE', 21: 'T2S_MOVIE_IMAGE', 22: 'T2S_NETWORK_IMAGE', 23: 'T2S_PERSON_IMAGE', 24: 'T2S_SERIE_IMAGE', 25: 'T2S_MOVIE_VIDEO', 26: 'T2S_SERIE_VIDEO', 27: 'T2S_SEASON', 28: 'T2S_EPISODE', 29: 'T2S_PERSON_SEASON', 31: 'T2S_PERSON_EPISODE', 32: 'T2S_SEASON_IMAGE', 33: 'T2S_EPISODE_IMAGE', 34: 'T2S_SEASON_VIDEO', 35: 'T2S_EPISODE_VIDEO', 40: 'T2S_ITEM', 72: 'T2S_LOCATION', 73: 'T2S_SOURCE_WORK', 74: 'T2S_GROUP_WORK', 75: 'T2S_WORK_FINANCE', 77: 'T2S_SONG', 76: 'T2S_PAGE_DETAILS', 70: 'T2S_EVALUATION_ASSERTION_REFRESH', 71: 'T2S_WIKIPEDIA_MAIN_IMAGE'}
             arrprocessscopewikidatatopics = {60: 'Link Wikidata items to topics'}
             # Pilot: the same decoupled, rate-limited pattern as Process 60, for
             # companies (Process 63). Run with TMDB_PREPROCESS_SCOPE=wikidata-companies.
@@ -259,6 +261,13 @@ try:
             # for newly accepted keywords still wait for process 3 in the next main run.
             # Run with TMDB_PREPROCESS_SCOPE=keywords (old name topic-fr kept as an alias).
             arrprocessscopetopicfr = {81: 'TMDB_KEYWORD_TOPIC_CLASSIFY', 80: 'TMDB_KEYWORD_NAME_FR', 78: 'T2S_TOPIC_NAME_FR'}
+            # Screenplay themes only (Process 79, LLM-TASKS-015): the first carry of the themes
+            # read in the IMSDb screenplays into T_WC_T2S_MOVIE_TOPIC once
+            # doc/sql/migration-llm-tasks-015-link-source.sql is applied, and reruns on demand
+            # (after a new reading of the scripts). In main, 79 follows 3 and 78. The main
+            # settings of the same screenplays are carried by Process 72 (scope locations).
+            # Run with TMDB_PREPROCESS_SCOPE=screenplay-topics.
+            arrprocessscopescreenplaytopics = {79: 'T2S_SCREENPLAY_TOPIC'}
             strprocessscope =os.getenv("TMDB_PREPROCESS_SCOPE", "main").strip().lower()
             if strprocessscope == "wikidata-topics":
                 arrprocessscope = arrprocessscopewikidatatopics
@@ -294,6 +303,8 @@ try:
                 arrprocessscope = arrprocessscopeawards
             elif strprocessscope in ("keywords", "keyword-fr", "keywords-fr", "topic-fr", "topics-fr", "topic-name-fr"):
                 arrprocessscope = arrprocessscopetopicfr
+            elif strprocessscope in ("screenplay-topics", "screenplay-topic", "screenplay"):
+                arrprocessscope = arrprocessscopescreenplaytopics
             else:
                 strprocessscope = "main"
                 arrprocessscope = arrprocessscopemain
@@ -307,7 +318,7 @@ try:
             # il restait un piege pour le prochain lecteur et un precedent a ne pas suivre.
             # Un forcage ponctuel se fait par la variable d'environnement, jamais par une
             # date en dur qui survit a son jour.
-            cp.f_setservervariable("strtmdbmoviepreprocessscope", strprocessscope, "Selected process scope for this run (main | wikidata-topics | wikidata-companies | wikidata-all | assertion-refresh | wikipedia-main-image | neighbours | locations | source-works | group-works | finance | page-details | songs | wikidata-colour | genre-alias | title-alias | awards | keywords)", 0)
+            cp.f_setservervariable("strtmdbmoviepreprocessscope", strprocessscope, "Selected process scope for this run (main | wikidata-topics | wikidata-companies | wikidata-all | assertion-refresh | wikipedia-main-image | neighbours | locations | source-works | group-works | finance | page-details | songs | wikidata-colour | genre-alias | title-alias | awards | keywords | screenplay-topics)", 0)
             # Resume after a crash (2026-10-31): TMDB_PREPROCESS_FROM=<process number> keeps
             # the chosen scope but drops every process BEFORE that one in execution order
             # (dict insertion order, not numeric order). Empty or unset runs the whole
@@ -7996,6 +8007,7 @@ ORDER BY COMPTE DESC
                               f"{arrlocationcounts.get('lieux_nouveaux', 0)} new, "
                               f"{arrlocationcounts.get('lieux_supprimes', 0)} left the perimeter and stay as DELETED = 1), "
                               f"{arrlocationcounts.get('movie', 0)} movie links, "
+                              f"{(str(arrlocationcounts.get('movie_screenplay', 0)) + ' more from the main settings of screenplays') if arrlocationcounts.get('scenarios_actifs', 0) else 'screenplay settings skipped (' + str(arrlocationcounts.get('scenarios_manque', '')) + ')'}, "
                               f"{arrlocationcounts.get('serie', 0)} serie links, "
                               f"{arrlocationcounts.get('episode', 0)} episode links"
                               f"{'' if arrlocationcounts.get('episodes_actifs', 0) else ' (episodes skipped, migration 062 not applied)'}, "
@@ -8024,6 +8036,7 @@ ORDER BY COMPTE DESC
                         # mais un rapport qui ment sur ce qu'il mesure.
                         for strkey, strlocationdesc in (("lieux", "Locations rebuilt by"),
                                                         ("movie", "Movie-location links rebuilt by"),
+                                                        ("movie_screenplay", "Movie-location links added from the main settings of screenplays (SOURCE = 'screenplay', LLM-TASKS-015) by"),
                                                         ("serie", "Serie-location links rebuilt by"),
                                                         ("episode", "Episode-location links rebuilt by"),
                                                         ("sans_type", "Locations left without a LOCATION_TYPE by"),
@@ -8214,6 +8227,63 @@ ORDER BY COMPTE DESC
                     telworkfinance.deleted(arrworkfinancecounts.get("deleted", 0))
                     telworkfinance.set_processed(arrworkfinancecounts.get("rows", 0))
                     telworkfinance.finish()
+                elif intindex == 79:
+                    #----------------------------------------------------
+                    # T2S_SCREENPLAY_TOPIC : themes read in the screenplays (LLM-TASKS-015)
+                    #
+                    # imsdb-scripts-to-tmdb had Claude read the IMSDb screenplays and stores the
+                    # themes of each story, matched onto TMDb keywords, in T_WC_IMSDB_SCRIPT_TOPIC.
+                    # This step adds to T_WC_T2S_MOVIE_TOPIC the themes of confidence 'high' the
+                    # movie does not already have from TMDb, as rows of SOURCE 'screenplay', and
+                    # removes the ones the facts no longer give (f_screenplaytopicsteps explains
+                    # each statement and why this is not done inside process 3). It runs after 3,
+                    # which deletes every link of a topic it rewrites, so the links are back the
+                    # same night. Skipped, with the reason in a server variable, until
+                    # doc/sql/migration-llm-tasks-015-link-source.sql is applied and the fact
+                    # table exists. A failure is isolated: the junction keeps its content.
+                    print("T2S_SCREENPLAY_TOPIC processing")
+                    telscreenplaytopic = EntityTelemetry("screenplaytopic", 79, "screenplay topic links", kind="derivation")
+                    telscreenplaytopic.begin()
+                    arrscreenplaycounts = {}
+                    strscreenplayskipped = ""
+                    cp.f_setservervariable("strtmdbmoviepreprocesscurrentsubprocess","Carrying the screenplay themes into T2S_MOVIE_TOPIC","Current sub process in the TMDb database movie preprocess",0)
+                    # The schema check is inside the try as well: it reads the database, and an
+                    # error there must cost this process, not the run.
+                    try:
+                        strscreenplayskipped = f_screenplayschemamissing("T_WC_T2S_MOVIE_TOPIC", "T_WC_IMSDB_SCRIPT_TOPIC")
+                        if strscreenplayskipped:
+                            print(f"79: SKIPPED, missing: {strscreenplayskipped}")
+                        else:
+                            arrscreenplaycounts = f_carryscreenplaytopics()
+                        cp.f_setservervariable("strtmdbmoviepreprocessscreenplaytopicerror", "", "Last error of the carry of the screenplay themes (process 79), empty when it succeeded", 0)
+                    except Exception as screenplayerror:
+                        strscreenplayerror = f"{type(screenplayerror).__name__}: {screenplayerror}"
+                        print(f"79: FAILED, T_WC_T2S_MOVIE_TOPIC is unchanged: {strscreenplayerror}")
+                        print("79: the rest of the pipeline continues. Re-run with TMDB_PREPROCESS_SCOPE=screenplay-topics.")
+                        try:
+                            cp.connectioncp.rollback()
+                        except Exception:
+                            pass
+                        cp.f_setservervariable("strtmdbmoviepreprocessscreenplaytopicerror", strscreenplayerror, "Last error of the carry of the screenplay themes (process 79), empty when it succeeded", 0)
+                    cp.f_setservervariable("strtmdbmoviepreprocessscreenplaytopicskipped", strscreenplayskipped, "Why the last carry of the screenplay themes (process 79) was skipped, empty when it ran", 0)
+                    # After a skip or a failure the counts are empty: the server variables keep
+                    # those of the last pass that ran, a zero would read as "no link left".
+                    if arrscreenplaycounts:
+                        print(f"79: {arrscreenplaycounts.get('links', 0)} screenplay links in T_WC_T2S_MOVIE_TOPIC "
+                              f"({arrscreenplaycounts.get('movies', 0)} movies, {arrscreenplaycounts.get('topics', 0)} topics); "
+                              f"the facts give {arrscreenplaycounts.get('valid', 0)} links, "
+                              f"{arrscreenplaycounts.get('inserted', 0)} inserted, {arrscreenplaycounts.get('stale', 0)} deleted, "
+                              f"{arrscreenplaycounts.get('topics_touched', 0)} topics changed "
+                              f"({arrscreenplaycounts.get('reranked', 0)} ranks and {arrscreenplaycounts.get('counts_changed', 0)} movie counts updated)")
+                        # strscreenplaydesc and not strdesc, which is the pipeline loop variable (AGENTS.md).
+                        for strkey, strscreenplaydesc in (("links", "Screenplay links held by T_WC_T2S_MOVIE_TOPIC after"),
+                                                          ("valid", "Links the screenplay facts give (theme of confidence high on a T2S topic), read by"),
+                                                          ("topics_touched", "Topics whose links changed in")):
+                            cp.f_setservervariable("strtmdbmoviepreprocessscreenplaytopic" + strkey.replace("_", "") + "count", str(arrscreenplaycounts.get(strkey, 0)), f"{strscreenplaydesc} the carry of the screenplay themes (process 79)", 0)
+                    telscreenplaytopic.created(arrscreenplaycounts.get("inserted", 0))
+                    telscreenplaytopic.deleted(arrscreenplaycounts.get("stale", 0))
+                    telscreenplaytopic.set_processed(arrscreenplaycounts.get("valid", 0))
+                    telscreenplaytopic.finish()
                 elif intindex == 77:
                     #----------------------------------------------------
                     # T2S_SONG : songs used in movies and series (TMDB-MOVIE-PREPROCESS-077)

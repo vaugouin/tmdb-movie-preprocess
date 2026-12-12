@@ -3183,6 +3183,33 @@ def f_buildlocationtables():
                 cursor, "3c. INSERT " + strtable + "_BUILD", f_locationassociationsql(strmajor))
             connection.commit()
 
+        # --- 3c-bis. Les lieux principaux lus dans les scenarios (LLM-TASKS-015) ---
+        # Un INSERT de plus dans l'association des films, apres les liens Wikidata et avant
+        # les compteurs de l'etape 4, qui comptent donc ces films : f_screenplaylocationsql()
+        # dit quoi et pourquoi. Meme garde que les episodes et les coordonnees : sans la
+        # colonne SOURCE (doc/sql/migration-llm-tasks-015-link-source.sql, voie 2) ou sans
+        # la table des faits d'imsdb-scripts-to-tmdb, l'etape saute et le dit, et le passage
+        # reste celui d'avant. La table de construction herite SOURCE par le CREATE ... LIKE
+        # de 3b, et les liens Wikidata y prennent la valeur par defaut 'wikidata'.
+        # La garde lit la table de CONSTRUCTION, celle que l'INSERT ecrit : une migration
+        # passee apres le CREATE de 3b donne la colonne a la table servie et pas a celle-ci.
+        # Et un echec de cet INSERT, qui n'est qu'un complement, ne doit pas couter la
+        # reconstruction des lieux Wikidata : il est journalise, annule, et le passage continue
+        # (une table des faits dont une colonne aurait change ferait sinon echouer 72 chaque nuit).
+        strscreenplaymissing = f_screenplayschemamissing("T_WC_T2S_MOVIE_LOCATION_BUILD", "T_WC_IMSDB_SCRIPT_PLACE")
+        if not strscreenplaymissing:
+            try:
+                arrresult["movie_screenplay"] = _f_locationstep(
+                    cursor, "3c-bis. INSERT des lieux principaux des scenarios", f_screenplaylocationsql())
+                connection.commit()
+            except Exception as screenplayerror:
+                connection.rollback()
+                strscreenplaymissing = f"INSERT en echec ({type(screenplayerror).__name__}: {screenplayerror})"
+        arrresult["scenarios_actifs"] = 0 if strscreenplaymissing else 1
+        arrresult["scenarios_manque"] = strscreenplaymissing
+        if strscreenplaymissing:
+            print("72: lieux des scenarios exclus : " + strscreenplaymissing)
+
         # --- 3d. La hierarchie (TMDB-MOVIE-PREPROCESS-048) -------------------
         # La table servie est creee ici si elle manque, comme T_WC_T2S_LOCATION_CLASS :
         # elle ne touche aucune table existante, une migration a part n'apporterait qu'une
@@ -6099,3 +6126,249 @@ def f_topicnamefrcopy(cursor, connection):
     cursor.execute("SELECT COUNT(*) AS N FROM T_WC_T2S_TOPIC WHERE TOPIC_NAME_FR IS NULL OR TOPIC_NAME_FR = ''")
     lngstillmissing = int(cursor.fetchone()['N'])
     return lngcopied, lngstillmissing
+
+
+# ===========================================================================
+# Screenplay facts carried into the T2S read model (LLM-TASKS-015)
+#   process 79               : the themes, into T_WC_T2S_MOVIE_TOPIC
+#   process 72, step 3c-bis  : the main settings, into T_WC_T2S_MOVIE_LOCATION
+# ===========================================================================
+#
+# imsdb-scripts-to-tmdb had Claude read 1,195 IMSDb screenplays (2026-12-12) and stores, per
+# script, the themes of the story matched onto TMDb keywords (T_WC_IMSDB_SCRIPT_TOPIC) and its
+# settings matched onto Wikidata places (T_WC_IMSDB_SCRIPT_PLACE), each with a confidence and a
+# short quote of the script. Those are not T2S tables: the API cannot read them, and the quotes
+# (text under copyright) must never be copied into a T2S table. Only the link is carried.
+#
+# What is carried, decided by Philippe on 2026-12-12 from the grades of a judge model (Claude
+# Opus 5.5, 50 scripts):
+#   - a theme of confidence 'high' (96 % correct: 129 of 134 graded rows, none wrong). 'medium'
+#     stays out (74 %);
+#   - a setting of scope 'main' (a true place of the story 36 times in 37), as a narrative place.
+#     'part' stays out: one in seven is a place only passed through or talked about.
+# A carried row says where it comes from, SOURCE = 'screenplay', beside 'tmdb' (topic links)
+# and 'wikidata' (place links) for the rows the junctions already held. A link the movie
+# already has from TMDb or Wikidata is neither doubled nor relabelled.
+STR_SCREENPLAY_SOURCE = "screenplay"
+STR_SCREENPLAY_MIGRATION = "doc/sql/migration-llm-tasks-015-link-source.sql"
+
+
+def f_screenplayschemamissing(strlinktable, strfacttable):
+    """Return what the screenplay carry lacks in the database, "" when all is there.
+
+    The SOURCE column of the junction comes from doc/sql/migration-llm-tasks-015-link-source.sql,
+    run by hand, and the fact table from a migration of imsdb-scripts-to-tmdb. Code deployed
+    before either must skip the carry and say why, not fail every night.
+    """
+    cursor = cp.f_getconnection().cursor()
+    try:
+        cursor.execute(
+            "SELECT SUM(TABLE_NAME = %s AND COLUMN_NAME = 'SOURCE') AS LINK_SOURCE, "
+            "SUM(TABLE_NAME = %s) AS FACT_COLUMNS "
+            "FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (%s, %s)",
+            (strlinktable, strfacttable, strlinktable, strfacttable))
+        arrrow = cursor.fetchone() or {}
+    finally:
+        cursor.close()
+    arrmissing = []
+    if not int(arrrow.get("LINK_SOURCE") or 0):
+        arrmissing.append(f"{strlinktable}.SOURCE ({STR_SCREENPLAY_MIGRATION} not applied)")
+    if not int(arrrow.get("FACT_COLUMNS") or 0):
+        arrmissing.append(f"{strfacttable} (table of imsdb-scripts-to-tmdb)")
+    return ", ".join(arrmissing)
+
+
+def f_screenplaytopicsteps(strnow, strlinktable="T_WC_T2S_MOVIE_TOPIC", strtopictable="T_WC_T2S_TOPIC"):
+    """The statements of process 79, in order, as (count key, step name, SQL).
+
+    They are returned and not executed here so that the dry run of the migration
+    (test-llm-tasks-015-screenplay-carry.py) plays the very same text against temporary copies
+    of the two tables: strlinktable and strtopictable are the only things that change. For that
+    reason NO STATEMENT NAMES A TABLE TWICE: MariaDB cannot open a temporary table twice in one
+    statement, and a statement written that way would pass here and fail in the dry run.
+
+    Why a step of its own and not a UNION in the movie query of process 3: process 3 rewrites a
+    topic's links only when its keyword comes up in the 30-day rotation, so the screenplay links
+    would take a month to appear and a month to follow a new reading. This pass is set-based,
+    runs every night after 3, and brings the junction to the state the fact table describes:
+      1. the links the facts give: theme of confidence 'high' on a living keyword topic, script
+         still matched to its movie (MATCH_STATUS 'matched': a script later judged uncertain or
+         an early draft must stop speaking for the movie), movie present in T2S and passing the
+         filter of process 3 (not adult, with a Wikidata id). The text of the script is NOT
+         compared with the one that was read: a theme is a fact of the story, and it holds for
+         a corrected copy of the same screenplay;
+      2. a 'screenplay' row the facts no longer give is deleted (new reading of the script,
+         topic gone). Process 3 deletes them too when it rewrites the topic: step 3 puts back
+         the ones still valid, the same night;
+      3. a missing link is inserted, unless the movie already has that topic from TMDb;
+      4. in the topics that changed, and only those, DISPLAY_ORDER is ranked again with the rule
+         of process 3 (IMDB_RATING_WEIGHTED descending, unrated last, then ID_MOVIE) and
+         T_WC_T2S_TOPIC.MOVIE_COUNT is counted again. A night with nothing new touches no row.
+    The topic averages (IMDB_RATING, POPULARITY) are those of process 3, which computes them for
+    every topic each night: a carried movie enters them on the following run.
+
+    strnow is naive Europe/Paris, the clock of the rows process 3 writes into the same table.
+    """
+    strlinkjoin = "v.ID_MOVIE = mt.ID_MOVIE AND v.ID_TOPIC = mt.ID_TOPIC"
+    strstale = f"mt.SOURCE = '{STR_SCREENPLAY_SOURCE}' AND v.ID_MOVIE IS NULL"
+    strpair = "(ID_MOVIE INT NOT NULL, ID_TOPIC INT NOT NULL, PRIMARY KEY (ID_MOVIE, ID_TOPIC)) ENGINE=InnoDB"
+    arrsteps = [(None, "0. DROP of the temporary tables", f_screenplaytopicdropsql())]
+    arrsteps += [
+        (None, "1a. CREATE tmp_screenplay_link", "CREATE TEMPORARY TABLE tmp_screenplay_link " + strpair),
+        ("valid", "1b. INSERT of the links the screenplay facts give", (
+            "INSERT IGNORE INTO tmp_screenplay_link (ID_MOVIE, ID_TOPIC)\n"
+            "SELECT s.ID_MOVIE, t.ID_TOPIC\n"
+            "FROM T_WC_IMSDB_SCRIPT_TOPIC x\n"
+            "INNER JOIN T_WC_IMSDB_SCRIPT s ON s.ID_IMSDB_SCRIPT = x.ID_IMSDB_SCRIPT\n"
+            f"INNER JOIN {strtopictable} t ON t.ID_RECORD = x.ID_KEYWORD AND t.TOPIC_SOURCE = 'keyword'\n"
+            "INNER JOIN T_WC_T2S_MOVIE m ON m.ID_MOVIE = s.ID_MOVIE\n"
+            "INNER JOIN T_WC_TMDB_MOVIE tm ON tm.ID_MOVIE = s.ID_MOVIE\n"
+            "WHERE x.CONFIDENCE = 'high' AND x.ID_KEYWORD > 0\n"
+            "  AND COALESCE(x.DELETED, 0) = 0 AND COALESCE(s.DELETED, 0) = 0 AND COALESCE(t.DELETED, 0) = 0\n"
+            "  AND s.MATCH_STATUS = 'matched'\n"
+            "  AND tm.ADULT = 0 AND tm.ID_WIKIDATA IS NOT NULL AND tm.ID_WIKIDATA <> ''")),
+        (None, "2a. CREATE tmp_screenplay_new", "CREATE TEMPORARY TABLE tmp_screenplay_new " + strpair),
+        ("new", "2b. INSERT of the links the movie does not have", (
+            "INSERT INTO tmp_screenplay_new (ID_MOVIE, ID_TOPIC)\n"
+            "SELECT DISTINCT v.ID_MOVIE, v.ID_TOPIC\n"
+            "FROM tmp_screenplay_link v\n"
+            f"LEFT JOIN {strlinktable} mt ON {strlinkjoin}\n"
+            "WHERE mt.ID_ROW IS NULL")),
+        (None, "3a. CREATE tmp_screenplay_touched",
+         "CREATE TEMPORARY TABLE tmp_screenplay_touched (ID_TOPIC INT NOT NULL PRIMARY KEY) ENGINE=InnoDB"),
+        (None, "3b. INSERT of the topics that gain a link",
+         "INSERT IGNORE INTO tmp_screenplay_touched (ID_TOPIC) SELECT DISTINCT ID_TOPIC FROM tmp_screenplay_new"),
+        (None, "3c. INSERT of the topics that lose a link", (
+            "INSERT IGNORE INTO tmp_screenplay_touched (ID_TOPIC)\n"
+            f"SELECT DISTINCT mt.ID_TOPIC FROM {strlinktable} mt\n"
+            f"LEFT JOIN tmp_screenplay_link v ON {strlinkjoin}\n"
+            f"WHERE {strstale}")),
+        ("stale", "4. DELETE of the screenplay links the facts no longer give", (
+            f"DELETE mt FROM {strlinktable} mt\n"
+            f"LEFT JOIN tmp_screenplay_link v ON {strlinkjoin}\n"
+            f"WHERE {strstale}")),
+        ("inserted", "5. INSERT of the new links", (
+            f"INSERT INTO {strlinktable} (ID_MOVIE, ID_TOPIC, SOURCE, DELETED, DAT_CREAT, TIM_UPDATED)\n"
+            f"SELECT ID_MOVIE, ID_TOPIC, '{STR_SCREENPLAY_SOURCE}', 0, '{strnow[:10]}', '{strnow}'\n"
+            "FROM tmp_screenplay_new")),
+        (None, "6a. CREATE tmp_screenplay_rank",
+         "CREATE TEMPORARY TABLE tmp_screenplay_rank (ID_ROW INT NOT NULL PRIMARY KEY, RN INT NOT NULL) ENGINE=InnoDB"),
+        (None, "6b. INSERT of the rank of every link of the topics that changed", (
+            "INSERT INTO tmp_screenplay_rank (ID_ROW, RN)\n"
+            "SELECT mt.ID_ROW, ROW_NUMBER() OVER (PARTITION BY mt.ID_TOPIC ORDER BY\n"
+            "       CASE WHEN m.IMDB_RATING_WEIGHTED IS NULL THEN 1 ELSE 0 END, m.IMDB_RATING_WEIGHTED DESC, mt.ID_MOVIE ASC)\n"
+            f"FROM {strlinktable} mt\n"
+            "INNER JOIN tmp_screenplay_touched tt ON tt.ID_TOPIC = mt.ID_TOPIC\n"
+            "LEFT JOIN T_WC_T2S_MOVIE m ON m.ID_MOVIE = mt.ID_MOVIE")),
+        ("reranked", "6c. UPDATE of DISPLAY_ORDER where the rank moved", (
+            f"UPDATE {strlinktable} mt\n"
+            "INNER JOIN tmp_screenplay_rank r ON r.ID_ROW = mt.ID_ROW\n"
+            "SET mt.DISPLAY_ORDER = r.RN\n"
+            "WHERE mt.DISPLAY_ORDER IS NULL OR mt.DISPLAY_ORDER <> r.RN")),
+        (None, "7a. CREATE tmp_screenplay_count",
+         "CREATE TEMPORARY TABLE tmp_screenplay_count (ID_TOPIC INT NOT NULL PRIMARY KEY, C INT NOT NULL) ENGINE=InnoDB"),
+        ("topics_touched", "7b. INSERT of the movie count of the topics that changed", (
+            "INSERT INTO tmp_screenplay_count (ID_TOPIC, C)\n"
+            "SELECT tt.ID_TOPIC, COUNT(mt.ID_ROW)\n"
+            "FROM tmp_screenplay_touched tt\n"
+            f"LEFT JOIN {strlinktable} mt ON mt.ID_TOPIC = tt.ID_TOPIC\n"
+            "GROUP BY tt.ID_TOPIC")),
+        ("counts_changed", "7c. UPDATE of MOVIE_COUNT where the count moved", (
+            f"UPDATE {strtopictable} t\n"
+            "INNER JOIN tmp_screenplay_count x ON x.ID_TOPIC = t.ID_TOPIC\n"
+            "SET t.MOVIE_COUNT = x.C\n"
+            "WHERE t.MOVIE_COUNT IS NULL OR t.MOVIE_COUNT <> x.C")),
+    ]
+    return arrsteps
+
+
+def f_screenplaytopicdropsql():
+    """One DROP for the five temporary tables of process 79 (start of a pass, and its end)."""
+    return ("DROP TEMPORARY TABLE IF EXISTS tmp_screenplay_link, tmp_screenplay_new, tmp_screenplay_touched, "
+            "tmp_screenplay_rank, tmp_screenplay_count")
+
+
+def f_carryscreenplaytopics():
+    """Process 79: bring the screenplay themes into T_WC_T2S_MOVIE_TOPIC. Returns the counts.
+
+    The statements and their reasons are in f_screenplaytopicsteps(). They run in one
+    transaction, committed at the end: a reader never sees a topic between the delete and the
+    insert, and a failure leaves the junction as it was.
+
+    A lock wait timeout or a deadlock (1205, 1213: another writer held rows of a source table)
+    rolls the pass back and plays it again, three attempts in all: the pass is idempotent, so
+    replaying it whole is safe, where retrying one statement in the middle of a rolled-back
+    transaction would not be. Any other error, or a third lock error, goes to the caller.
+    """
+    connection = cp.f_getconnection()
+    cursor = connection.cursor()
+    arrresult = {}
+    intattempts = 3
+    try:
+        for intattempt in range(1, intattempts + 1):
+            arrresult = {}
+            try:
+                strnow = datetime.now(cp.paris_tz).strftime("%Y-%m-%d %H:%M:%S")
+                for strkey, strstep, strsql in f_screenplaytopicsteps(strnow):
+                    print(f"79:   {strstep} ...", flush=True)
+                    cursor.execute(strsql)
+                    if strkey:
+                        arrresult[strkey] = cursor.rowcount
+                connection.commit()
+                break
+            except pymysql.MySQLError as passerror:
+                connection.rollback()
+                lngerrorcode = passerror.args[0] if passerror.args else None
+                if lngerrorcode not in MYSQL_RETRYABLE_ERROR_CODES or intattempt == intattempts:
+                    raise
+                print(f"79:   lock error {lngerrorcode}, pass rolled back, attempt {intattempt + 1} of {intattempts} in {5 * intattempt} s")
+                time.sleep(5 * intattempt)
+        # The carry is committed at this point. A failure of this count must not be reported
+        # as a failure of the carry (the caller would log that the junction is unchanged).
+        try:
+            cursor.execute("SELECT COUNT(*) AS C, COUNT(DISTINCT ID_MOVIE) AS M, COUNT(DISTINCT ID_TOPIC) AS T "
+                           f"FROM T_WC_T2S_MOVIE_TOPIC WHERE SOURCE = '{STR_SCREENPLAY_SOURCE}'")
+            arrrow = cursor.fetchone() or {}
+            arrresult["links"] = int(arrrow.get("C") or 0)
+            arrresult["movies"] = int(arrrow.get("M") or 0)
+            arrresult["topics"] = int(arrrow.get("T") or 0)
+        except Exception as counterror:
+            print(f"79:   carry committed, final count not read ({type(counterror).__name__}: {counterror})")
+        return arrresult
+    finally:
+        try:
+            cursor.execute(f_screenplaytopicdropsql())
+        except Exception:
+            pass
+        cursor.close()
+
+
+def f_screenplaylocationsql(strlinktable="T_WC_T2S_MOVIE_LOCATION_BUILD", strlocationtable="T_WC_T2S_LOCATION_BUILD"):
+    """Step 3c-bis of process 72: the main settings of the screenplays, as narrative places.
+
+    One INSERT into the junction under construction, after the Wikidata links (P840, P915) and
+    before the counters and averages of step 4, which then count these movies too. The junction
+    is rebuilt from nothing every night, so there is nothing to delete: a setting the facts no
+    longer give is simply not inserted the next night.
+
+    INSERT IGNORE on the unique key (ID_MOVIE, ID_LOCATION, LOCATION_ROLE): where Wikidata
+    already says the movie is set in that place, its row stays, with SOURCE 'wikidata'.
+    The place must be a living row of the location table: a setting never brings a place into
+    T2S, it only links a movie to a place the Wikidata perimeter already holds. The script must
+    still be matched to its movie (MATCH_STATUS 'matched'), as for the themes.
+    Timestamps follow the sibling INSERT of f_locationassociationsql() (database clock).
+
+    The two table names are parameters for the same reason as in f_screenplaytopicsteps():
+    the dry run plays this text against a temporary copy, and no table is named twice.
+    """
+    return (
+        f"INSERT IGNORE INTO {strlinktable}\n"
+        "    (ID_MOVIE, ID_LOCATION, LOCATION_ROLE, SOURCE, DELETED, DAT_CREAT, TIM_UPDATED)\n"
+        f"SELECT DISTINCT s.ID_MOVIE, loc.ID_LOCATION, 'narrative', '{STR_SCREENPLAY_SOURCE}', 0, CURDATE(), NOW()\n"
+        "FROM T_WC_IMSDB_SCRIPT_PLACE x\n"
+        "INNER JOIN T_WC_IMSDB_SCRIPT s ON s.ID_IMSDB_SCRIPT = x.ID_IMSDB_SCRIPT\n"
+        "INNER JOIN T_WC_T2S_MOVIE w ON w.ID_MOVIE = s.ID_MOVIE\n"
+        f"INNER JOIN {strlocationtable} loc ON loc.ID_WIKIDATA = x.LOCATION_ID_WIKIDATA AND loc.DELETED = 0\n"
+        "WHERE x.PLACE_SCOPE = 'main' AND x.LOCATION_ID_WIKIDATA IS NOT NULL\n"
+        "  AND COALESCE(x.DELETED, 0) = 0 AND COALESCE(s.DELETED, 0) = 0 AND s.MATCH_STATUS = 'matched'"
+    )
