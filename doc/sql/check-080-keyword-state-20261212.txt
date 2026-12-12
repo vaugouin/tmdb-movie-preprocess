@@ -1,0 +1,3 @@
+(result printed by the gate on 2026-12-12 16:27; summary) N_KEYWORDS 109140, N_LIVE 109139, N_TOPIC_1 14857, N_TOPIC_0 74391, N_TOPIC_NULL 19892, N_TAGGING 1250, N_WITH_COUNTS 65764, LAST_DAT_CREAT 2026-12-12.
+Unclassified by usage: 0-1 15696, 2-4 3119, 5-9 578, 10+ 499.
+Topics: TOPIC_SOURCE keyword 14537, of which 2000 with TOPIC_NAME_FR. Topic names differing from their keyword: 0.
