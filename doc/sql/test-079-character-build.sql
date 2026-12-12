@@ -68,7 +68,7 @@ CREATE TEMPORARY TABLE TMP_DRY_PERSON_CHARACTER (
 
 -- ===== B. Process 82 =====
 -- 0. DROP of the working tables
-DROP TEMPORARY TABLE IF EXISTS tmp_chr_work, tmp_chr_person, tmp_chr_role, tmp_chr_tie, tmp_chr_item, tmp_chr_cls, tmp_chr_p279, tmp_chr_item2, tmp_chr_pair, tmp_chr_block, tmp_chr_edge1, tmp_chr_edge, tmp_chr_best, tmp_chr_best2, tmp_chr_groupkey, tmp_chr_main, tmp_chr_char, tmp_chr_worktie, tmp_chr_link, tmp_chr_credit, tmp_chr_pairstat, tmp_chr_spell, tmp_chr_alias, tmp_chr_namekey, tmp_chr_namenorm, tmp_chr_keylist, tmp_chr_keystat, tmp_chr_keychars, tmp_chr_tiecount, tmp_chr_namerank, tmp_chr_nameowner, tmp_chr_tiecredit, tmp_chr_spelllinked, tmp_chr_orphan, tmp_chr_orphan2, tmp_chr_matchkey, tmp_chr_workfact, tmp_chr_charwork, tmp_chr_count, tmp_chr_personcount, tmp_chr_aliaslinked, tmp_chr_aliasrank, tmp_chr_aliastop;
+DROP TEMPORARY TABLE IF EXISTS tmp_chr_work, tmp_chr_person, tmp_chr_role, tmp_chr_tie, tmp_chr_item, tmp_chr_cls, tmp_chr_p279, tmp_chr_item2, tmp_chr_pair, tmp_chr_block, tmp_chr_edge1, tmp_chr_edge, tmp_chr_best, tmp_chr_best2, tmp_chr_groupkey, tmp_chr_main, tmp_chr_char, tmp_chr_worktie, tmp_chr_link, tmp_chr_credit, tmp_chr_pairstat, tmp_chr_spell, tmp_chr_alias, tmp_chr_namekey, tmp_chr_labelkey, tmp_chr_namenorm, tmp_chr_keylist, tmp_chr_keystat, tmp_chr_keychars, tmp_chr_tiecount, tmp_chr_namerank, tmp_chr_nameowner, tmp_chr_tiecredit, tmp_chr_spelllinked, tmp_chr_orphan, tmp_chr_orphan2, tmp_chr_matchkey, tmp_chr_workfact, tmp_chr_charwork, tmp_chr_count, tmp_chr_personcount, tmp_chr_aliaslinked, tmp_chr_aliasrank, tmp_chr_aliastop, tmp_chr_labelrank, tmp_chr_labeltop;
 -- 1a. CREATE tmp_chr_work
 CREATE TEMPORARY TABLE tmp_chr_work (
   ID_WIKIDATA VARCHAR(50) NOT NULL, KIND VARCHAR(5) NOT NULL, ID_WORK INT NOT NULL,
@@ -280,8 +280,9 @@ INNER JOIN tmp_chr_item2 b ON b.ID_ITEM = p.ID_B
 LEFT JOIN tmp_chr_block k ON k.ID_A = p.ID_A AND k.ID_B = p.ID_B
 WHERE p.PROP <> 'P1889' AND k.ID_A IS NULL
   AND ( a.LABEL_BASE_KEY = b.LABEL_BASE_KEY
-     OR JSON_SEARCH(CASE WHEN JSON_VALID(b.ALIASES) THEN b.ALIASES ELSE '{}' END, 'one', a.LABEL_EN) IS NOT NULL
-     OR JSON_SEARCH(CASE WHEN JSON_VALID(a.ALIASES) THEN a.ALIASES ELSE '{}' END, 'one', b.LABEL_EN) IS NOT NULL );
+     OR (p.PROP IN ('P144', 'P4969', 'P11799')
+         AND ( JSON_SEARCH(CASE WHEN JSON_VALID(b.ALIASES) THEN b.ALIASES ELSE '{}' END, 'one', a.LABEL_EN) IS NOT NULL
+            OR JSON_SEARCH(CASE WHEN JSON_VALID(a.ALIASES) THEN a.ALIASES ELSE '{}' END, 'one', b.LABEL_EN) IS NOT NULL )) );
 SELECT 'fold_round1' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
 -- 4j. CREATE tmp_chr_edge (both directions)
 CREATE TEMPORARY TABLE tmp_chr_edge (
@@ -397,7 +398,7 @@ INNER JOIN tmp_chr_item a ON a.ID_ITEM = p.ID_A
 INNER JOIN tmp_chr_best bb ON bb.ID_ITEM = p.ID_B
 INNER JOIN tmp_chr_groupkey g ON g.BEST = bb.BEST AND g.LABEL_KEY = a.LABEL_BASE_KEY
 LEFT JOIN tmp_chr_block k ON k.ID_A = p.ID_A AND k.ID_B = p.ID_B
-WHERE p.PROP <> 'P1889' AND k.ID_A IS NULL;
+WHERE p.PROP IN ('P144', 'P4969', 'P11799') AND k.ID_A IS NULL;
 SELECT 'fold_round2_p' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
 -- 4q. INSERT the tied pairs where ID_B bears a label of the other group
 INSERT IGNORE INTO tmp_chr_edge1 (ID_A, ID_B)
@@ -407,7 +408,7 @@ INNER JOIN tmp_chr_item a ON a.ID_ITEM = p.ID_B
 INNER JOIN tmp_chr_best bb ON bb.ID_ITEM = p.ID_A
 INNER JOIN tmp_chr_groupkey g ON g.BEST = bb.BEST AND g.LABEL_KEY = a.LABEL_BASE_KEY
 LEFT JOIN tmp_chr_block k ON k.ID_A = p.ID_A AND k.ID_B = p.ID_B
-WHERE p.PROP <> 'P1889' AND k.ID_A IS NULL;
+WHERE p.PROP IN ('P144', 'P4969', 'P11799') AND k.ID_A IS NULL;
 SELECT 'fold_round2_q' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
 -- 4r-a. INSERT the edges one way
 INSERT IGNORE INTO tmp_chr_edge (ID_A, ID_B) SELECT ID_A, ID_B FROM tmp_chr_edge1;
@@ -506,6 +507,14 @@ CREATE TEMPORARY TABLE tmp_chr_main (
 INSERT INTO tmp_chr_main (ID_ITEM, ID_MAIN)
 SELECT b.ID_ITEM, m.ID_ITEM FROM tmp_chr_best b INNER JOIN tmp_chr_item m ON m.RANK_KEY = b.BEST;
 SELECT 'members' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
+-- 4u. UPDATE the items folded through another item only
+UPDATE tmp_chr_main m
+INNER JOIN tmp_chr_item i ON i.ID_ITEM = m.ID_ITEM
+INNER JOIN tmp_chr_item2 mi ON mi.ID_ITEM = m.ID_MAIN
+LEFT JOIN tmp_chr_edge e ON e.ID_A = m.ID_ITEM AND e.ID_B = m.ID_MAIN
+SET m.ID_MAIN = m.ID_ITEM
+WHERE m.ID_ITEM <> m.ID_MAIN AND e.ID_A IS NULL AND i.LABEL_BASE_KEY <> mi.LABEL_BASE_KEY;
+SELECT 'detached' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
 -- 5a. CREATE tmp_chr_char
 CREATE TEMPORARY TABLE tmp_chr_char (
   ID_MAIN VARCHAR(50) NOT NULL PRIMARY KEY, CHARACTER_UID VARCHAR(120) NOT NULL, ID_CHARACTER INT NULL,
@@ -703,6 +712,13 @@ CREATE TEMPORARY TABLE tmp_chr_namekey (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 -- 9i. INSERT the name keys of each character
 INSERT IGNORE INTO tmp_chr_namekey (ID_CHARACTER, NAME_KEY) SELECT ID_CHARACTER, ALIAS_KEY FROM tmp_chr_alias;
+-- 9i-a. CREATE tmp_chr_labelkey
+CREATE TEMPORARY TABLE tmp_chr_labelkey (
+  ID_CHARACTER INT NOT NULL, NAME_KEY VARCHAR(255) NOT NULL, PRIMARY KEY (ID_CHARACTER, NAME_KEY), KEY IDX_KEY (NAME_KEY)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- 9i-b. INSERT the keys of the labels of each character (main item and folded items)
+INSERT IGNORE INTO tmp_chr_labelkey (ID_CHARACTER, NAME_KEY)
+SELECT ID_CHARACTER, ALIAS_KEY FROM tmp_chr_alias WHERE ALIAS_SOURCE IN ('label', 'version');
 -- 9j. CREATE tmp_chr_namenorm
 CREATE TEMPORARY TABLE tmp_chr_namenorm (
   ID_CHARACTER INT NOT NULL, NAME_NORM VARCHAR(255) NOT NULL, PRIMARY KEY (ID_CHARACTER, NAME_NORM)
@@ -762,7 +778,7 @@ CREATE TEMPORARY TABLE tmp_chr_namerank (
 INSERT INTO tmp_chr_namerank (NAME_KEY, ID_CHARACTER, WORKS, RN)
 SELECT n.NAME_KEY, n.ID_CHARACTER, t.WORKS,
        ROW_NUMBER() OVER (PARTITION BY n.NAME_KEY ORDER BY t.WORKS DESC, n.ID_CHARACTER)
-FROM tmp_chr_namekey n INNER JOIN tmp_chr_tiecount t ON t.ID_CHARACTER = n.ID_CHARACTER;
+FROM tmp_chr_labelkey n INNER JOIN tmp_chr_tiecount t ON t.ID_CHARACTER = n.ID_CHARACTER;
 -- 10k-b. CREATE tmp_chr_nameowner
 CREATE TEMPORARY TABLE tmp_chr_nameowner (
   NAME_KEY VARCHAR(255) NOT NULL PRIMARY KEY, ID_TOP INT NOT NULL, TOP_WORKS INT NOT NULL, SECOND_WORKS INT NOT NULL
@@ -775,7 +791,7 @@ FROM tmp_chr_namerank WHERE RN <= 2 GROUP BY NAME_KEY;
 -- 10l. UPDATE the spellings: characters seen and roles so spelled
 UPDATE tmp_chr_spell s INNER JOIN tmp_chr_keychars k ON k.RAW_KEY = s.RAW_KEY
 SET s.N_CHARS = k.N, s.KEY_OWN_WORKS = k.OWN;
--- 10m. UPDATE the spellings that are the name of a better-known character
+-- 10m. UPDATE the spellings that are the label of a better-known character
 UPDATE tmp_chr_spell s INNER JOIN tmp_chr_nameowner o ON o.NAME_KEY = s.CLEAN_KEY
 SET s.OWNER_OK = 0
 WHERE o.ID_TOP <> s.ID_CHARACTER OR o.TOP_WORKS < 2 * o.SECOND_WORKS;
@@ -826,7 +842,8 @@ UPDATE tmp_chr_spell SET IS_SAFE = 1
 WHERE LINKED_WORKS > 0 AND NAME_WORKS > LINKED_WORKS AND OWNER_OK = 1
   AND (N_CHARS = 1 OR OWN_WORKS >= 0.8 * KEY_OWN_WORKS)
   AND ( LINKED_WORKS >= 0.8 * NAME_WORKS
-     OR (WORDS >= 2 AND NAME_MATCH = 1 AND LINKED_WORKS >= 0.2 * NAME_WORKS) );
+     OR (WORDS >= 2 AND (NAME_MATCH = 1 OR OWN_WORKS >= 5)
+         AND LINKED_WORKS >= 0.2 * NAME_WORKS) );
 SELECT 'spellings_safe' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
 -- 11a. CREATE tmp_chr_orphan
 CREATE TEMPORARY TABLE tmp_chr_orphan (
@@ -845,8 +862,7 @@ CREATE TEMPORARY TABLE tmp_chr_matchkey (
   ID_CHARACTER INT NOT NULL, NAME_KEY VARCHAR(255) NOT NULL, PRIMARY KEY (ID_CHARACTER, NAME_KEY)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 -- 11d. INSERT the keys of the labels
-INSERT IGNORE INTO tmp_chr_matchkey (ID_CHARACTER, NAME_KEY)
-SELECT ID_CHARACTER, ALIAS_KEY FROM tmp_chr_alias WHERE ALIAS_SOURCE IN ('label', 'version');
+INSERT IGNORE INTO tmp_chr_matchkey (ID_CHARACTER, NAME_KEY) SELECT ID_CHARACTER, NAME_KEY FROM tmp_chr_labelkey;
 -- 11e. INSERT the spelling keys
 INSERT IGNORE INTO tmp_chr_matchkey (ID_CHARACTER, NAME_KEY) SELECT ID_CHARACTER, RAW_KEY FROM tmp_chr_spell;
 -- 11e-a. INSERT the one-role spellings as names to look for
@@ -1011,22 +1027,46 @@ INSERT INTO tmp_chr_aliastop (ALIAS_KEY, ID_TOP, TOP_WORKS, SECOND_WORKS)
 SELECT ALIAS_KEY, MAX(CASE WHEN RN = 1 THEN ID_CHARACTER END), MAX(CASE WHEN RN = 1 THEN WORKS END),
        COALESCE(MAX(CASE WHEN RN = 2 THEN WORKS END), 0)
 FROM tmp_chr_aliasrank WHERE RN <= 2 GROUP BY ALIAS_KEY;
+-- 16h-a. CREATE tmp_chr_labelrank
+CREATE TEMPORARY TABLE tmp_chr_labelrank (
+  ALIAS_KEY VARCHAR(255) NOT NULL, ID_CHARACTER INT NOT NULL, WORKS INT NOT NULL, RN INT NOT NULL,
+  PRIMARY KEY (ALIAS_KEY, ID_CHARACTER)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- 16h-b. INSERT the characters that bear each name as a label, the best known first
+INSERT INTO tmp_chr_labelrank (ALIAS_KEY, ID_CHARACTER, WORKS, RN)
+SELECT x.NAME_KEY, x.ID_CHARACTER, x.WORKS,
+       ROW_NUMBER() OVER (PARTITION BY x.NAME_KEY ORDER BY x.WORKS DESC, x.ID_CHARACTER)
+FROM (SELECT l.NAME_KEY, l.ID_CHARACTER, c.MOVIES + c.SERIES AS WORKS
+      FROM tmp_chr_labelkey l INNER JOIN tmp_chr_count c ON c.ID_CHARACTER = l.ID_CHARACTER) x;
+-- 16h-c. CREATE tmp_chr_labeltop
+CREATE TEMPORARY TABLE tmp_chr_labeltop (
+  ALIAS_KEY VARCHAR(255) NOT NULL PRIMARY KEY, ID_TOP INT NOT NULL, TOP_WORKS INT NOT NULL, SECOND_WORKS INT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- 16h-d. INSERT the best-known label bearer of each name and the works of the next one
+INSERT INTO tmp_chr_labeltop (ALIAS_KEY, ID_TOP, TOP_WORKS, SECOND_WORKS)
+SELECT ALIAS_KEY, MAX(CASE WHEN RN = 1 THEN ID_CHARACTER END), MAX(CASE WHEN RN = 1 THEN WORKS END),
+       COALESCE(MAX(CASE WHEN RN = 2 THEN WORKS END), 0)
+FROM tmp_chr_labelrank WHERE RN <= 2 GROUP BY ALIAS_KEY;
 -- 16i. INSERT the names, with what resolves
 INSERT INTO TMP_DRY_CHARACTER_ALIAS
     (ID_CHARACTER, ALIAS_NAME, ALIAS_LANGUAGE, ALIAS_SOURCE, CREDIT_WORK_COUNT, LINKED_WORK_COUNT, CHARACTER_WORK_COUNT,
      IS_RESOLVABLE, DELETED, DAT_CREAT, TIM_UPDATED)
 SELECT a.ID_CHARACTER, a.ALIAS_NAME, a.ALIAS_LANGUAGE, a.ALIAS_SOURCE, (COALESCE(k.MOVIE_WORKS, 0) + COALESCE(k.SERIE_WORKS, 0)), COALESCE(x.N, 0),
        COALESCE(n.MOVIES + n.SERIES, 0),
-       CASE WHEN t.ID_TOP = a.ID_CHARACTER AND t.TOP_WORKS >= 2 * t.SECOND_WORKS
-             AND t.TOP_WORKS >= (CASE WHEN a.ALIAS_SOURCE IN ('label', 'version') THEN 0.25
-                                      ELSE 2 END) * ((COALESCE(k.MOVIE_WORKS, 0) + COALESCE(k.SERIE_WORKS, 0)) - COALESCE(x.N, 0))
-             AND (a.ALIAS_SOURCE <> 'tmdb' OR COALESCE(x.N, 0) >= 0.5 * (COALESCE(k.MOVIE_WORKS, 0) + COALESCE(k.SERIE_WORKS, 0)))
-            THEN 1 ELSE 0 END,
+       CASE WHEN a.ALIAS_SOURCE IN ('label', 'version')
+             AND lt.ID_TOP = a.ID_CHARACTER AND lt.TOP_WORKS >= 2 * lt.SECOND_WORKS
+             AND lt.TOP_WORKS >= 0.25 * ((COALESCE(k.MOVIE_WORKS, 0) + COALESCE(k.SERIE_WORKS, 0)) - COALESCE(x.N, 0)) THEN 1
+            WHEN a.ALIAS_SOURCE NOT IN ('label', 'version')
+             AND t.ID_TOP = a.ID_CHARACTER AND t.TOP_WORKS >= 2 * t.SECOND_WORKS
+             AND t.TOP_WORKS >= 2 * ((COALESCE(k.MOVIE_WORKS, 0) + COALESCE(k.SERIE_WORKS, 0)) - COALESCE(x.N, 0))
+             AND (a.ALIAS_SOURCE <> 'tmdb' OR COALESCE(x.N, 0) >= 0.5 * (COALESCE(k.MOVIE_WORKS, 0) + COALESCE(k.SERIE_WORKS, 0))) THEN 1
+            ELSE 0 END,
        0, CURDATE(), NOW()
 FROM tmp_chr_alias a
 LEFT JOIN tmp_chr_keystat k ON k.NAME_KEY = a.ALIAS_KEY
 LEFT JOIN tmp_chr_aliaslinked x ON x.ID_CHARACTER = a.ID_CHARACTER AND x.ALIAS_KEY = a.ALIAS_KEY
 LEFT JOIN tmp_chr_aliastop t ON t.ALIAS_KEY = a.ALIAS_KEY
+LEFT JOIN tmp_chr_labeltop lt ON lt.ALIAS_KEY = a.ALIAS_KEY
 LEFT JOIN tmp_chr_count n ON n.ID_CHARACTER = a.ID_CHARACTER;
 SELECT 'aliases' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
 -- 16j. UPDATE the characters that have a name that resolves
