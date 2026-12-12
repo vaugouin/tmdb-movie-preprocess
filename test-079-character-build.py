@@ -372,3 +372,29 @@ SELECT 'START' AS PART, NOW() AS AT_TIME;
 -- ===== C. Checks =====
 {CHECKS}""")
 print("written:", OUT)
+
+# The same checks on the served tables, to run after a real pass of process 82. The parts
+# that read the working tables of the pass (excluded items, spellings, accepted folds) have
+# no meaning there and are left out; the temporary tables of the dry run become the served
+# ones.
+POST = os.path.join(ROOT, "doc", "sql", "check-079-character-tables.sql")
+chunks = [c for c in CHECKS.split(";\n") if c.strip() and "tmp_chr_" not in c]
+post = ";\n".join(chunks) + ";\n"
+for short, name in TABLES.items():
+    post = post.replace(name, h.ARR_CHARACTER_TABLES[short])
+post = post.replace("TMP_DRY_CHARACTER", h.ARR_CHARACTER_TABLES["character"])
+with open(POST, "w", encoding="utf-8", newline="\n") as out:
+    out.write(f"""-- TMDB-MOVIE-PREPROCESS-079: the character tables after a pass of process 82.
+-- Written by test-079-character-build.py, do not edit. Read-only: SELECTs, and three
+-- temporary tables for the ids of the evaluations.
+-- Same checks as the dry run (test-079-character-build.sql), on the served tables: what
+-- was built, the biggest folds, the names of the evaluations and whether their ids are
+-- there, the names that must not resolve. Needs migration-079-t2s-character.sql.
+--
+--   ssh vps-agent pull tmdb-movie-preprocess
+--   ssh vps-agent run tmdb-movie-preprocess/doc/sql/check-079-character-tables.sql
+
+SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
+SELECT 'START' AS PART, NOW() AS AT_TIME;
+{post}""")
+print("written:", POST)
