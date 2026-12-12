@@ -1,0 +1,1030 @@
+-- test-079-character-sources.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-11 23:02:05 +0100
+--
++----------------------------------------------------+
+| SECTION                                            |
++----------------------------------------------------+
+| A1. T2S works and persons that carry a Wikidata id |
++----------------------------------------------------+
++-------+---------+
+| KIND  | N_WORKS |
++-------+---------+
+| movie |  282316 |
+| serie |   58670 |
++-------+---------+
++----------------------+
+| T2S_PERSONS_WITH_QID |
++----------------------+
+|               348123 |
++----------------------+
++--------------------------------------------------------------------+
+| SECTION                                                            |
++--------------------------------------------------------------------+
+| A2. P453 roles on T2S works, by the property of the cast statement |
++--------------------------------------------------------------------+
++------+---------+---------+----------+--------------+
+| VIA  | N_ROLES | N_WORKS | N_ACTORS | N_CHARACTERS |
++------+---------+---------+----------+--------------+
+| P161 |   52977 |    9763 |    29641 |        32185 |
+| P725 |   14647 |    1908 |     5356 |         9878 |
+| NULL |   67624 |   11494 |    33466 |        40998 |
++------+---------+---------+----------+--------------+
++-------------------------------------------------------------+
+| SECTION                                                     |
++-------------------------------------------------------------+
+| A3. From the Wikidata pair (work, actor) to the TMDb credit |
++-------------------------------------------------------------+
++----------------+
+| WIKIDATA_PAIRS |
++----------------+
+|          65040 |
++----------------+
++-----------------------------------+
+| PAIRS_WHOSE_ACTOR_IS_A_T2S_PERSON |
++-----------------------------------+
+|                             60739 |
++-----------------------------------+
++-------------------------------+--------------------------+--------------------+-----------------+
+| PAIRS_WITH_A_TMDB_CAST_CREDIT | ONE_CHARACTER_ONE_STRING | SEVERAL_CHARACTERS | SEVERAL_STRINGS |
++-------------------------------+--------------------------+--------------------+-----------------+
+|                         48680 |                    47642 |                902 |             173 |
++-------------------------------+--------------------------+--------------------+-----------------+
++-------+--------------------+--------------+----------------+
+| KIND  | ONE_TO_ONE_CREDITS | N_CHARACTERS | N_TMDB_STRINGS |
++-------+--------------------+--------------+----------------+
+| movie |              37419 |        22616 |          26615 |
+| serie |              10223 |         8981 |           9462 |
+| NULL  |              47642 |        29281 |          34269 |
++-------+--------------------+--------------+----------------+
++-------------------------------------------------------+
+| SECTION                                               |
++-------------------------------------------------------+
+| A4. P4633 free-text role names on T2S cast statements |
++-------------------------------------------------------+
++-------------------+--------------------------+
+| P4633_ON_T2S_CAST | WITHOUT_A_P453_BESIDE_IT |
++-------------------+--------------------------+
+|            127805 |                   108835 |
++-------------------+--------------------------+
++--------------------------------------+
+| SECTION                              |
++--------------------------------------+
+| B1. Character links per Wikidata tie |
++--------------------------------------+
++-------+--------+-------+-------------------+-------------------+------------+
+| VIA   | LINKS  | WORKS | LINKS_FROM_MOVIES | LINKS_FROM_SERIES | CHARACTERS |
++-------+--------+-------+-------------------+-------------------+------------+
+| P1441 |  54340 |  9229 |             21463 |             32877 |      39919 |
+| P453  |  51046 |  9763 |             36274 |             14772 |      32185 |
+| P453v |  13599 |  1908 |              6169 |              7430 |       9878 |
+| P674  |  32885 |  5755 |             20951 |             11934 |      19980 |
+| NULL  | 151870 | 17117 |             84857 |             67013 |      60818 |
++-------+--------+-------+-------------------+-------------------+------------+
++-------------------------------------------------+
+| SECTION                                         |
++-------------------------------------------------+
+| B2. Where the characters live, and their labels |
++-------------------------------------------------+
++-----------------------+------------+------------+-------+-------+--------------------+
+| HOME                  | CHARACTERS | WORK_LINKS | NO_EN | NO_FR | FR_DIFFERS_FROM_EN |
++-----------------------+------------+------------+-------+-------+--------------------+
+| 1 core_character      |      44603 |      72027 |  1593 | 32324 |               2275 |
+| 2 cached_item         |       4357 |       5456 |    87 |   952 |               1039 |
+| 3 core_person         |      11836 |      20315 |    17 |   772 |               3466 |
+| 4 core_movie_or_serie |         18 |         21 |    18 |    18 |                  0 |
+| 5 missing_everywhere  |          4 |          4 |     4 |     4 |                  0 |
++-----------------------+------------+------------+-------+-------+--------------------+
++---------------------------------------+
+| SECTION                               |
++---------------------------------------+
+| B3. Characters by number of T2S works |
++---------------------------------------+
++--------------+------------+-----------------+--------------+--------------+
+| WORKS_BUCKET | CHARACTERS | CORE_CHARACTERS | CORE_PERSONS | CACHED_ITEMS |
++--------------+------------+-----------------+--------------+--------------+
+| 1            |      47483 |           34796 |         8687 |         3979 |
+| 2-4          |      10867 |            7972 |         2540 |          354 |
+| 5-9          |       1816 |            1336 |          462 |           18 |
+| 10+          |        652 |             499 |          147 |            6 |
++--------------+------------+-----------------+--------------+--------------+
++--------------------------------------------------+
+| SECTION                                          |
++--------------------------------------------------+
+| B4. The 30 characters tied to the most T2S works |
++--------------------------------------------------+
++-----------+-------------------------+--------------------------+------------------+-------+--------+--------+-----------------------+
+| ID_CHAR   | LABEL_EN                | LABEL_FR                 | HOME             | WORKS | MOVIES | SERIES | VIAS                  |
++-----------+-------------------------+--------------------------+------------------+-------+--------+--------+-----------------------+
+| Q18086706 | self                    | lui/elle-même            | 2 cached_item    |   439 |    361 |     78 | P453+P453v+P674       |
+| Q6550     | Donald Duck             | Donald Duck              | 1 core_character |   193 |    188 |      5 | P1441+P453v+P674      |
+| Q11934    | Mickey Mouse            | Mickey Mouse             | 1 core_character |   158 |    152 |      6 | P1441+P453+P453v+P674 |
+| Q741321   | Woody Woodpecker        | Woody Woodpecker         | 1 core_character |   145 |    143 |      2 | P453v+P674            |
+| Q1419509  | Oswald the Lucky Rabbit | Oswald le lapin chanceux | 1 core_character |   119 |    119 |      0 | P1441+P674            |
+| Q108732   | Pluto                   | Pluto                    | 1 core_character |   118 |    116 |      2 | P1441+P453v+P674      |
+| Q583810   | Betty Boop              | Betty Boop               | 1 core_character |    94 |     94 |      0 | P1441+P453v+P674      |
+| Q11936    | Minnie Mouse            | Minnie Mouse             | 1 core_character |    90 |     80 |     10 | P1441+P453+P453v+P674 |
+| Q3266236  | Count Dracula           | Comte Dracula            | 1 core_character |    89 |     84 |      5 | P1441+P453+P453v+P674 |
+| Q4653     | Sherlock Holmes         | Sherlock Holmes          | 1 core_character |    85 |     72 |     13 | P1441+P453+P453v+P674 |
+| Q111135   | Goofy                   | Dingo                    | 1 core_character |    85 |     82 |      3 | P1441+P453+P453v+P674 |
+| Q11947    | Pete                    | Pat Hibulaire            | 1 core_character |    80 |     77 |      3 | P1441+P453v+P674      |
+| Q187349   | Dr. Watson              | docteur Watson           | 1 core_character |    68 |     57 |     11 | P1441+P453+P453v+P674 |
+| Q901323   | Scooby-Doo              | Scooby-Doo               | 1 core_character |    67 |     56 |     11 | P1441+P453+P453v+P674 |
+| Q2695156  | Batman                  | Batman                   | 1 core_character |    66 |     51 |     15 | P1441+P453+P453v+P674 |
+| Q79015    | Superman                | Superman                 | 1 core_character |    65 |     43 |     22 | P1441+P453+P453v+P674 |
+| Q59779907 | Krazy Kat               | Krazy Kat                | 1 core_character |    59 |     59 |      0 | P1441+P674            |
+| Q352      | Adolf Hitler            | NULL                     | 3 core_person    |    57 |     50 |      7 | P453+P674             |
+| Q10269121 | Durango Kid             | Durango Kid              | 1 core_character |    56 |     56 |      0 | P1441+P453            |
+| Q12306805 | D'Artagnan              | D'Artagnan               | 1 core_character |    54 |     46 |      8 | P453+P453v+P674       |
+| Q13652117 | Martin Beck             | Martin Beck              | 1 core_character |    53 |     52 |      1 | P453+P674             |
+| Q936529   | Porthos                 | Porthos                  | 1 core_character |    50 |     43 |      7 | P453+P453v+P674       |
+| Q848673   | Shaggy Rogers           | Sammy Rogers             | 1 core_character |    49 |     42 |      7 | P1441+P453+P453v+P674 |
+| Q24037904 | additional voices       | voix supplémentaires     | 2 cached_item    |    49 |     41 |      8 | P453v                 |
+| Q1649854  | Athos                   | Athos                    | 1 core_character |    49 |     42 |      7 | P453+P453v+P674       |
+| Q151209   | Anne of Austria         | Anne d'Autriche          | 3 core_person    |    49 |     42 |      7 | P453+P453v+P674       |
+| Q3189833  | Julius the Cat          | Julius                   | 1 core_character |    48 |     48 |      0 | P1441+P674            |
+| Q302      | Jesus Christ            | Jésus-Christ             | 3 core_person    |    47 |     39 |      8 | P453+P453v+P674       |
+| Q315796   | Santa Claus             | père Noël                | 1 core_character |    46 |     41 |      5 | P1441+P453+P453v+P674 |
+| Q2225316  | Fred Jones              | Fred Jones               | 1 core_character |    46 |     37 |      9 | P1441+P453+P453v+P674 |
++-----------+-------------------------+--------------------------+------------------+-------+--------+--------+-----------------------+
++--------------------------------------------------------------+
+| SECTION                                                      |
++--------------------------------------------------------------+
+| C1. TMDb strings per Wikidata character (one-to-one credits) |
++--------------------------------------------------------------+
++-----------------------+--------------+-----------+
+| STRINGS_PER_CHARACTER | N_CHARACTERS | N_CREDITS |
++-----------------------+--------------+-----------+
+| 1                     |        25142 |     29584 |
+| 2                     |         2812 |      8045 |
+| 3-5                   |         1160 |      6521 |
+| 6+                    |          167 |      3492 |
++-----------------------+--------------+-----------+
++----------------------------------------------------+
+| SECTION                                            |
++----------------------------------------------------+
+| C2. Wikidata characters per TMDb string (homonyms) |
++----------------------------------------------------+
++-----------------------+-----------+---------+
+| CHARACTERS_PER_STRING | N_STRINGS | N_WORKS |
++-----------------------+-----------+---------+
+| 1                     |     33146 |   42069 |
+| 2                     |       847 |    2705 |
+| 3-5                   |       330 |    1633 |
+| 6+                    |        53 |     621 |
++-----------------------+-----------+---------+
++----------------------------------------------------------------+
+| SECTION                                                        |
++----------------------------------------------------------------+
+| C3. The 25 TMDb strings that name the most Wikidata characters |
++----------------------------------------------------------------+
++-------------------------------------+---------+---------+
+| TMDB_STRING                         | N_CHARS | N_WORKS |
++-------------------------------------+---------+---------+
+| Self                                |      50 |     116 |
+| (voice)                             |      36 |      13 |
+| Additional Voices (voice)           |      20 |      33 |
+| Anna                                |      13 |      16 |
+| Self  (archive footage)             |      13 |      15 |
+| Mary                                |      10 |      17 |
+| Mike                                |      10 |      13 |
+| John                                |      10 |      11 |
+| Self (archive footage) (uncredited) |      10 |       5 |
+| Michael                             |       9 |      12 |
+| Bob                                 |       9 |      10 |
+| Alex                                |       9 |       9 |
+| Jack                                |       9 |       9 |
+| Self - Interviewee                  |       9 |       1 |
+| Peter                               |       8 |      17 |
+| Sam                                 |       8 |      13 |
+| Thomas                              |       8 |      13 |
+| David                               |       8 |      12 |
+| Chris                               |       8 |       8 |
+| Frank                               |       8 |       8 |
+| Queen                               |       8 |       8 |
+| The Doctor                          |       7 |      15 |
+| Maria                               |       7 |      12 |
+| Paul                                |       7 |      10 |
+| Donatello (voice)                   |       7 |       9 |
++-------------------------------------+---------+---------+
++---------------------------------------------------------------+
+| SECTION                                                       |
++---------------------------------------------------------------+
+| C4. How the TMDb string relates to the English Wikidata label |
++---------------------------------------------------------------+
++-----------------------------+-----------+--------------+
+| RELATION                    | N_CREDITS | N_CHARACTERS |
++-----------------------------+-----------+--------------+
+| 1 string = label            |     20918 |        14573 |
+| 2 string contains the label |     10520 |         7211 |
+| 3 label contains the string |      3567 |         2568 |
+| 4 different                 |     12183 |         8329 |
+| 5 no English label          |       454 |          303 |
++-----------------------------+-----------+--------------+
++----------------------------------------------------------------------------+
+| SECTION                                                                    |
++----------------------------------------------------------------------------+
+| C5. 40 credits where string and label differ, most filmed characters first |
++----------------------------------------------------------------------------+
++-----------+----------+--------------------------------------------------+---------------+-------+
+| ID_CHAR   | LABEL_EN | CAST_CHARACTER                                   | HOME          | WORKS |
++-----------+----------+--------------------------------------------------+---------------+-------+
+| Q18086706 | self     | 50 Cent                                          | 2 cached_item |   439 |
+| Q18086706 | self     | A’ja Wilson                                      | 2 cached_item |   439 |
+| Q18086706 | self     | Adam Goldstein                                   | 2 cached_item |   439 |
+| Q18086706 | self     | Adriana Lima                                     | 2 cached_item |   439 |
+| Q18086706 | self     | Advertising A.I. / Engagement A.I. / Growth A.I. | 2 cached_item |   439 |
+| Q18086706 | self     | Alain Delon                                      | 2 cached_item |   439 |
+| Q18086706 | self     | Alex Morgan                                      | 2 cached_item |   439 |
+| Q18086706 | self     | Alice Eve (uncredited)                           | 2 cached_item |   439 |
+| Q18086706 | self     | Angry man at the disco                           | 2 cached_item |   439 |
+| Q18086706 | self     | Anna Wintour                                     | 2 cached_item |   439 |
+| Q18086706 | self     | Anne Hidalgo                                     | 2 cached_item |   439 |
+| Q18086706 | self     | Anne Kornblut                                    | 2 cached_item |   439 |
+| Q18086706 | self     | Anne Veski (voice)                               | 2 cached_item |   439 |
+| Q18086706 | self     | Anne-Sophie Lapix                                | 2 cached_item |   439 |
+| Q18086706 | self     | Ant                                              | 2 cached_item |   439 |
+| Q18086706 | self     | Arianna Huffington                               | 2 cached_item |   439 |
+| Q18086706 | self     | Arlekin / Philipp Kirkorov / Raisa Zakharovna    | 2 cached_item |   439 |
+| Q18086706 | self     | Arne Hegerfors                                   | 2 cached_item |   439 |
+| Q18086706 | self     | Artie Shaw                                       | 2 cached_item |   439 |
+| Q18086706 | self     | Auction Attendee                                 | 2 cached_item |   439 |
+| Q18086706 | self     | Babe Ruth                                        | 2 cached_item |   439 |
+| Q18086706 | self     | BBC Anchor                                       | 2 cached_item |   439 |
+| Q18086706 | self     | Ben                                              | 2 cached_item |   439 |
+| Q18086706 | self     | Ben Stiller                                      | 2 cached_item |   439 |
+| Q18086706 | self     | Bill Maher                                       | 2 cached_item |   439 |
+| Q18086706 | self     | Bill O'Reilly                                    | 2 cached_item |   439 |
+| Q18086706 | self     | Billy Crystal                                    | 2 cached_item |   439 |
+| Q18086706 | self     | Björn Skifs                                      | 2 cached_item |   439 |
+| Q18086706 | self     | Björn Ulvaeus                                    | 2 cached_item |   439 |
+| Q18086706 | self     | Brad Pitt                                        | 2 cached_item |   439 |
+| Q18086706 | self     | Brasse                                           | 2 cached_item |   439 |
+| Q18086706 | self     | Brazilian Girl                                   | 2 cached_item |   439 |
+| Q18086706 | self     | Campbell Brown                                   | 2 cached_item |   439 |
+| Q18086706 | self     | Casey Affleck                                    | 2 cached_item |   439 |
+| Q18086706 | self     | Cassandra                                        | 2 cached_item |   439 |
+| Q18086706 | self     | Chris                                            | 2 cached_item |   439 |
+| Q18086706 | self     | Chris Matthews                                   | 2 cached_item |   439 |
+| Q18086706 | self     | Christiane Amanpour                              | 2 cached_item |   439 |
+| Q18086706 | self     | Chuck Norris                                     | 2 cached_item |   439 |
+| Q18086706 | self     | Claire Chazal                                    | 2 cached_item |   439 |
++-----------+----------+--------------------------------------------------+---------------+-------+
++------------------------------------------------------------+
+| SECTION                                                    |
++------------------------------------------------------------+
+| C6. Known characters: reach on Wikidata and TMDb spellings |
++------------------------------------------------------------+
++------------+------------------+---------------------+------------------+-------+--------+--------+-----------------------+--------------------+-----------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| ID_CHAR    | LABEL_EN         | LABEL_FR            | HOME             | WORKS | MOVIES | SERIES | VIAS                  | ONE_TO_ONE_CREDITS | N_STRINGS | TMDB_STRINGS                                                                                                                                                                                                                                                                                                                                                                                                       |
++------------+------------------+---------------------+------------------+-------+--------+--------+-----------------------+--------------------+-----------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Q21562043  | Antoine Doinel   | Antoine Doinel      | 1 core_character |     5 |      5 |      0 | P453                  |                  5 |         1 | Antoine Doinel                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Q2695156   | Batman           | Batman              | 1 core_character |    66 |     51 |     15 | P1441+P453+P453v+P674 |                 26 |         7 | Batman | Batman (Bruce Wayne) | Batman (voice) | Batman / Bruce Wayne (voice) | Bruce Wayne | Bruce Wayne / Batman (voice) | Bruce Wayne / The Batman                                                                                                                                                                                                                                                              |
+| Q64658410  | Batman           | NULL                | 1 core_character |    12 |      4 |      8 | P1441+P453+P453v+P674 |                  5 |         3 | Batman (voice) | Bruce Wayne (voice) | Bruce Wayne / Batman (voice)                                                                                                                                                                                                                                                                                                                                                |
+| Q57394119  | Batman           | NULL                | 1 core_character |     5 |      5 |      0 | P1441+P453+P674       |                  5 |         4 | Batman / Bruce Wayne | Bruce Wayne (uncredited) | Bruce Wayne / Batman | Bruce Wayne / Batman (uncredited)                                                                                                                                                                                                                                                                                                         |
+| Q111269917 | Batman           | NULL                | 1 core_character |     3 |      3 |      0 | P1441+P453v+P674      |                  3 |         2 | Batman (voice) | Batman / Bruce Wayne (voice)                                                                                                                                                                                                                                                                                                                                                                      |
+| Q10264700  | Batman           | NULL                | 1 core_character |     1 |      1 |      0 | P453v+P674            |                  1 |         1 | Batman / Bruce Wayne (voice)                                                                                                                                                                                                                                                                                                                                                                                       |
+| Q123262567 | Batman           | NULL                | 1 core_character |     1 |      0 |      1 | P1441+P453v           |                  0 |         0 | NULL                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Q140369299 | Batman           | NULL                | 1 core_character |     1 |      1 |      0 | P1441+P674            |                  0 |         0 | NULL                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Q25442668  | Batman           | Batman              | 1 core_character |     1 |      1 |      0 | P453v                 |                  1 |         1 | Batman / Thomas Wayne (voice)                                                                                                                                                                                                                                                                                                                                                                                      |
+| Q216063    | Charlotte Corday | Charlotte Corday    | 3 core_person    |     5 |      5 |      0 | P453+P674             |                  4 |         1 | Charlotte Corday                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Q3266236   | Count Dracula    | Comte Dracula       | 1 core_character |    89 |     84 |      5 | P1441+P453+P453v+P674 |                 70 |        23 | Count | Count Adrian | Count Charles Townsend (Dracula) | Count Dracula | Count Dracula / Dr. Wendell Marlow | Count Drakula | Count Vlad | Count Vladimir Dracula | Count Vladislaus Dracula | Daddy Dracula / Frankenstein Senior (voice) | Dracula | Dracula (voice) | Dracula / Baron Latos | Dracula / Nosferatu | Drakula | Le prince des Ténèbres | Max Schreck / Vlad Tepish | Michael Drake / Count Dra   |
+| Q12206942  | Darth Vader      | Dark Vador          | 1 core_character |    12 |      7 |      5 | P1441+P453+P453v+P674 |                  9 |         4 | Darth Vader | Darth Vader (performer) | Darth Vader (voice - uncredited) | Darth Vader (voice) | Darth Vader (voice) (uncredited)                                                                                                                                                                                                                                                                                  |
+| Q1131724   | Dracula          | Dracula             | 1 core_character |     8 |      2 |      6 | P1441+P453+P674       |                  1 |         1 | Drake                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Q54809944  | Dracula          | Dracula             | 1 core_character |     5 |      4 |      1 | P1441+P453v           |                  3 |         2 | Count Dracula (voice) | Dracula (voice)                                                                                                                                                                                                                                                                                                                                                                            |
+| Q102442494 | Dracula          | NULL                | 1 core_character |     1 |      0 |      1 | P453v                 |                  0 |         0 | NULL                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Q5304690   | Dracula          | Dracula             | 1 core_character |     1 |      0 |      1 | P1441+P453v           |                  0 |         0 | NULL                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Q51802     | Han Solo         | Han Solo            | 1 core_character |     8 |      7 |      1 | P1441+P453+P674       |                  6 |         1 | Han Solo                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Q170534    | Hercule Poirot   | Hercule Poirot      | 1 core_character |    18 |     17 |      1 | P1441+P453+P674       |                 13 |         1 | Hercule Poirot                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Q2009573   | James Bond       | James Bond          | 1 core_character |    31 |     30 |      1 | P1441+P453+P674       |                 26 |         2 | James Bond | James Bond in Gunbarrel Sequence (uncredited)                                                                                                                                                                                                                                                                                                                                                         |
+| Q120109031 | James Bond       | NULL                | 1 core_character |     5 |      5 |      0 | P1441+P453+P674       |                  4 |         1 | James Bond                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Q62603901  | Joker            | Joker               | 1 core_character |     2 |      1 |      1 | P1441+P674            |                  0 |         0 | NULL                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Q71336195  | Joker            | NULL                | 1 core_character |     1 |      1 |      0 | P453v                 |                  1 |         1 | The Joker (voice)                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Q80696022  | Joker            | NULL                | 1 core_character |     1 |      0 |      1 | P453v                 |                  0 |         0 | NULL                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Q830561    | Jules Maigret    | commissaire Maigret | 1 core_character |    26 |     20 |      6 | P453+P674             |                 25 |        12 | Chief Inspector Maigret | Commissaire Jules Maigret | Commissaire Maigret | Commissioner Jules Maigret | Inspector Jules Maigret | Inspektor Megret | Jules Maigret | Kommissar Maigret | Le commissaire Jules Maigret | le commissaire Maigret | Maigret | Maigret - commissioner                                                                                                                                 |
+| Q246154    | M                | M                   | 1 core_character |    26 |     26 |      0 | P1441+P453+P674       |                 25 |         3 | M | M (uncredited) | McTarry                                                                                                                                                                                                                                                                                                                                                                                       |
+| Q211414    | Miss Moneypenny  | Miss Moneypenny     | 1 core_character |    24 |     24 |      0 | P1441+P453+P674       |                 22 |         2 | Miss Moneypenny | Moneypenny                                                                                                                                                                                                                                                                                                                                                                                       |
+| Q517       | Napoleon         | Napoléon Ier        | 3 core_person    |    39 |     34 |      5 | P453+P453v+P674       |                 30 |         9 | Emperor Napoleon Bonaparte | Napoleon | Napoléon 1er | Napoleon Bonaparte | Napoléon Bonaparte - بونابرت | Napoléon Bonaparte (Child) | Napoleon Bonaparte / Sergeant Eugene Lenormand | Napoleone Bonaparte | Old Napoléon Bonaparte                                                                                                                                                                              |
+| Q1063221   | Napoleon         | NULL                | 1 core_character |     1 |      1 |      0 | P453v                 |                  1 |         1 | Napoleon (voice)                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Q110654411 | Napoleon         | NULL                | 1 core_character |     1 |      0 |      1 | P1441+P453v           |                  0 |         0 | NULL                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Q27242163  | Napoleon         | NULL                | 1 core_character |     1 |      1 |      0 | P1441+P453v+P674      |                  1 |         1 | Napoleon (voice)                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Q623732    | Philip Marlowe   | Philip Marlowe      | 1 core_character |    12 |     10 |      2 | P453+P674             |                 12 |         2 | Philip Marlowe | Phillip Marlowe                                                                                                                                                                                                                                                                                                                                                                                   |
+| Q287297    | Q                | Q                   | 1 core_character |    24 |     24 |      0 | P1441+P453+P674       |                 24 |         4 | Boothroyd - 'Q' | Major Boothroyd | Q | Q 'Algy' Algernon                                                                                                                                                                                                                                                                                                                                                          |
+| Q15857     | Q                | NULL                | 1 core_character |     3 |      0 |      3 | P1441+P453+P674       |                  1 |         1 | Q                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Q51788     | R2-D2            | R2-D2               | 1 core_character |    10 |     10 |      0 | P453+P674             |                  7 |         2 | R2-D2 | R2-D2 / Paploo                                                                                                                                                                                                                                                                                                                                                                                             |
+| Q4653      | Sherlock Holmes  | Sherlock Holmes     | 1 core_character |    85 |     72 |     13 | P1441+P453+P453v+P674 |                 77 |         3 | Sherlock Holmes | Sherlock Holmes (voice) | William Sherlock Scott Holmes                                                                                                                                                                                                                                                                                                                                          |
+| Q79037     | Spider-Man       | Spider-Man          | 1 core_character |    14 |     11 |      3 | P1441+P453+P453v+P674 |                  4 |         3 | Peter B. Parker (voice) | Peter Parker (voice) | Peter Parker / Spider-Man                                                                                                                                                                                                                                                                                                                                         |
+| Q48732969  | Spider-Man       | NULL                | 1 core_character |     1 |      1 |      0 | P1441+P453v           |                  1 |         1 | Pavitr Prabhakar (voice)                                                                                                                                                                                                                                                                                                                                                                                           |
+| Q3198200   | Steve Austin     | Steve Austin        | 1 core_character |     5 |      3 |      2 | P1441+P674            |                  0 |         0 | NULL                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Q170241    | Tarzan           | Tarzan              | 1 core_character |    21 |     21 |      0 | P453+P674             |                 20 |         3 | John Clayton / Tarzan | Tarzan | Tarzan / John Clayton                                                                                                                                                                                                                                                                                                                                                             |
+| Q27868261  | Tarzan           | Tarzan              | 1 core_character |     4 |      3 |      1 | P1441+P453v+P674      |                  4 |         2 | Tarzan (voice) | Young Tarzan (voice)                                                                                                                                                                                                                                                                                                                                                                              |
+| Q2625100   | Tom Ripley       | Tom Ripley          | 1 core_character |     4 |      3 |      1 | P1441+P453+P674       |                  2 |         1 | Tom Ripley                                                                                                                                                                                                                                                                                                                                                                                                         |
++------------+------------------+---------------------+------------------+-------+--------+--------+-----------------------+--------------------+-----------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
++-----------------------------------------------------------------+
+| SECTION                                                         |
++-----------------------------------------------------------------+
+| D1. Properties carried by the core characters tied to T2S works |
++-----------------------------------------------------------------+
++-------------+--------------+--------------+
+| ID_PROPERTY | N_STATEMENTS | N_CHARACTERS |
++-------------+--------------+--------------+
+| P31         |       106034 |        44603 |
+| P1441       |        96505 |        43388 |
+| P21         |        39637 |        39557 |
+| P175        |        26192 |        20159 |
+| P1080       |        15830 |        15645 |
+| P106        |        24110 |        15473 |
+| P170        |        12576 |        10265 |
+| P8345       |         8800 |         8770 |
+| P18         |         3376 |         3048 |
+| P179        |            7 |            7 |
+| P1434       |            7 |            7 |
++-------------+--------------+--------------+
++-------------------------------------------------------------------------------------------------+
+| SECTION                                                                                         |
++-------------------------------------------------------------------------------------------------+
+| D2. Characters with a universe, franchise or series, and those whose target is a T2S collection |
++-------------------------------------------------------------------------------------------------+
++-------------------------+------------------+---------------------------------------------+----------------------------------+
+| CHARACTERS_WITH_A_SCOPE | DISTINCT_TARGETS | CHARACTERS_WHOSE_TARGET_IS_A_T2S_COLLECTION | TARGETS_THAT_ARE_T2S_COLLECTIONS |
++-------------------------+------------------+---------------------------------------------+----------------------------------+
+|                   16797 |             1104 |                                        1536 |                               27 |
++-------------------------+------------------+---------------------------------------------+----------------------------------+
++---------------------------------------------------------------------+
+| SECTION                                                             |
++---------------------------------------------------------------------+
+| D3. The 30 universes, franchises or series with the most characters |
++---------------------------------------------------------------------+
++------------+--------------------------------------------------+-------------+--------------+-------------------+---------------------------------+
+| ID_TARGET  | TARGET_LABEL                                     | PROPERTIES  | N_CHARACTERS | ID_T2S_COLLECTION | COLLECTION_NAME                 |
++------------+--------------------------------------------------+-------------+--------------+-------------------+---------------------------------+
+| Q16682047  | One Piece universe                               | P1080       |         1076 |              NULL | NULL                            |
+| Q673       | One Piece                                        | P8345       |         1076 |              NULL | NULL                            |
+| Q193884    | Digimon                                          | P8345       |          820 |              NULL | NULL                            |
+| Q108461595 | Digimon universe                                 | P1080       |          810 |              NULL | NULL                            |
+| Q1152150   | DC Universe                                      | P1080       |          666 |              4818 | DC Comics Universe              |
+| Q1088263   | Naruto universe                                  | P1080       |          493 |              NULL | NULL                            |
+| Q642878    | Marvel Cinematic Universe                        | P1080+P8345 |          469 |              4817 | Marvel Cinematic Universe (MCU) |
+| Q2246088   | Earth-616                                        | P1080       |          390 |              NULL | NULL                            |
+| Q462       | Star Wars                                        | P8345       |          367 |              NULL | NULL                            |
+| Q123784069 | Attack on Titan universe                         | P1080       |          350 |              NULL | NULL                            |
+| Q732120    | Gundam                                           | P8345       |          326 |              NULL | NULL                            |
+| Q134963144 | Wild Kratts animated universe                    | P1080       |          321 |              NULL | NULL                            |
+| Q61468436  | The Simpsons universe                            | P1080       |          314 |              NULL | NULL                            |
+| Q7764350   | The Simpsons                                     | P8345       |          298 |              NULL | NULL                            |
+| Q19786052  | Star Wars universe                               | P1080       |          274 |              NULL | NULL                            |
+| Q98713259  | Teenage Mutant Ninja Turtles                     | P8345       |          236 |              NULL | NULL                            |
+| Q106128427 | Adventure Time universe                          | P1080       |          233 |              NULL | NULL                            |
+| Q20775209  | Arrowverse                                       | P1080       |          229 |              NULL | NULL                            |
+| Q2713151   | Universal Century                                | P1080       |          206 |              NULL | NULL                            |
+| Q18043309  | Star Trek universe                               | P1080       |          199 |              NULL | NULL                            |
+| Q30739117  | Wizarding World                                  | P8345       |          182 |              NULL | NULL                            |
+| Q5410773   | Harry Potter universe                            | P1080       |          182 |              NULL | NULL                            |
+| Q1092      | Star Trek                                        | P8345       |          166 |              4882 | Star Trek Collection            |
+| Q127756567 | Overlord Universe                                | P1080       |          159 |              NULL | NULL                            |
+| Q2461698   | World of Ice and Fire                            | P1080       |          155 |              NULL | NULL                            |
+| Q87609688  | SpongeBob SquarePants universe                   | P1080       |          154 |              NULL | NULL                            |
+| Q104817253 | That Time I Got Reincarnated as a Slime universe | P1080       |          152 |              NULL | NULL                            |
+| Q104817254 | That Time I Got Reincarnated as a Slime          | P8345       |          152 |              NULL | NULL                            |
+| Q98109524  | SpongeBob SquarePants                            | P8345       |          150 |              NULL | NULL                            |
+| Q101199114 | South Park universe                              | P1080       |          147 |              NULL | NULL                            |
++------------+--------------------------------------------------+-------------+--------------+-------------------+---------------------------------+
++---------------------------------------------+
+| SECTION                                     |
++---------------------------------------------+
+| E1. Aliases of the tied characters, by home |
++---------------------------------------------+
++-----------------------+------------+---------------+---------------+-----------------+-----------------+
+| HOME                  | CHARACTERS | WITH_EN_ALIAS | WITH_FR_ALIAS | EN_ALIAS_VALUES | FR_ALIAS_VALUES |
++-----------------------+------------+---------------+---------------+-----------------+-----------------+
+| 1 core_character      |      44603 |         14039 |          2308 |           25584 |            4031 |
+| 2 cached_item         |       4357 |          2410 |          1114 |            5955 |            2568 |
+| 3 core_person         |      11836 |          8157 |          4649 |           24643 |           10375 |
+| 4 core_movie_or_serie |         18 |             0 |             0 |               0 |               0 |
+| 5 missing_everywhere  |          4 |             0 |             0 |               0 |               0 |
++-----------------------+------------+---------------+---------------+-----------------+-----------------+
++-------------------------------------------------------------+
+| SECTION                                                     |
++-------------------------------------------------------------+
+| E2. Wikipedia pages already crawled for the tied characters |
++-------------------------------------------------------------+
++------+-----------------------+-----------+------------------+-----------------+
+| LANG | HOME                  | PAGE_ROWS | PAGES_THAT_EXIST | PAGES_WITH_TEXT |
++------+-----------------------+-----------+------------------+-----------------+
+| en   | 1 core_character      |      8251 |             8246 |            8246 |
+| en   | 2 cached_item         |       655 |              655 |             655 |
+| en   | 3 core_person         |      2807 |             2807 |            2807 |
+| en   | 4 core_movie_or_serie |        11 |               11 |              11 |
+| fr   | 1 core_character      |      4082 |             4054 |            4054 |
+| fr   | 2 cached_item         |       413 |              413 |             413 |
+| fr   | 3 core_person         |      2546 |             2545 |            2545 |
+| fr   | 4 core_movie_or_serie |         9 |                9 |               9 |
++------+-----------------------+-----------+------------------+-----------------+
++------------------------------------------------------+
+| SECTION                                              |
++------------------------------------------------------+
+| E3. Portrayed real persons that are also T2S persons |
++------------------------------------------------------+
++------------------------+-------------------+
+| PORTRAYED_CORE_PERSONS | ALSO_A_T2S_PERSON |
++------------------------+-------------------+
+|                  11836 |              2624 |
++------------------------+-------------------+
++--------------------------------------------------------------+
+| SECTION                                                      |
++--------------------------------------------------------------+
+| E4. Direct classes (P31) of the tied core characters, top 40 |
++--------------------------------------------------------------+
++------------+----------------------------------------+--------------+
+| ID_CLASS   | CLASS_LABEL                            | N_CHARACTERS |
++------------+----------------------------------------+--------------+
+| Q15632617  | fictional human                        |        31033 |
+| Q15773317  | television character                   |        15625 |
+| Q15773347  | film character                         |        11789 |
+| Q80447738  | anime character                        |         8908 |
+| Q87576284  | manga character                        |         7331 |
+| Q15711870  | animated character                     |         6206 |
+| Q3658341   | literary character                     |         5213 |
+| Q1114461   | comics character                       |         1828 |
+| Q1569167   | video game character                   |         1805 |
+| Q95074     | fictional character                    |          978 |
+| Q28020127  | fictional humanoid                     |          777 |
+| Q34315358  | fictional demon                        |          323 |
+| Q3375722   | theatrical character                   |          307 |
+| Q63975020  | musical theatre character              |          298 |
+| Q89050960  | fictional humanoid extraterrestrial    |          245 |
+| Q73502689  | Teenage Mutant Ninja Turtles character |          231 |
+| Q33125444  | character from Star Wars               |          213 |
+| Q27921916  | anthropomorphic character              |          201 |
+| Q15720625  | fictional dog                          |          195 |
+| Q30061417  | vampire in a work of fiction           |          195 |
+| Q136402415 | Champion Digimon                       |          186 |
+| Q18327510  | fictional robot                        |          184 |
+| Q136402416 | Ultimate Digimon                       |          183 |
+| Q136402417 | Mega Digimon                           |          168 |
+| Q88552181  | anthropomorphic dog                    |          166 |
+| Q111652985 | web series character                   |          162 |
+| Q22988604  | mythological Greek character           |          160 |
+| Q20086260  | A Song of Ice and Fire character       |          154 |
+| Q1792372   | character                              |          153 |
+| Q17624054  | fictional deity                        |          147 |
+| Q111819966 | Scooby-Doo character                   |          141 |
+| Q15298259  | wizard in the Harry Potter universe    |          139 |
+| Q3855553   | metahuman                              |          131 |
+| Q136402414 | Rookie Digimon                         |          121 |
+| Q22074477  | cyborg in a work of fiction            |          121 |
+| Q20086263  | Game of Thrones character              |          118 |
+| Q1307329   | extraterrestrials in fiction           |          115 |
+| Q1094617   | mutant                                 |          114 |
+| Q19324463  | fictional child                        |          111 |
+| Q73755406  | human                                  |          102 |
++------------+----------------------------------------+--------------+
++-----------------------------------------------------------------------------------------------+
+| SECTION                                                                                       |
++-----------------------------------------------------------------------------------------------+
+| F1. (collection, cast string) pairs by number of films, and those whose string Wikidata knows |
++-----------------------------------------------------------------------------------------------+
++-------------------------+---------+--------------------------------------------------+-----------------------------+
+| FILMS_IN_THE_COLLECTION | N_PAIRS | STRING_MATCHED_TO_A_WIKIDATA_CHARACTER_SOMEWHERE | PLAYED_BY_2_PERSONS_OR_MORE |
++-------------------------+---------+--------------------------------------------------+-----------------------------+
+| 1                       |  192607 |                                            29712 |                        3933 |
+| 2                       |   17133 |                                             4800 |                        3467 |
+| 3-4                     |    5732 |                                             2038 |                        1391 |
+| 5+                      |    1825 |                                              843 |                         708 |
++-------------------------+---------+--------------------------------------------------+-----------------------------+
++----------------------------------------------------------------------------------------------------+
+| SECTION                                                                                            |
++----------------------------------------------------------------------------------------------------+
+| F2. Strings repeated in 3 films or more of a collection, unknown to Wikidata: the 40 most repeated |
++----------------------------------------------------------------------------------------------------+
++------------------------------------------------+--------------------------------+---------+-----------+
+| COLLECTION_NAME                                | TMDB_STRING                    | N_FILMS | N_PERSONS |
++------------------------------------------------+--------------------------------+---------+-----------+
+| Our Gang: The Roach/Pathé silents (1922-1928)  | Farina                         |      53 |         1 |
+| Our Gang: The MGM talkies (1929-1938)          | Buckwheat                      |      51 |         1 |
+| Tora-san Series                                | 樱花（阿寅的妹妹）             |      49 |         1 |
+| Tora-san Series                                | 阿博                           |      49 |         1 |
+| Tora-san Series                                | 车龙造（阿寅的叔叔）           |      48 |         3 |
+| The Three Mesquiteers Collection               | 'Stony' Brooke                 |      48 |         3 |
+| Tora-san Series                                | 寅次郎                         |      48 |         1 |
+| Tora-san Series                                | 桂梅太郎（章鱼厂长）           |      48 |         1 |
+| Tora-san Series                                | 源公                           |      48 |         1 |
+| Tora-san Series                                | 车つね（阿寅的婶婶）           |      48 |         1 |
+| Tora-san Series                                | 御前样                         |      46 |         2 |
+| The Durango Kid Collection                     | Smiley Burnette                |      44 |         1 |
+| Beck Collection                                | Grannen                        |      43 |         1 |
+| The Three Mesquiteers Collection               | 'Lullaby' Joslin               |      42 |         4 |
+| The Three Mesquiteers Collection               | 'Tucson' Smith                 |      42 |         2 |
+| Our Gang: The MGM talkies (1929-1938)          | Spanky                         |      42 |         1 |
+| Tora-san Series                                | 满男                           |      41 |         2 |
+| Hopalong Cassidy Collection                    | Lucky Jenkins                  |      39 |         2 |
+| The Criterion Collection                       | Party Guest (uncredited)       |      36 |        65 |
+| Beck Collection                                | Oskar Bergman                  |      36 |         1 |
+| Hopalong Cassidy Collection                    | California Carlson             |      34 |         1 |
+| Wallander Collection                           | Nyberg                         |      32 |         1 |
+| Wallander Collection                           | Svartman                       |      32 |         1 |
+| The Criterion Collection                       | Man (uncredited)               |      31 |        58 |
+| Red Ryder Collection                           | Red Ryder                      |      28 |         4 |
+| Sweedie Collection                             | Sweedie                        |      28 |         1 |
+| Beck Collection                                | Inger                          |      27 |         1 |
+| Blondie Collection                             | Blondie Bumstead               |      27 |         1 |
+| Our Gang: The MGM talkies (1929-1938)          | Alfalfa                        |      26 |         1 |
+| Zatoichi: The Blind Swordsman Collection       | Zatôichi                       |      26 |         1 |
+| The Criterion Collection                       | Waiter (uncredited)            |      25 |        27 |
+| Our Gang: The MGM talkies (1929-1938)          | Froggy                         |      25 |         1 |
+| The Criterion Collection                       | Zatôichi                       |      25 |         1 |
+| Blondie Collection                             | Dagwood " Dag " Bumstead       |      25 |         1 |
+| Wallander Collection                           | Martinsson                     |      25 |         1 |
+| Beck Collection                                | Ayda Çetin                     |      25 |         1 |
+| Hopalong Cassidy Collection                    | Henchman                       |      24 |        27 |
+| Red Ryder Collection                           | Little Beaver                  |      24 |         2 |
+| Crayon Shinchan the Movie Collection           | Bo-chan (voice)                |      24 |         1 |
+| The Criterion Collection                       | Policeman (uncredited)         |      23 |        29 |
++------------------------------------------------+--------------------------------+---------+-----------+
++--------------------------------------------------------------------------------------------+
+| SECTION                                                                                    |
++--------------------------------------------------------------------------------------------+
+| F3. Same population, repeated in exactly 2 films: 40 taken at random (how much is generic) |
++--------------------------------------------------------------------------------------------+
++--------------------------------------------+-------------------------------+---------+-----------+
+| COLLECTION_NAME                            | TMDB_STRING                   | N_FILMS | N_PERSONS |
++--------------------------------------------+-------------------------------+---------+-----------+
+| In China They Eat Dogs Collection          | Vuk                           |       2 |         1 |
+| Ocean's Collection                         | Plainclothes Goon #1          |       2 |         1 |
+| Ekimae: A Series in Front of the Station   | Banno Magosaku                |       2 |         1 |
+| The Criterion Collection                   | Antonin                       |       2 |         2 |
+| What Men Do!                               | Denni                         |       2 |         1 |
+| Tora-san Series                            | 歌子                          |       2 |         1 |
+| Любить по-русски                           | капитан милиции               |       2 |         1 |
+| Cheaper by the Dozen (2003) Collection     | Mark Baker                    |       2 |         1 |
+| Greenland Collection                       | Nathan Garrity                |       2 |         2 |
+| Immenhof Filmreihe                         | Mutter Karstens               |       2 |         1 |
+| Devara Collection                          | Kora                          |       2 |         1 |
+| La zanzara - Collezione                    | Paolo Randi                   |       2 |         1 |
+| The Criterion Collection                   | Barfly                        |       2 |         2 |
+| Dolphin Tale Collection                    | Hazel Haskett                 |       2 |         1 |
+| Ju-on (Reboot) Collection                  | Toshio Saeki                  |       2 |         1 |
+| Naruto Collection                          | Hinata Hyuuga (voice)         |       2 |         1 |
+| 24 Hour Television Specials                | Ham Egg (voice)               |       2 |         2 |
+| The Young Indiana Jones Collection         | Henry 'Indiana' Jones, Jr.    |       2 |         1 |
+| The Criterion Collection                   | Giudizio                      |       2 |         2 |
+| Troll (2022) Collection                    | Sigrid Hodne                  |       2 |         1 |
+| Magical Girl Lyrical Nanoha – Collection   | Alisa Bannings (voice)        |       2 |         1 |
+| China O'Brien Collection                   | China O'Brien                 |       2 |         1 |
+| Three Smart Girls Trilogy                  | Joan Craig                    |       2 |         1 |
+| The Criterion Collection                   | Reverend                      |       2 |         2 |
+| Knights of the Damned Collection           | Prince Favian                 |       2 |         1 |
+| Chobotnice z II. patra (kolekce)           | Eliška                        |       2 |         1 |
+| The Loud House (Live-Action) Collection    | Lisa Loud                     |       2 |         1 |
+| The Moromete Family Collection             | Cocoșilă                      |       2 |         2 |
+| TIGER & BUNNY Collection                   | Ben Jackson (voice)           |       2 |         1 |
+| The Cursed Years                           | Minister Bang                 |       2 |         1 |
+| A Very Country Collection                  | Suzanne                       |       2 |         1 |
+| DC Universe Animated Original Movies       | John Constantine (voice)      |       2 |         1 |
+| L♡DK コレクション                          | Ryōsuke Satō                  |       2 |         2 |
+| Pepe El Toro - Colección                   | El Güíjolo                    |       2 |         1 |
+| Polizeihauptmeister Krause Filmreihe       | Günter Karsunke               |       2 |         1 |
+| Princess Cursed in Time                    | chůva                         |       2 |         1 |
+| Gantz Collection                           | Kayo Sugimoto                 |       2 |         1 |
+| Reborn From Hell Collection                | Jûbei Yagyû                   |       2 |         1 |
+| The Garden of Sinners Collection           | Satsuki Kurogiri (voice)      |       2 |         1 |
+| My Big Fat Greek Wedding Collection        | Aunt Freida                   |       2 |         1 |
++--------------------------------------------+-------------------------------+---------+-----------+
++---------------------------------------------------------+
+| SECTION                                                 |
++---------------------------------------------------------+
+| G1. Collections a character question could be scoped to |
++---------------------------------------------------------+
++-------------------+----------------------------------------------------------------------------------+-------------+-------------------+-------------+-------------+
+| ID_T2S_COLLECTION | COLLECTION_NAME                                                                  | ID_WIKIDATA | COLLECTION_SOURCE | MOVIE_COUNT | SERIE_COUNT |
++-------------------+----------------------------------------------------------------------------------+-------------+-------------------+-------------+-------------+
+|              4852 | Batman                                                                           | NULL        | list              |          93 |          16 |
+|                84 | James Bond Collection                                                            | NULL        | collection        |          27 |           0 |
+|              4830 | Maigret Collection                                                               | Q830561     | custom            |          23 |           7 |
+|              2015 | Sherlock Holmes (Basil Rathbone) Collection                                      | NULL        | collection        |          14 |           0 |
+|              3761 | Sherlock Holmes (Arthur Wontner) Collection                                      | NULL        | collection        |           5 |           0 |
+|              3389 | Sherlock Holmes (Peter O'Toole) Animated Collection                              | NULL        | collection        |           4 |           0 |
+|              3146 | Sherlock Holmes (Jeremy Brett) Collection                                        | NULL        | collection        |           4 |           0 |
+|              2179 | Sherlock Holmes (Matt Frewer) Collection                                         | NULL        | collection        |           4 |           0 |
+|               646 | Batman Collection                                                                | Q18914861   | collection        |           4 |           0 |
+|              5340 | Batman: Knightfall Collection                                                    | Q140660842  | collection        |           3 |           0 |
+|              3907 | Maigret (Albert Préjean)                                                         | NULL        | collection        |           3 |           0 |
+|              3413 | Sherlock Holmes (Vasiliy Livanov) Collection                                     | NULL        | collection        |           3 |           0 |
+|              2135 | Maigret (Jean Gabin) Collection                                                  | NULL        | collection        |           3 |           0 |
+|              1773 | Batman (DC Universe Animated) Collection                                         | NULL        | collection        |           3 |           0 |
+|              1511 | Batman Unlimited Collection                                                      | NULL        | collection        |           3 |           0 |
+|                71 | The Dark Knight Collection                                                       | Q12859908   | collection        |           3 |           0 |
+|              4312 | Batman Ninja Collection                                                          | NULL        | collection        |           2 |           0 |
+|              3598 | Joker Collection                                                                 | NULL        | collection        |           2 |           0 |
+|              3061 | Batman: The Long Halloween Collection                                            | NULL        | collection        |           2 |           0 |
+|              2525 | Batman (Adam West) Animation Collection                                          | NULL        | collection        |           2 |           0 |
+|              2178 | Sherlock Holmes (Rupert Everett) Collection                                      | NULL        | collection        |           2 |           0 |
+|              2177 | Sherlock Holmes (Ian Richardson) Collection                                      | NULL        | collection        |           2 |           0 |
+|              1907 | Sherlock Holmes (Christopher Lee) Collection - Sherlock Holmes: The Golden Years | NULL        | collection        |           2 |           0 |
+|              1597 | Batman Beyond Collection                                                         | NULL        | collection        |           2 |           0 |
+|              1169 | Batman: The Dark Knight Returns Collection                                       | NULL        | collection        |           2 |           0 |
+|               523 | Sherlock Holmes Collection                                                       | NULL        | collection        |           2 |           0 |
++-------------------+----------------------------------------------------------------------------------+-------------+-------------------+-------------+-------------+
++----------------------------------------------------------------------------------+
+| SECTION                                                                          |
++----------------------------------------------------------------------------------+
+| G2. Q in the Bond films: cast strings repeated in the James Bond Collection (84) |
++----------------------------------------------------------------------------------+
++-----------------------------------------------+---------+-----------+
+| TMDB_STRING                                   | N_FILMS | N_PERSONS |
++-----------------------------------------------+---------+-----------+
+| James Bond                                    |      27 |         7 |
+| M                                             |      25 |         5 |
+| Q                                             |      20 |         3 |
+| Miss Moneypenny                               |      18 |         4 |
+| Felix Leiter                                  |      11 |         8 |
+| Ernst Stavro Blofeld                          |       6 |         6 |
+| Tanner                                        |       6 |         3 |
+| Moneypenny                                    |       5 |         2 |
+| Minister of Defence                           |       4 |         2 |
+| Doctor                                        |       3 |         3 |
+| General Anatol Gogol                          |       3 |         1 |
+| Helicopter Pilot                              |       3 |         3 |
+| James Bond in Gunbarrel Sequence (uncredited) |       3 |         1 |
+| Mr. White                                     |       3 |         1 |
+| Robinson                                      |       3 |         1 |
+| Sir Frederick Gray                            |       3 |         1 |
+| Smithers                                      |       3 |         2 |
+| SPECTRE Agent (uncredited)                    |       3 |         4 |
+| Agent (uncredited)                            |       2 |         2 |
+| Auctioneer                                    |       2 |         2 |
+| Barman                                        |       2 |         2 |
+| Blofeld                                       |       2 |         1 |
+| Ernst Stavro Blofeld (voice) (uncredited)     |       2 |         1 |
+| First Sea Lord                                |       2 |         2 |
+| Foreign Secretary                             |       2 |         2 |
+| General Gogol                                 |       2 |         1 |
+| Jaws                                          |       2 |         1 |
+| Madeleine                                     |       2 |         1 |
+| Mathis                                        |       2 |         1 |
+| MI6 Agent (uncredited)                        |       2 |         2 |
+| MIG Pilot                                     |       2 |         2 |
+| Patricia Fearing                              |       2 |         2 |
+| Q's Assistant                                 |       2 |         2 |
+| Quarrel                                       |       2 |         2 |
+| Rublevich                                     |       2 |         1 |
+| Sheriff J.W. Pepper                           |       2 |         1 |
+| Sylvia Trench                                 |       2 |         1 |
+| Valentin Zukovsky                             |       2 |         1 |
+| Vogel                                         |       2 |         1 |
++-----------------------------------------------+---------+-----------+
++--------------------------------------------------------------------------------------------------------+
+| SECTION                                                                                                |
++--------------------------------------------------------------------------------------------------------+
+| G3. The Joker: films whose cast string is Joker, and those Wikidata ties to a character labelled Joker |
++--------------------------------------------------------------------------------------------------------+
++----------------+---------+--------------------------------+
+| CAST_CHARACTER | N_FILMS | FILMS_WIKIDATA_TIES_TO_A_JOKER |
++----------------+---------+--------------------------------+
+| Joker          |      39 |                              0 |
+| The Joker      |       5 |                              0 |
++----------------+---------+--------------------------------+
++-------------------------------------------------------------------------------------------------------+
+| SECTION                                                                                               |
++-------------------------------------------------------------------------------------------------------+
+| G4. Sherlock Holmes: the TMDb strings that contain the name (T_WC_TMDB_CHARACTER, filled in May 2026) |
++-------------------------------------------------------------------------------------------------------+
++-----------+------------+-------------+--------------------------------+---------------------------------+
+| N_STRINGS | FILM_LINKS | SERIE_LINKS | FILM_LINKS_OF_THE_EXACT_STRING | SERIE_LINKS_OF_THE_EXACT_STRING |
++-----------+------------+-------------+--------------------------------+---------------------------------+
+|        13 |        202 |          28 |                            183 |                              24 |
++-----------+------------+-------------+--------------------------------+---------------------------------+
++----------------------------------------------------------------+-------------+-------------+--------------+
+| CAST_CHARACTER                                                 | MOVIE_COUNT | SERIE_COUNT | PERSON_COUNT |
++----------------------------------------------------------------+-------------+-------------+--------------+
+| Sherlock Holmes                                                |         183 |          24 |           91 |
+| Sherlock Holmes (voice)                                        |           8 |           4 |            9 |
+| Himself / Sherlock Holmes                                      |           1 |           0 |            1 |
+| Jimmy Ward / Sherlock Holmes                                   |           1 |           0 |            1 |
+| Matinee "Sherlock Holmes"                                      |           1 |           0 |            1 |
+| Sherlock Holmes (archive footage)                              |           1 |           0 |            5 |
+| Sherlock Holmes (extended cameo appearance)                    |           1 |           0 |            0 |
+| Sherlock Holmes (uncredited)                                   |           1 |           0 |            0 |
+| Sherlock Holmes (voice) / Шерлок Холмс (голос)                 |           1 |           0 |            0 |
+| Sherlock Holmes / Morris Flint                                 |           1 |           0 |            0 |
+| Sherlock Holmes II                                             |           1 |           0 |            0 |
+| Wirtin von Sherlock Holmes                                     |           1 |           0 |            0 |
+| Yuusaku Kudo / Sherlock Holmes (voice)                         |           1 |           0 |            0 |
++----------------------------------------------------------------+-------------+-------------+--------------+
++--------------------------------------------------+
+| SECTION                                          |
++--------------------------------------------------+
+| H1. T_WC_TMDB_CHARACTER: size and what is filled |
++--------------------------------------------------+
++-----------+--------------------------+------------------+------------+------------------+
+| N_STRINGS | WITH_CLASSIFIER_CATEGORY | WITH_ID_WIKIDATA | IS_EMPTY_1 | LAST_TIM_UPDATED |
++-----------+--------------------------+------------------+------------+------------------+
+|   1521051 |                        0 |                0 |    1521051 | NULL             |
++-----------+--------------------------+------------------+------------+------------------+
++---------------------+-----------+
+| CLASSIFIER_CATEGORY | N_STRINGS |
++---------------------+-----------+
+| NULL                |   1521051 |
++---------------------+-----------+
++--------------------------------------+
+| SECTION                              |
++--------------------------------------+
+| H2. Shape of the 1.5 million strings |
++--------------------------------------+
++-----------+--------------+------------+-----------------+--------------------+----------+-----------+
+| N_STRINGS | WITH_A_SLASH | WITH_VOICE | WITH_UNCREDITED | WITH_A_PARENTHESIS | NUMBERED | SELF_LIKE |
++-----------+--------------+------------+-----------------+--------------------+----------+-----------+
+|   1521051 |        42918 |      85061 |           56796 |             184938 |    15672 |      8390 |
++-----------+--------------+------------+-----------------+--------------------+----------+-----------+
++------------------------------------------------------------------------+
+| SECTION                                                                |
++------------------------------------------------------------------------+
+| H3. Strings by number of works, how many are played by several persons |
++------------------------------------------------------------------------+
++--------------+-----------+-----------------------------+-----------------------------+
+| WORKS_BUCKET | N_STRINGS | PLAYED_BY_2_PERSONS_OR_MORE | PLAYED_BY_5_PERSONS_OR_MORE |
++--------------+-----------+-----------------------------+-----------------------------+
+| 1            |   1322723 |                       11106 |                         797 |
+| 2            |    103340 |                       81715 |                         251 |
+| 3-4          |     49512 |                       43310 |                         728 |
+| 5-9          |     25508 |                       23484 |                       20856 |
+| 10-49        |     16337 |                       15432 |                       15008 |
+| 50+          |      3631 |                        3525 |                        3486 |
++--------------+-----------+-----------------------------+-----------------------------+
++----------------------------------------------------------------------------------------------------+
+| SECTION                                                                                            |
++----------------------------------------------------------------------------------------------------+
+| H4. Strings matched to exactly one Wikidata character: share of their works that Wikidata explains |
++----------------------------------------------------------------------------------------------------+
++------------------------------------------+-----------+---------------+---------------------------+
+| SHARE_EXPLAINED                          | N_STRINGS | WORKS_MATCHED | WORKS_CARRYING_THE_STRING |
++------------------------------------------+-----------+---------------+---------------------------+
+| 0 string absent from T_WC_TMDB_CHARACTER |      1330 |          1447 |                         0 |
+| 1 80 % or more                           |     19798 |         22623 |                     22619 |
+| 2 from 20 to 80 %                        |      8781 |         13955 |                     35312 |
+| 3 under 20 %                             |      3237 |          4044 |                    180215 |
++------------------------------------------+-----------+---------------+---------------------------+
++--------------------------------------------------------------+
+| SECTION                                                      |
++--------------------------------------------------------------+
+| H5. The 25 such strings with the most works left unexplained |
++--------------------------------------------------------------+
++------------------+---------------+---------------------------+--------------+
+| TMDB_STRING      | WORKS_MATCHED | WORKS_CARRYING_THE_STRING | PERSON_COUNT |
++------------------+---------------+---------------------------+--------------+
+| Police Man       |             1 |                      1774 |         1710 |
+| Nurse            |             1 |                      1731 |         1658 |
+| Host             |             1 |                      1224 |         1164 |
+| Detective        |             1 |                      1112 |         1093 |
+| Linda            |             1 |                       958 |          906 |
+| Jenny            |             1 |                       950 |          914 |
+| A-N-A            |             1 |                       929 |          791 |
+| Taxi Driver      |             3 |                       894 |          855 |
+| V.E.R.A.         |             1 |                       868 |          813 |
+| Self  (Narrator) |             1 |                       812 |          665 |
+| Man              |             1 |                       781 |          794 |
+| Gloria           |             1 |                       771 |          731 |
+| 'Olga'           |             1 |                       745 |          704 |
+| Betty            |             1 |                       741 |          697 |
+| Tina             |             1 |                       716 |          682 |
+| Monica           |             1 |                       708 |          670 |
+| Jerry            |             1 |                       689 |          648 |
+| Andrea           |             1 |                       686 |          645 |
+| Ivan             |             2 |                       684 |          637 |
+| Juan             |             1 |                       647 |          574 |
+| Sofia            |             1 |                       629 |          600 |
+| Lena             |             1 |                       625 |          595 |
+| Brian            |             1 |                       610 |          586 |
+| Receptionist     |             1 |                       610 |          607 |
+| Karl             |             1 |                       608 |          586 |
++------------------+---------------+---------------------------+--------------+
++------------------------------------------------------------+
+| SECTION                                                    |
++------------------------------------------------------------+
+| H6. Cast credits of today (T2S copies), movies then series |
++------------------------------------------------------------+
++--------------------+------------------+------------------+
+| MOVIE_CAST_CREDITS | WITH_A_CHARACTER | DISTINCT_STRINGS |
++--------------------+------------------+------------------+
+|            3482467 |          2848595 |          1335122 |
++--------------------+------------------+------------------+
++--------------------+------------------+------------------+
+| SERIE_CAST_CREDITS | WITH_A_CHARACTER | DISTINCT_STRINGS |
++--------------------+------------------+------------------+
+|             638439 |           560506 |           367508 |
++--------------------+------------------+------------------+
++--------------------------------------------+
+| SECTION                                    |
++--------------------------------------------+
+| I1. Characters by the ties that reach them |
++--------------------------------------------+
++-----------------------+------------+-------------+--------------------+
+| VIAS                  | CHARACTERS | IN_ONE_WORK | IN_2_WORKS_OR_MORE |
++-----------------------+------------+-------------+--------------------+
+| P1441                 |      15801 |       13794 |               2007 |
+| P1441+P453            |       9227 |        7667 |               1560 |
+| P453+P674             |       9067 |        5801 |               3266 |
+| P453                  |       8990 |        7682 |               1308 |
+| P1441+P453v           |       5568 |        4394 |               1174 |
+| P1441+P453+P674       |       3836 |        2618 |               1218 |
+| P1441+P674            |       2651 |        2223 |                428 |
+| P1441+P453v+P674      |       2114 |        1156 |                958 |
+| P674                  |       1368 |        1232 |                136 |
+| P453v                 |        876 |         739 |                137 |
+| P1441+P453+P453v+P674 |        490 |          30 |                460 |
+| P453v+P674            |        255 |         127 |                128 |
+| P1441+P453+P453v      |        232 |          10 |                222 |
+| P453+P453v+P674       |        199 |           6 |                193 |
+| P453+P453v            |        144 |           4 |                140 |
++-----------------------+------------+-------------+--------------------+
++-----------------------+-------------------------+----------------+
+| HOME                  | WIKIDATA_NAMES_AN_ACTOR | NO_ACTOR_NAMED |
++-----------------------+-------------------------+----------------+
+| 1 core_character      |                   25664 |          18939 |
+| 2 cached_item         |                    4120 |            237 |
+| 3 core_person         |                   11199 |            637 |
+| 4 core_movie_or_serie |                      13 |              5 |
+| 5 missing_everywhere  |                       2 |              2 |
++-----------------------+-------------------------+----------------+
++------------------------------------------------------+
+| SECTION                                              |
++------------------------------------------------------+
+| I2. English labels shared by several core characters |
++------------------------------------------------------+
++---------------+---------------------+---------------------+
+| LABELS_SHARED | CHARACTERS_INVOLVED | WORK_LINKS_INVOLVED |
++---------------+---------------------+---------------------+
+|          2049 |                5823 |               11557 |
++---------------+---------------------+---------------------+
++-----------+---------+------------+----------------------+
+| LABEL_EN  | N_ITEMS | WORK_LINKS | WORKS_OF_THE_LARGEST |
++-----------+---------+------------+----------------------+
+| Frank     |      15 |         15 |                    1 |
+| Alex      |      14 |         24 |                   11 |
+| Sam       |      14 |         17 |                    3 |
+| Max       |      12 |         21 |                    5 |
+| Anna      |      12 |         18 |                    7 |
+| Jack      |      12 |         14 |                    3 |
+| Charlie   |      12 |         12 |                    1 |
+| Raphael   |      11 |         40 |                   19 |
+| Eddie     |      11 |         12 |                    2 |
+| Stella    |      11 |         12 |                    2 |
+| King      |      10 |         15 |                    4 |
+| Ben       |      10 |         13 |                    4 |
+| Mary      |      10 |         12 |                    2 |
+| Liz       |      10 |         11 |                    2 |
+| Marie     |      10 |         11 |                    2 |
+| Sarah     |      10 |         11 |                    2 |
+| Tina      |      10 |         11 |                    2 |
+| Julie     |      10 |         10 |                    1 |
+| Larry     |      10 |         10 |                    1 |
+| Donatello |       9 |         37 |                   19 |
+| Leonardo  |       9 |         37 |                   19 |
+| Splinter  |       9 |         30 |                   15 |
+| James     |       9 |         29 |                   20 |
+| Michael   |       9 |         15 |                    7 |
+| Lilith    |       9 |         14 |                    4 |
+| Doctor    |       9 |         11 |                    3 |
+| Maria     |       9 |         11 |                    3 |
+| Jimmy     |       9 |         10 |                    2 |
+| Joe       |       9 |         10 |                    2 |
+| Coach     |       9 |          9 |                    1 |
++-----------+---------+------------+----------------------+
++------------------------------------------------------------------------+
+| SECTION                                                                |
++------------------------------------------------------------------------+
+| I3. Properties that tie two tied characters, same English label or not |
++------------------------------------------------------------------------+
++-------------+--------------+------------------------------------+-----------------------------+
+| ID_PROPERTY | N_STATEMENTS | BETWEEN_TWO_ITEMS_OF_THE_SAME_NAME | CHARACTERS_OF_A_SHARED_NAME |
++-------------+--------------+------------------------------------+-----------------------------+
+| P144        |          982 |                                435 |                         433 |
+| P11799      |          394 |                                302 |                         206 |
+| P1889       |          457 |                                195 |                         189 |
+| P4969       |          408 |                                170 |                         135 |
+| P735        |         1859 |                                124 |                         124 |
+| P460        |          440 |                                113 |                         111 |
+| P1074       |          135 |                                 76 |                          76 |
+| P138        |          283 |                                 66 |                          66 |
+| P941        |          510 |                                 64 |                          64 |
+| P106        |         5253 |                                 14 |                          14 |
+| P31         |         1236 |                                 12 |                          12 |
+| P175        |          689 |                                  7 |                           7 |
+| P1038       |         1892 |                                  3 |                           3 |
+| P5800       |         2703 |                                  2 |                           2 |
+| P3342       |         1916 |                                  2 |                           1 |
+| P725        |           93 |                                  2 |                           2 |
+| P461        |           14 |                                  2 |                           2 |
+| P10241      |            6 |                                  2 |                           2 |
+| P40         |         4646 |                                  1 |                           1 |
+| P22         |         2449 |                                  1 |                           1 |
++-------------+--------------+------------------------------------+-----------------------------+
++----------------------------------------------------------------------------+
+| SECTION                                                                    |
++----------------------------------------------------------------------------+
+| I4. The Joker on Wikidata: every tied character whose label holds the word |
++----------------------------------------------------------------------------+
++------------+-------------------+----------+------------------+-------+--------+--------+-----------------------+--------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| ID_CHAR    | LABEL_EN          | LABEL_FR | HOME             | WORKS | MOVIES | SERIES | VIAS                  | ONE_TO_ONE_CREDITS | TMDB_STRINGS                                                                                                                                                                             |
++------------+-------------------+----------+------------------+-------+--------+--------+-----------------------+--------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Q217533    | The Joker         | Joker    | 1 core_character |    31 |     21 |     10 | P1441+P453+P453v+P674 |                 12 | Jack Napier / The Joker / Thomas Wayne / Reporter 2 (voice) | Joker (voice) | Joker the Harlequin | The Joker | The Joker (voice) | The Joker / Fireman (voice) | Unseen Arkham Prisoner |
+| Q24049262  | The Joker         | NULL     | 1 core_character |     2 |      2 |      0 | P1441+P453+P674       |                  1 | Joker / Jack Napier                                                                                                                                                                      |
+| Q60429595  | The Joker         | NULL     | 1 core_character |     2 |      2 |      0 | P1441+P453            |                  2 | The Joker                                                                                                                                                                                |
+| Q62603901  | Joker             | Joker    | 1 core_character |     2 |      1 |      1 | P1441+P674            |                  0 | NULL                                                                                                                                                                                     |
+| Q111269978 | The Joker         | NULL     | 1 core_character |     1 |      1 |      0 | P1441+P453v+P674      |                  1 | Joker (voice)                                                                                                                                                                            |
+| Q125260530 | Jokermon          | NULL     | 1 core_character |     1 |      0 |      1 | P1441                 |                  0 | NULL                                                                                                                                                                                     |
+| Q12582340  | Kamen Rider Joker | NULL     | 1 core_character |     1 |      0 |      1 | P1441                 |                  0 | NULL                                                                                                                                                                                     |
+| Q42444227  | Joker Levy        | NULL     | 1 core_character |     1 |      1 |      0 | P1441+P453            |                  1 | Joker Levy                                                                                                                                                                               |
+| Q71336195  | Joker             | NULL     | 1 core_character |     1 |      1 |      0 | P453v                 |                  1 | The Joker (voice)                                                                                                                                                                        |
+| Q7743454   | The Joker         | le joker | 1 core_character |     1 |      1 |      0 | P1441+P453+P674       |                  1 | Joker                                                                                                                                                                                    |
+| Q80696022  | Joker             | NULL     | 1 core_character |     1 |      0 |      1 | P453v                 |                  0 | NULL                                                                                                                                                                                     |
++------------+-------------------+----------+------------------+-------+--------+--------+-----------------------+--------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
++----------------------------------------------------------+
+| SECTION                                                  |
++----------------------------------------------------------+
+| I5. What Wikidata ties to The Dark Knight (ID_MOVIE 155) |
++----------------------------------------------------------+
++-------+------------+-----------------------+------------------+-------+
+| VIA   | ID_CHAR    | LABEL_EN              | HOME             | WORKS |
++-------+------------+-----------------------+------------------+-------+
+| P1441 | Q159051    | Alfred Pennyworth     | 1 core_character |    35 |
+| P1441 | Q48893069  | Barbara Eileen Gordon | 1 core_character |     4 |
+| P1441 | Q2695156   | Batman                | 1 core_character |    66 |
+| P1441 | Q54808494  | Coleman Reese         | 1 core_character |     1 |
+| P1441 | Q121013883 | Douglas Fredericks    | 1 core_character |     4 |
+| P1441 | Q54808745  | Gambol                | 1 core_character |     1 |
+| P1441 | Q3000468   | Gillian B. Loeb       | 1 core_character |     5 |
+| P1441 | Q121135806 | Harvey Dent           | 1 core_character |     1 |
+| P1441 | Q6134747   | James Gordon, Jr.     | 1 core_character |     2 |
+| P1441 | Q116113    | Jim Gordon            | 1 core_character |    33 |
+| P1441 | Q159202    | Lucius Fox            | 1 core_character |    10 |
+| P1441 | Q2567497   | Rachel Dawes          | 1 core_character |     2 |
+| P1441 | Q2706880   | Sal Maroni            | 1 core_character |     7 |
+| P1441 | Q295375    | Scarecrow             | 1 core_character |     5 |
+| P1441 | Q7743454   | The Joker             | 1 core_character |     1 |
+| P1441 | Q217533    | The Joker             | 1 core_character |    31 |
+| P1441 | Q295599    | Two-Face              | 1 core_character |    25 |
+| P453  | Q159051    | Alfred Pennyworth     | 1 core_character |    35 |
+| P453  | Q78607187  | Bruce Wayne           | 1 core_character |     3 |
+| P453  | Q54808494  | Coleman Reese         | 1 core_character |     1 |
+| P453  | Q54808745  | Gambol                | 1 core_character |     1 |
+| P453  | Q3000468   | Gillian B. Loeb       | 1 core_character |     5 |
+| P453  | Q121135806 | Harvey Dent           | 1 core_character |     1 |
+| P453  | Q116113    | Jim Gordon            | 1 core_character |    33 |
+| P453  | Q159202    | Lucius Fox            | 1 core_character |    10 |
+| P453  | Q2567497   | Rachel Dawes          | 1 core_character |     2 |
+| P453  | Q2706880   | Sal Maroni            | 1 core_character |     7 |
+| P453  | Q295375    | Scarecrow             | 1 core_character |     5 |
+| P453  | Q7743454   | The Joker             | 1 core_character |     1 |
+| P674  | Q159051    | Alfred Pennyworth     | 1 core_character |    35 |
+| P674  | Q2695156   | Batman                | 1 core_character |    66 |
+| P674  | Q78607187  | Bruce Wayne           | 1 core_character |     3 |
+| P674  | Q54808494  | Coleman Reese         | 1 core_character |     1 |
+| P674  | Q54808745  | Gambol                | 1 core_character |     1 |
+| P674  | Q3000468   | Gillian B. Loeb       | 1 core_character |     5 |
+| P674  | Q121135806 | Harvey Dent           | 1 core_character |     1 |
+| P674  | Q116113    | Jim Gordon            | 1 core_character |    33 |
+| P674  | Q159202    | Lucius Fox            | 1 core_character |    10 |
+| P674  | Q2567497   | Rachel Dawes          | 1 core_character |     2 |
+| P674  | Q2706880   | Sal Maroni            | 1 core_character |     7 |
+| P674  | Q295375    | Scarecrow             | 1 core_character |     5 |
+| P674  | Q7743454   | The Joker             | 1 core_character |     1 |
++-------+------------+-----------------------+------------------+-------+
++-------------------------------------------------------------------------------+
+| SECTION                                                                       |
++-------------------------------------------------------------------------------+
+| I6. Links without a one-to-one credit: the credit found inside the named work |
++-------------------------------------------------------------------------------+
++-------+-----------------------------------+-----------------------------+-----------------------------------+---------------------------+-----------------+----------------------------+
+| KIND  | LINKS_WITHOUT_A_ONE_TO_ONE_CREDIT | CREDIT_SPELLED_AS_THE_LABEL | CREDIT_SPELLED_AS_IN_ANOTHER_WORK | CREDIT_CONTAINS_THE_LABEL | NO_CREDIT_FOUND | FOUND_WITH_SEVERAL_PERSONS |
++-------+-----------------------------------+-----------------------------+-----------------------------------+---------------------------+-----------------+----------------------------+
+| movie |                             15798 |                        1953 |                              1413 |                      2383 |           10049 |                        271 |
+| serie |                             32158 |                        1878 |                               540 |                      2126 |           27614 |                        106 |
+| NULL  |                             47956 |                        3831 |                              1953 |                      4509 |           37663 |                        377 |
++-------+-----------------------------------+-----------------------------+-----------------------------------+---------------------------+-----------------+----------------------------+
++------------------------------------------------------------------------------+
+| SECTION                                                                      |
++------------------------------------------------------------------------------+
+| I7. Core characters and portrayed persons: who ends with at least one credit |
++------------------------------------------------------------------------------+
++------------------+------------+----------------------+----------------------------+------------------+
+| HOME             | CHARACTERS | WITH_AN_EXACT_CREDIT | GAINED_INSIDE_A_NAMED_WORK | NO_CREDIT_AT_ALL |
++------------------+------------+----------------------+----------------------------+------------------+
+| 1 core_character |      44603 |                17640 |                       4819 |            22144 |
+| 3 core_person    |      11836 |                 8739 |                        173 |             2924 |
+| NULL             |      56439 |                26379 |                       4992 |            25068 |
++------------------+------------+----------------------+----------------------------+------------------+
++-----------------------------------------------------------------------------------------------+
+| SECTION                                                                                       |
++-----------------------------------------------------------------------------------------------+
+| I8. Strings matched to exactly one Wikidata character, by share explained and number of words |
++-----------------------------------------------------------------------------------------------+
++-------------------+-----------------+-----------+---------------+---------------------------+
+| SHARE_EXPLAINED   | WORDS           | N_STRINGS | WORKS_MATCHED | WORKS_CARRYING_THE_STRING |
++-------------------+-----------------+-----------+---------------+---------------------------+
+| 1 80 % or more    | 1 word          |      1311 |          1610 |                      1595 |
+| 1 80 % or more    | 2 words or more |     18487 |         21013 |                     21024 |
+| 2 from 20 to 80 % | 1 word          |      1361 |          2380 |                      6327 |
+| 2 from 20 to 80 % | 2 words or more |      7420 |         11575 |                     28985 |
+| 3 under 20 %      | 1 word          |      1683 |          2063 |                    141784 |
+| 3 under 20 %      | 2 words or more |      1554 |          1981 |                     38431 |
++-------------------+-----------------+-----------+---------------+---------------------------+
