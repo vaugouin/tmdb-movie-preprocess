@@ -1,0 +1,106 @@
+-- test-079-character-sql-timing.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-13 11:58:52 +0100
+--
++------+-------------+-------------+--------------+
+| PART | MOVIE_LINKS | SERIE_LINKS | PERSON_LINKS |
++------+-------------+-------------+--------------+
+| ROWS |       64587 |       46319 |        68718 |
++------+-------------+-------------+--------------+
++------+----------------------------+
+| PART | AT_TIME                    |
++------+----------------------------+
+| A0   | 2026-12-13 11:58:52.443162 |
++------+----------------------------+
++------+--------------+---------------------------+--------+---------------------------------------------------------------------------------------------------+-------------------------------+---------+--------------+------+------------------------------------+
+| id   | select_type  | table                     | type   | possible_keys                                                                                     | key                           | key_len | ref          | rows | Extra                              |
++------+--------------+---------------------------+--------+---------------------------------------------------------------------------------------------------+-------------------------------+---------+--------------+------+------------------------------------+
+|    1 | PRIMARY      | <derived2>                | ALL    | distinct_key                                                                                      | NULL                          | NULL    | NULL         | 315  | Using temporary; Using filesort    |
+|    1 | PRIMARY      | T_WC_T2S_PERSON           | eq_ref | PRIMARY                                                                                           | PRIMARY                       | 4       | cr.ID_PERSON | 1    |                                    |
+|    2 | DERIVED      | T_WC_T2S_PERSON_CHARACTER | ref    | IDX_T2S_PERSON_CHARACTER_NAME                                                                     | IDX_T2S_PERSON_CHARACTER_NAME | 1003    | const        | 98   | Using where; Using index           |
+|    3 | UNION        | T_WC_T2S_PERSON_MOVIE     | ref    | CAST_CHARACTER,CREDIT_TYPE,IDX_T2S_PERSON_MOVIE_CASTKEY_MOVIE,IDX_T2S_PERSON_MOVIE_CASTKEY_PERSON | CAST_CHARACTER                | 2403    | const        | 186  | Using index condition; Using where |
+|    4 | UNION        | T_WC_T2S_PERSON_SERIE     | ref    | CAST_CHARACTER,CREDIT_TYPE,IDX_T2S_PERSON_SERIE_CASTKEY_SERIE,IDX_T2S_PERSON_SERIE_CASTKEY_PERSON | CAST_CHARACTER                | 2403    | const        | 31   | Using index condition; Using where |
+| NULL | UNION RESULT | <union2,3,4>              | ALL    | NULL                                                                                              | NULL                          | NULL    | NULL         | NULL |                                    |
++------+--------------+---------------------------+--------+---------------------------------------------------------------------------------------------------+-------------------------------+---------+--------------+------+------------------------------------+
++------+---------------+
+| PART | ROWS_RETURNED |
++------+---------------+
+| A1   |            98 |
++------+---------------+
++------+----------------------------+
+| PART | AT_TIME                    |
++------+----------------------------+
+| A2   | 2026-12-13 11:58:52.450424 |
++------+----------------------------+
++------+--------------+--------------------------+--------+---------------------------------------------------------------------------------------------------+------------------------------+---------+-------------+------+------------------------------------+
+| id   | select_type  | table                    | type   | possible_keys                                                                                     | key                          | key_len | ref         | rows | Extra                              |
++------+--------------+--------------------------+--------+---------------------------------------------------------------------------------------------------+------------------------------+---------+-------------+------+------------------------------------+
+|    1 | PRIMARY      | <derived2>               | ALL    | distinct_key                                                                                      | NULL                         | NULL    | NULL        | 40   | Using temporary; Using filesort    |
+|    1 | PRIMARY      | T_WC_T2S_MOVIE           | eq_ref | PRIMARY                                                                                           | PRIMARY                      | 4       | cr.ID_MOVIE | 1    |                                    |
+|    2 | DERIVED      | T_WC_T2S_MOVIE_CHARACTER | ref    | IDX_T2S_MOVIE_CHARACTER_NAME                                                                      | IDX_T2S_MOVIE_CHARACTER_NAME | 1003    | const       | 1    | Using index condition              |
+|    3 | UNION        | T_WC_T2S_PERSON_MOVIE    | ref    | CAST_CHARACTER,CREDIT_TYPE,IDX_T2S_PERSON_MOVIE_CASTKEY_MOVIE,IDX_T2S_PERSON_MOVIE_CASTKEY_PERSON | CAST_CHARACTER               | 2403    | const       | 39   | Using index condition; Using where |
+| NULL | UNION RESULT | <union2,3>               | ALL    | NULL                                                                                              | NULL                         | NULL    | NULL        | NULL |                                    |
++------+--------------+--------------------------+--------+---------------------------------------------------------------------------------------------------+------------------------------+---------+-------------+------+------------------------------------+
++------+---------------+
+| PART | ROWS_RETURNED |
++------+---------------+
+| B1   |            40 |
++------+---------------+
++------+----------------------------+
+| PART | AT_TIME                    |
++------+----------------------------+
+| B2   | 2026-12-13 11:58:52.455782 |
++------+----------------------------+
++------+--------------+---------------------------+--------+---------------------------------------------------------------------------------------------------+------------------------------+---------+--------------------------------------------------+------+-----------------------------------------------------------+
+| id   | select_type  | table                     | type   | possible_keys                                                                                     | key                          | key_len | ref                                              | rows | Extra                                                     |
++------+--------------+---------------------------+--------+---------------------------------------------------------------------------------------------------+------------------------------+---------+--------------------------------------------------+------+-----------------------------------------------------------+
+|    1 | PRIMARY      | T_WC_T2S_COLLECTION       | ref    | PRIMARY,COLLECTION_NAME                                                                           | COLLECTION_NAME              | 1003    | const                                            | 1    | Using where; Using index; Using temporary; Using filesort |
+|    1 | PRIMARY      | T_WC_T2S_MOVIE_COLLECTION | ref    | ID_MOVIE,ID_T2S_COLLECTION                                                                        | ID_T2S_COLLECTION            | 4       | vaugouindb.T_WC_T2S_COLLECTION.ID_T2S_COLLECTION | 3    |                                                           |
+|    1 | PRIMARY      | <derived2>                | ref    | key2,distinct_key                                                                                 | key2                         | 4       | vaugouindb.T_WC_T2S_MOVIE_COLLECTION.ID_MOVIE    | 6    |                                                           |
+|    1 | PRIMARY      | T_WC_T2S_PERSON           | eq_ref | PRIMARY                                                                                           | PRIMARY                      | 4       | cr.ID_PERSON                                     | 1    |                                                           |
+|    2 | DERIVED      | T_WC_T2S_MOVIE_CHARACTER  | ref    | IDX_T2S_MOVIE_CHARACTER_NAME                                                                      | IDX_T2S_MOVIE_CHARACTER_NAME | 1003    | const                                            | 24   | Using index condition                                     |
+|    3 | UNION        | T_WC_T2S_PERSON_MOVIE     | ref    | CAST_CHARACTER,CREDIT_TYPE,IDX_T2S_PERSON_MOVIE_CASTKEY_MOVIE,IDX_T2S_PERSON_MOVIE_CASTKEY_PERSON | CAST_CHARACTER               | 2403    | const                                            | 45   | Using index condition; Using where                        |
+| NULL | UNION RESULT | <union2,3>                | ALL    | NULL                                                                                              | NULL                         | NULL    | NULL                                             | NULL |                                                           |
++------+--------------+---------------------------+--------+---------------------------------------------------------------------------------------------------+------------------------------+---------+--------------------------------------------------+------+-----------------------------------------------------------+
++------+---------------+
+| PART | ROWS_RETURNED |
++------+---------------+
+| C1   |             5 |
++------+---------------+
++------+----------------------------+
+| PART | AT_TIME                    |
++------+----------------------------+
+| C2   | 2026-12-13 11:58:52.458850 |
++------+----------------------------+
++------+--------------+--------------------------+--------+---------------------------------------------------------------------------------------------------+------------------------------+---------+--------------+------+------------------------------------+
+| id   | select_type  | table                    | type   | possible_keys                                                                                     | key                          | key_len | ref          | rows | Extra                              |
++------+--------------+--------------------------+--------+---------------------------------------------------------------------------------------------------+------------------------------+---------+--------------+------+------------------------------------+
+|    1 | PRIMARY      | <derived4>               | ALL    | distinct_key                                                                                      | NULL                         | NULL    | NULL         | 40   | Using temporary; Using filesort    |
+|    1 | PRIMARY      | m                        | eq_ref | PRIMARY                                                                                           | PRIMARY                      | 4       | cr2.ID_MOVIE | 1    |                                    |
+|    1 | PRIMARY      | <derived2>               | ref    | key1,distinct_key                                                                                 | key1                         | 4       | cr2.ID_MOVIE | 10   | Distinct                           |
+|    4 | DERIVED      | T_WC_T2S_MOVIE_CHARACTER | ref    | IDX_T2S_MOVIE_CHARACTER_NAME                                                                      | IDX_T2S_MOVIE_CHARACTER_NAME | 1003    | const        | 1    | Using index condition              |
+|    5 | UNION        | T_WC_T2S_PERSON_MOVIE    | ref    | CAST_CHARACTER,CREDIT_TYPE,IDX_T2S_PERSON_MOVIE_CASTKEY_MOVIE,IDX_T2S_PERSON_MOVIE_CASTKEY_PERSON | CAST_CHARACTER               | 2403    | const        | 39   | Using index condition; Using where |
+| NULL | UNION RESULT | <union4,5>               | ALL    | NULL                                                                                              | NULL                         | NULL    | NULL         | NULL |                                    |
+|    2 | DERIVED      | T_WC_T2S_MOVIE_CHARACTER | ref    | IDX_T2S_MOVIE_CHARACTER_NAME                                                                      | IDX_T2S_MOVIE_CHARACTER_NAME | 1003    | const        | 94   | Using index condition              |
+|    3 | UNION        | T_WC_T2S_PERSON_MOVIE    | ref    | CAST_CHARACTER,CREDIT_TYPE,IDX_T2S_PERSON_MOVIE_CASTKEY_MOVIE,IDX_T2S_PERSON_MOVIE_CASTKEY_PERSON | CAST_CHARACTER               | 2403    | const        | 20   | Using index condition; Using where |
+| NULL | UNION RESULT | <union2,3>               | ALL    | NULL                                                                                              | NULL                         | NULL    | NULL         | NULL |                                    |
++------+--------------+--------------------------+--------+---------------------------------------------------------------------------------------------------+------------------------------+---------+--------------+------+------------------------------------+
++------+---------------+
+| PART | ROWS_RETURNED |
++------+---------------+
+| D1   |             2 |
++------+---------------+
++------+----------------------------+
+| PART | AT_TIME                    |
++------+----------------------------+
+| D2   | 2026-12-13 11:58:52.463570 |
++------+----------------------------+
++------+---------------+
+| PART | ROWS_RETURNED |
++------+---------------+
+| E1   |            98 |
++------+---------------+
++------+----------------------------+
+| PART | AT_TIME                    |
++------+----------------------------+
+| E2   | 2026-12-13 11:59:30.945670 |
++------+----------------------------+
