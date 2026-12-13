@@ -1,0 +1,71 @@
+-- check-080-name-fr.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-13 05:48:37 +0100
+--
++------------+-----------+---------+-----------+--------------+
+| N_KEYWORDS | N_NAME_FR | N_STALE | N_TOPIC_1 | N_TOPIC_NULL |
++------------+-----------+---------+-----------+--------------+
+|     109140 |    109118 |       0 |     15223 |        18814 |
++------------+-----------+---------+-----------+--------------+
++----------+-----------------+
+| N_TOPICS | N_TOPIC_NAME_FR |
++----------+-----------------+
+|    14718 |           14718 |
++----------+-----------------+
++------------+------------------------+--------------------------+
+| ID_KEYWORD | NAME                   | NAME_FR                  |
++------------+------------------------+--------------------------+
+|     263548 | short film             | court métrage            |
+|     187056 | woman director         | réalisatrice             |
+|        818 | based on novel or book | adaptation d'un roman    |
+|       9840 | romance                | romance                  |
+|     158718 | lgbt                   | lgbt                     |
+|     210024 | anime                  | anime                    |
+|       9826 | murder                 | meurtre                  |
+|     258533 | gay theme              | homosexualité            |
+|       5565 | biography              | biographie               |
+|     181429 | lost film              | film perdu               |
+|     159551 | pink film              | pinku eiga               |
+|     155477 | softcore               | érotique softcore        |
+|     154802 | silent film            | film muet                |
+|      10683 | coming of age          | passage à l'âge adulte   |
+|       9672 | based on true story    | inspiré de faits réels   |
+|       6054 | friendship             | amitié                   |
+|      18035 | family                 | famille                  |
+|       4344 | musical                | comédie musicale         |
+|       6075 | sports                 | sport                    |
+|       9716 | stand-up comedy        | stand-up                 |
+|     207317 | christmas              | noël                     |
+|       9748 | revenge                | vengeance                |
+|       1956 | world war ii           | seconde guerre mondiale  |
+|     163053 | found footage          | found footage            |
+|      11162 | miniseries             | mini-série               |
++------------+------------------------+--------------------------+
++------------+----------------------------------+--------------------------------------+
+| ID_KEYWORD | NAME                             | NAME_FR                              |
++------------+----------------------------------+--------------------------------------+
+|     246376 | local man                        | homme du coin                        |
+|     201284 | production                       | production                           |
+|     357206 | guaracha                         | guaracha                             |
+|     194005 | escape from a mental institution | évasion d'un hôpital psychiatrique   |
+|     381324 | david edelstien                  | david edelstien                      |
+|     301004 | nightmares                       | cauchemars                           |
+|     260147 | luzes                            | luzes                                |
+|       5692 | stetson                          | stetson                              |
+|     349179 | bora kose                        | bora kose                            |
+|     371037 | rechercheur                      | enquêteur                            |
+|     358289 | zafer bayramı                    | zafer bayramı                        |
+|        665 | uss enterprise-a                 | USS Enterprise-A                     |
+|     384808 | medical mystery                  | mystère médical                      |
+|     375528 | tayo                             | tayo                                 |
+|     361342 | social aspects                   | aspects sociaux                      |
+|     174063 | slip                             | combinaison-jupon                    |
+|       4617 | insurance fraud                  | fraude à l'assurance                 |
+|     256003 | soul sword                       | épée de l'âme                        |
+|     200201 | snowplow                         | chasse-neige                         |
+|     356283 | improvised management            | gestion improvisée                   |
+|       5824 | video surveillance               | vidéosurveillance                    |
+|     311371 | psychological violence           | violence psychologique               |
+|     253599 | russian intelligence officer     | officier du renseignement russe      |
+|     347173 | aldi                             | aldi                                 |
+|     353719 | asmm                             | asmm                                 |
++------------+----------------------------------+--------------------------------------+
