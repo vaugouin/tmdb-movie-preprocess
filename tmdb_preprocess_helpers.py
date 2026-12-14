@@ -5933,6 +5933,15 @@ ORDER BY ID_KEYWORD, RN, TITLE_KIND """
     return arrtitles
 
 
+def f_foldfrench(strtext):
+    """A French name folded for comparison: lowercase, accents removed, spaces collapsed,
+    close to what utf8mb4_unicode_ci treats as equal ("Alpes" and "alpes", "noël" and
+    "noel"). Empty for None."""
+    strnorm = unicodedata.normalize("NFKD", strtext or "")
+    strnorm = "".join(ch for ch in strnorm if not unicodedata.combining(ch))
+    return " ".join(strnorm.casefold().split())
+
+
 def f_keywordtopicdecisionready(cursor):
     """True when migration-080-topic-decision-usage is applied (T_WC_TMDB_KEYWORD
     .TOPIC_DECISION_USAGE and TOPIC_DECISION_SOURCE). Without it, process 81 classifies new
@@ -6080,8 +6089,9 @@ def f_keywordtopicrun(cursor, connection, strapikey, strmodel, strthinking, lngc
     series, then re-examine the rejected keywords whose usage has grown (see
     INT_KEYWORD_TOPIC_REEXAM_MIN_USAGE), new keywords first, then most used first. Process 3
     turns the accepted ones into topics. Returns ``(lngaccepted, lngrejected, lngskipped,
-    arrusage, lngreexamined, lngreaccepted)``; the first three count new and re-examined
-    keywords together.
+    arrusage, lngreexamined, lngreaccepted, lngtwinheld)``; the first three count new and
+    re-examined keywords together, ``lngtwinheld`` the accepted keywords not written because
+    another keyword of the run already took their French name (twin guard below).
 
     A new keyword's write only fills a NULL flag, and a re-examination only replaces a 0:
     an accepted keyword is never demoted, and a decision marked 'human' (review screen
@@ -6106,8 +6116,20 @@ def f_keywordtopicrun(cursor, connection, strapikey, strmodel, strthinking, lngc
         AND COALESCE(t.NT, 0) >= {int(INT_KEYWORD_TOPIC_REEXAM_FACTOR)} * COALESCE(k.TOPIC_DECISION_USAGE, t.NT)))"""
     else:
         strwhere = f"k.USED_FOR_T2S_TOPIC IS NULL AND u.N >= {int(lngminusage)}"
+    # Twin guard (TMDB-MOVIE-PREPROCESS-082, 2026-12-14). TMDb holds one subject under several
+    # keywords ("hitman" and "hitmen", "boxe" and "boxing", "alpinismo" and "mountaineering"),
+    # and each accepted one became a topic of its own, splitting the films of the subject: the
+    # census of 2026-12-14 found 1,195 French names shared by 2,673 live topics. Until a merge
+    # rule folds such keywords into one topic, a keyword whose French name (NAME_FR, process 80)
+    # is already the French name of a live keyword topic is not classified at all: its flag
+    # stays as it is (NULL, or 0 for a rejected one), so it comes back once the guard is lifted.
+    # The test is on the French name because Claude gives plurals, spellings and other
+    # languages the same French tag; it also holds back a few homonyms ("campaign" and
+    # "countryside" both give "campagne"), a cost accepted until the merge rule judges pairs.
+    # A keyword created since the last run has no NAME_FR yet (process 80 runs after 81) and
+    # escapes the guard; it reaches 5 works days later, translated by then.
     cursor.execute(f"""
-SELECT k.ID_KEYWORD, k.NAME, u.N, COALESCE(t.NT, 0) AS NT,
+SELECT k.ID_KEYWORD, k.NAME, k.NAME_FR, u.N, COALESCE(t.NT, 0) AS NT,
        (k.USED_FOR_T2S_TOPIC IS NOT NULL) AS REEXAM FROM T_WC_TMDB_KEYWORD k
 INNER JOIN (
     SELECT ID_KEYWORD, COUNT(*) AS N FROM (
@@ -6129,7 +6151,13 @@ LEFT JOIN (
           AND s.ID_WIKIDATA IS NOT NULL AND s.ID_WIKIDATA <> ''
     ) lt GROUP BY ID_KEYWORD
 ) t ON t.ID_KEYWORD = k.ID_KEYWORD
+LEFT JOIN (
+    SELECT DISTINCT TOPIC_NAME_FR AS NAME_FR FROM T_WC_T2S_TOPIC
+    WHERE TOPIC_SOURCE = 'keyword' AND COALESCE(DELETED, 0) = 0
+      AND TOPIC_NAME_FR IS NOT NULL AND TOPIC_NAME_FR <> ''
+) tw ON tw.NAME_FR = k.NAME_FR
 WHERE COALESCE(k.DELETED, 0) = 0 AND k.NAME IS NOT NULL AND k.NAME <> ''
+  AND tw.NAME_FR IS NULL
   AND {strwhere}
 ORDER BY (k.USED_FOR_T2S_TOPIC IS NULL) DESC, u.N DESC, k.ID_KEYWORD ASC
 LIMIT {int(lngcap)} """)
@@ -6138,12 +6166,19 @@ LIMIT {int(lngcap)} """)
     # The topic usage is what TOPIC_DECISION_USAGE records; "n" shown to the model stays the
     # count of all works, as for every decision since 2026-12-12.
     arrusagebyid = {row['ID_KEYWORD']: int(row['NT']) for row in arrrows}
+    # The same guard inside the run: two keywords sent together with one French name
+    # ("alpen" and "alpi", both "alpes") would both become topics. The first accepted, in
+    # the order of the selection (new keywords, then most used), keeps the name; a later one
+    # is not written. Case and accents are folded, as the column collation does.
+    arrfrbyid = {row['ID_KEYWORD']: f_foldfrench(row['NAME_FR']) for row in arrrows}
+    setfrtaken = set()
     print(f"81: {len(arrrows)} keyword(s) to classify, {len(arrreexam)} of them rejected before and re-examined (min usage {lngminusage}, cap {lngcap}, model {strmodel}, {strexamples.count(chr(10)) + 1} examples)")
     lngaccepted = 0
     lngrejected = 0
     lngskipped = 0
     lngreexamined = 0
     lngreaccepted = 0
+    lngtwinheld = 0
     arrusage = {}
     for intstart in range(0, len(arrrows), INT_KEYWORD_TOPIC_CHUNK):
         arrchunk = arrrows[intstart:intstart + INT_KEYWORD_TOPIC_CHUNK]
@@ -6164,6 +6199,13 @@ LIMIT {int(lngcap)} """)
             continue
         for lngid, (strcategory, inttopic) in arrresult.items():
             boore = lngid in arrreexam
+            strfr = arrfrbyid.get(lngid, "")
+            if inttopic == 1 and strfr:
+                if strfr in setfrtaken:
+                    lngtwinheld += 1
+                    print(f"81: keyword {lngid} held back, its French name is already taken in this run")
+                    continue
+                setfrtaken.add(strfr)
             strguard = ("USED_FOR_T2S_TOPIC = 0 AND COALESCE(TOPIC_DECISION_SOURCE, '') <> 'human'"
                         if boore else "USED_FOR_T2S_TOPIC IS NULL")
             if boodecision:
@@ -6196,8 +6238,8 @@ LIMIT {int(lngcap)} """)
         lngskipped += len(arrchunk) - len(arrresult)
         telemetry.position(recordid=arrchunk[-1]['ID_KEYWORD'], currentvalue=arrchunk[-1]['NAME'], currentprocess="81: classify keywords as topics", increment=False)
         telemetry.set_processed(intstart + len(arrchunk))
-        print(f"81: chunk {intstart // INT_KEYWORD_TOPIC_CHUNK + 1}: {len(arrresult)} valid of {len(arrchunk)} ({lnginvalid} rejected), accepted {lngaccepted}, rejected {lngrejected}, re-examined {lngreexamined} ({lngreaccepted} accepted), cost so far ${f_claudecost(arrusage):.2f}")
-    return lngaccepted, lngrejected, lngskipped, arrusage, lngreexamined, lngreaccepted
+        print(f"81: chunk {intstart // INT_KEYWORD_TOPIC_CHUNK + 1}: {len(arrresult)} valid of {len(arrchunk)} ({lnginvalid} rejected), accepted {lngaccepted}, rejected {lngrejected}, re-examined {lngreexamined} ({lngreaccepted} accepted), twins held {lngtwinheld}, cost so far ${f_claudecost(arrusage):.2f}")
+    return lngaccepted, lngrejected, lngskipped, arrusage, lngreexamined, lngreaccepted, lngtwinheld
 
 
 def f_topicnamefrcopy(cursor, connection):
