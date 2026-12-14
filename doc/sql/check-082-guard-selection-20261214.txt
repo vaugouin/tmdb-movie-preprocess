@@ -1,0 +1,8 @@
+-- check-082-guard-selection.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-14 10:26:27 +0100
+--
++----------+-------------+
+| NEW_SENT | REEXAM_SENT |
++----------+-------------+
+|        2 |         259 |
++----------+-------------+
