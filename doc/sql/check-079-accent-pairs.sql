@@ -61,3 +61,17 @@ WHERE l.ID_CHARACTER IN (22042, 30655, 21864, 37646, 22070, 30626, 16889, 41255,
   AND COALESCE(l.DELETED, 0) = 0
 ORDER BY 1, 5
 LIMIT 200;
+
+-- 5. The names of the twelve characters that look like the pair names, with their source and
+-- whether they resolve: a name of one character that came from a folded item of another (an
+-- alias of "Jamie Moriarty", the Irene Adler of the series Elementary, folded into Professor
+-- Moriarty) would show here under the wrong character.
+SELECT a.ID_CHARACTER, a.ALIAS_NAME, a.ALIAS_LANGUAGE, a.ALIAS_SOURCE, a.CREDIT_WORK_COUNT,
+       a.LINKED_WORK_COUNT, a.IS_RESOLVABLE, a.CHARACTER_WORK_COUNT
+FROM T_WC_T2S_CHARACTER_ALIAS a
+WHERE a.ID_CHARACTER IN (22042, 30655, 21864, 37646, 22070, 30626, 16889, 41255, 29666, 29667, 22033, 57206)
+  AND COALESCE(a.DELETED, 0) = 0
+  AND (a.ALIAS_NAME LIKE '%adler%' OR a.ALIAS_NAME LIKE '%roshi%' OR a.ALIAS_NAME LIKE '%afant%'
+       OR a.ALIAS_NAME LIKE 'bato%' OR a.ALIAS_NAME LIKE '%lisabeth%' OR a.ALIAS_NAME LIKE '%dicis%'
+       OR a.ALIAS_NAME LIKE '%medici%')
+ORDER BY a.ALIAS_NAME, a.ID_CHARACTER;
