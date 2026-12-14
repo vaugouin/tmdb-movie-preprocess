@@ -1,0 +1,141 @@
+-- check-079-model-step-sizing.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-14 09:11:01 +0100
+--
++--------------------+------------+-------------------------------------+-----------+
+| NAMES_SWITCHED_OFF | CHARACTERS | CHARACTERS_LEFT_WITHOUT_A_NAME_ROWS | FROM_TMDB |
++--------------------+------------+-------------------------------------+-----------+
+|                216 |        194 |                                   3 |        17 |
++--------------------+------------+-------------------------------------+-----------+
++--------------------------------------------+--------------+--------------+--------------------------------------------------+-------+-----------------+--------------------------------------------+-------------+---------------+----------------+
+| ALIAS_NAME                                 | ALIAS_SOURCE | ID_CHARACTER | CHARACTER_NAME                                   | WORKS | LABEL_CHARACTER | LABEL_OF                                   | LABEL_WORKS | LABEL_BEARERS | HAS_OTHER_NAME |
++--------------------------------------------+--------------+--------------+--------------------------------------------------+-------+-----------------+--------------------------------------------+-------------+---------------+----------------+
+| Lumpjaw                                    | tmdb         |         8003 | Mickey Mouse                                     |   199 |            9164 | Lumpjaw                                    |           1 |             1 |              1 |
+| Watson                                     | alias        |        22716 | Dr. Watson                                       |   187 |           24532 | Watson                                     |           1 |             1 |              1 |
+| Kal                                        | alias        |        55331 | Superman                                         |    82 |            4697 | Kal                                        |           1 |             2 |              1 |
+| Caius Julius Caesar                        | alias        |          940 | Julius Caesar                                    |    73 |           45745 | Gaius Julius Caesar                        |           1 |             1 |              1 |
+| Arthur Pendragon                           | alias        |        41834 | King Arthur                                      |    68 |           19789 | Arthur Pendragon                           |           1 |             2 |              1 |
+| Victoria du Royaume-Uni                    | alias        |        57458 | Victoria                                         |    67 |            7130 | Victoria, Princess Royal                   |           4 |             2 |              1 |
+| Queen Anne                                 | alias        |        19642 | Anne of Austria                                  |    66 |            4842 | Queen Anne                                 |           1 |             1 |              1 |
+| Koba                                       | alias        |        56235 | Joseph Stalin                                    |    65 |           46482 | Koba                                       |           3 |             1 |              1 |
+| Diana Prince                               | alias        |        34990 | Wonder Woman                                     |    57 |           44702 | Diana Prince                               |           5 |             1 |              1 |
+| Jésus de Nazareth                          | alias        |        32790 | Jesus Christ                                     |    51 |           44219 | historical Jesus                           |           1 |             1 |              1 |
+| Bess Throckmorton                          | tmdb         |        53423 | Elizabeth I of England                           |    49 |           12947 | Elizabeth Raleigh                          |           2 |             1 |              1 |
+| Father Christmas                           | alias        |        33680 | Santa Claus                                      |    49 |           20150 | Father Christmas                           |           1 |             1 |              1 |
+| Dryad                                      | alias        |        24859 | The Joker                                        |    47 |            4598 | Dryad                                      |           1 |             1 |              1 |
+| Red Hood                                   | alias        |        24859 | The Joker                                        |    47 |           24645 | Red Hood                                   |           1 |             1 |              1 |
+| Jean-François Paul de Gondi                | tmdb         |        12142 | Cardinal Richelieu                               |    45 |           35564 | Jean François Paul de Gondi                |           2 |             1 |              1 |
+| Nightwing                                  | alias        |        51600 | Dick Grayson                                     |    44 |           52504 | Nightwing                                  |           2 |             1 |              1 |
+| Clorinda                                   | alias        |        57918 | Maid Marian                                      |    38 |           21909 | Clorinda                                   |           2 |             1 |              1 |
+| La Pucelle                                 | alias        |        53466 | Joan of Arc                                      |    37 |            5516 | La Pucelle                                 |           1 |             1 |              1 |
+| Irene Adler                                | alias        |        30655 | Professor Moriarty                               |    34 |           22042 | Irene Adler                                |          12 |             1 |              1 |
+| Prince Jean                                | alias        |        11775 | John, King of England                            |    34 |           35038 | Prince John                                |           1 |             1 |              1 |
+| Gaius Caesar                               | alias        |        16603 | Augustus                                         |    32 |           32544 | Gaius Caesar                               |           1 |             1 |              1 |
+| Gaius Julius Caesar                        | alias        |        16603 | Augustus                                         |    32 |           45745 | Gaius Julius Caesar                        |           1 |             1 |              1 |
+| Gaius Octavian                             | alias        |        16603 | Augustus                                         |    32 |           45746 | Gaius Octavian                             |           1 |             1 |              1 |
+| Green Lantern                              | alias        |        26093 | Hal Jordan                                       |    31 |           34341 | Green Lantern                              |           2 |             1 |              1 |
+| Spectre                                    | alias        |        26093 | Hal Jordan                                       |    31 |           43317 | Spectre                                    |           3 |             1 |              1 |
+| Batgirl                                    | alias        |        23116 | Barbara Gordon                                   |    28 |           54501 | Batgirl                                    |           2 |             1 |              1 |
+| Oracle                                     | alias        |        23116 | Barbara Gordon                                   |    28 |           27212 | Oracle                                     |           3 |             2 |              1 |
+| Jackal                                     | alias        |        55335 | Spider-Man                                       |    26 |           48499 | Jackal                                     |           3 |             1 |              1 |
+| Spidey                                     | alias        |        55335 | Spider-Man                                       |    26 |           40939 | Spidey                                     |           1 |             1 |              1 |
+| Indy                                       | alias        |        19409 | Indiana Jones                                    |    25 |           14542 | Indy                                       |           1 |             1 |              1 |
+| Penguin                                    | alias        |        37177 | The Penguin                                      |    25 |            2940 | Penguin                                    |           1 |             1 |              1 |
+| Dias                                       | alias        |        35076 | Zeus                                             |    23 |           16822 | Dias                                       |           1 |             1 |              1 |
+| Roshi                                      | alias        |        21864 | Master Roshi                                     |    23 |           37646 | Roushi                                     |           2 |             1 |              1 |
+| Brainy                                     | alias        |        47514 | Brainiac                                         |    22 |           56909 | Brainy                                     |           1 |             1 |              1 |
+| Richard I                                  | alias        |        38345 | Richard I of England                             |    22 |           15600 | Richard I                                  |           2 |             1 |              1 |
+| Super Sonic                                | alias        |        22944 | Sonic the Hedgehog                               |    21 |            2370 | Super Sonic                                |           1 |             2 |              1 |
+| Boogeyman                                  | alias        |        19211 | Michael Myers                                    |    20 |           40448 | Boogeyman                                  |           1 |             1 |              1 |
+| Henri Ducard                               | alias        |        20242 | Ra's al Ghul                                     |    20 |           33479 | Henri Ducard                               |           1 |             1 |              1 |
+| Huckleberry Hound                          | tmdb         |        57585 | Yogi Bear                                        |    20 |           46099 | Huckleberry Hound                          |           6 |             1 |              1 |
+| Michaelangelo                              | alias        |        34118 | Michelangelo                                     |    20 |              42 | Michaelangelo                              |           1 |             1 |              1 |
+| Nosey                                      | alias        |        12575 | Arthur Wellesley, 1st Duke of Wellington         |    20 |           13915 | Nosey                                      |           1 |             1 |              1 |
+| Edward Hyde                                | alias        |        41204 | Mr Hyde                                          |    17 |           34791 | Edward Hyde, 1st Earl of Clarendon         |           2 |             1 |              1 |
+| le fantôme                                 | alias        |        22207 | The Ghost                                        |    17 |           37013 | Phantom                                    |           2 |             1 |              1 |
+| Marie d'Angleterre                         | alias        |        55860 | Mary I                                           |    17 |           47343 | Mary Tudor                                 |           4 |             1 |              1 |
+| Mary Tudor                                 | alias        |        55860 | Mary I                                           |    17 |           47343 | Mary Tudor                                 |           4 |             1 |              1 |
+| Temujin                                    | alias        |        53414 | Genghis Khan                                     |    17 |           37821 | Temujin                                    |           1 |             1 |              1 |
+| Hamato Yoshi                               | alias        |        24071 | Splinter                                         |    16 |            1749 | Hamato Yoshi                               |           1 |             2 |              1 |
+| Hank Henshaw                               | alias        |        52154 | Martian Manhunter                                |    16 |           56880 | Hank Henshaw                               |           1 |             1 |              1 |
+| Changeling                                 | alias        |        46965 | Beast Boy                                        |    15 |           36139 | Changeling                                 |           1 |             1 |              1 |
+| La Dame du Lac                             | alias        |        56231 | Lady of the Lake                                 |    14 |            2012 | La Dame du lac                             |           3 |             1 |              1 |
+| Nimue                                      | alias        |        56231 | Lady of the Lake                                 |    14 |             563 | Nimue                                      |           6 |             1 |              1 |
+| Pluton                                     | alias        |        38180 | Hades                                            |    14 |           19725 | Pluto                                      |           2 |             1 |              1 |
+| Vlad Dracula                               | alias        |        41219 | Vlad the Impaler                                 |    14 |           45532 | Vlad Dracula                               |           2 |             1 |              1 |
+| Vlad III                                   | alias        |        41219 | Vlad the Impaler                                 |    14 |           15292 | Vlad III                                   |           1 |             1 |              1 |
+| Archangel Gabriel                          | alias        |        55806 | Gabriel                                          |    13 |           14269 | Archangel Gabriel                          |           1 |             1 |              1 |
+| Frank Castle Jr.                           | alias        |        53633 | Punisher                                         |    13 |            6602 | Frank Castle Jr.                           |           1 |             1 |              1 |
+| Jibril                                     | alias        |        55806 | Gabriel                                          |    13 |            6888 | Jibril                                     |           1 |             1 |              1 |
+| Louise Françoise Le Blanc de la Vallière   | alias        |        25887 | Louise de La Vallière                            |    13 |           47776 | Louise Françoise le Blanc de la Vallière   |           1 |             1 |              1 |
+| Neptune                                    | alias        |        38118 | Poseidon                                         |    13 |           48433 | Neptune                                    |           1 |             1 |              1 |
+| Prince Louis of Battenberg                 | alias        |        20049 | Louis Mountbatten, 1st Earl Mountbatten of Burma |    13 |           46948 | Prince Louis of Battenberg                 |           1 |             1 |              1 |
++--------------------------------------------+--------------+--------------+--------------------------------------------------+-------+-----------------+--------------------------------------------+-------------+---------------+----------------+
++--------------+-----------------------+
+| FOLDED_ITEMS | CHARACTERS_WITH_FOLDS |
++--------------+-----------------------+
+|          683 |                   471 |
++--------------+-----------------------+
++-------+------------------+-----------+------------+
+| KIND  | WORDS_1_OR_2PLUS | QUESTIONS | CHARACTERS |
++-------+------------------+-----------+------------+
+| movie |                1 |     10226 |       2972 |
+| movie |                2 |     10804 |       5341 |
+| movie |             NULL |     21030 |       8095 |
+| serie |                1 |      1734 |       1079 |
+| serie |                2 |      2556 |       1918 |
+| serie |             NULL |      4290 |       2947 |
+| NULL  |             NULL |     25320 |       9179 |
++-------+------------------+-----------+------------+
++--------------+-----------------+--------------+----------------+
+| ID_CHARACTER | CHARACTER_NAME  | LINKED_WORKS | UNLINKED_WORKS |
++--------------+-----------------+--------------+----------------+
+|        33680 | Santa Claus     |           49 |            176 |
+|        33916 | Julius the Cat  |           48 |            147 |
+|        44235 | Napoleon        |           84 |            139 |
+|        16603 | Augustus        |           32 |            111 |
+|         8557 | Heracles        |           22 |             91 |
+|        27023 | Prince Hamlet   |           32 |             88 |
+|        21485 | Tarzan          |           25 |             82 |
+|        56857 | Abraham Lincoln |           30 |             81 |
+|        49594 | Cleopatra       |           23 |             79 |
+|        24859 | The Joker       |           47 |             74 |
+|        22750 | Merlin          |           45 |             74 |
+|        22133 | Ophelia         |           29 |             74 |
+|        38247 | Achilles        |           12 |             72 |
+|        32790 | Jesus Christ    |           51 |             72 |
+|        33142 | Ash Ketchum     |           22 |             71 |
+|        24806 | King Kong       |           17 |             67 |
+|        22542 | Lucifer         |           18 |             65 |
+|        34219 | Count Dracula   |          123 |             65 |
+|        22191 | King Claudius   |           29 |             64 |
+|        35076 | Zeus            |           23 |             61 |
+|        22716 | Dr. Watson      |          187 |             60 |
+|         3268 | Barbie          |           46 |             60 |
+|        55331 | Superman        |           82 |             56 |
+|        27125 | M               |           26 |             55 |
+|        24412 | Emmanuelle      |           19 |             54 |
+|         3501 | Sylvester       |           16 |             54 |
+|        41376 | Billy the Kid   |           13 |             50 |
+|          521 | Macbeth         |           25 |             49 |
+|        14256 | Aladdin         |           12 |             47 |
+|        56235 | Joseph Stalin   |           65 |             47 |
+|        14968 | Cinderella      |           16 |             46 |
+|        36830 | Hippolyta       |           15 |             45 |
+|        33574 | Horatio         |           24 |             44 |
+|        27278 | Laertes         |           27 |             41 |
+|        49249 | Tweety          |           13 |             40 |
+|        56493 | Nami            |           11 |             38 |
+|        19853 | Cicero          |            9 |             38 |
+|        38188 | Hermes          |           16 |             38 |
+|        42384 | Odysseus        |           16 |             38 |
+|        30992 | Q               |           24 |             37 |
++--------------+-----------------+--------------+----------------+
++--------+------------+-------+
+| BUCKET | CHARACTERS | WORKS |
++--------+------------+-------+
+| 1      |       4835 |  4835 |
+| 2-5    |       3586 |  9826 |
+| 6-30   |        709 |  7672 |
+| 31-100 |         45 |  2414 |
+| 100+   |          4 |   573 |
++--------+------------+-------+

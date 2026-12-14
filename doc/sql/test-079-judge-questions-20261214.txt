@@ -1,0 +1,113 @@
+-- test-079-judge-questions.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-14 09:28:54 +0100
+--
++-------+---------------------+
+| PART  | AT_TIME             |
++-------+---------------------+
+| START | 2026-12-14 09:28:55 |
++-------+---------------------+
++--------------+----------------------------------------------+------+
+| ID_CHARACTER | TITLE                                        | YEAR |
++--------------+----------------------------------------------+------+
+|            1 | Captain Tsubasa                              | 1983 |
+|            2 | Harry Potter and the Deathly Hallows: Part 2 | 2011 |
+|            2 | Harry Potter and the Prisoner of Azkaban     | 2004 |
+|            2 | Harry Potter and the Goblet of Fire          | 2005 |
+|            2 | Harry Potter and the Order of the Phoenix    | 2007 |
+|            2 | Harry Potter and the Deathly Hallows: Part 1 | 2010 |
+|            2 | Harry Potter and the Half-Blood Prince       | 2009 |
+|            3 | Signal Fires of Shanghai                     | 1944 |
+|            4 | Detective Conan                              | 1996 |
+|            4 | Detective Conan: Black Iron Submarine        | 2023 |
+|            4 | Detective Conan: The Darkest Nightmare       | 2016 |
+|            4 | Detective Conan: The Scarlet Bullet          | 2021 |
++--------------+----------------------------------------------+------+
++-------+---------------------+
+| PART  | AT_TIME             |
++-------+---------------------+
+| WORKS | 2026-12-14 09:28:58 |
++-------+---------------------+
++----------------+
+| FOLD_QUESTIONS |
++----------------+
+|            683 |
++----------------+
++------------+-------------------+------------+-------------------+--------------------------------------------------------------+----------------------------------------------------------------------------------+
+| ITEM       | ITEM_NAME         | MAIN       | MAIN_NAME         | ITEM_DESC                                                    | ALIASES                                                                          |
++------------+-------------------+------------+-------------------+--------------------------------------------------------------+----------------------------------------------------------------------------------+
+| Q64681433  | Aaron             | Q51676     | Aaron             | fictional human from the 1998 film The Prince of Egypt       | {}                                                                               |
+| Q313421    | Abel              | Q104243712 | Abel              | male human biblical figure in Genesis 4, son of Adam and Eve | {"fr":["Habil"],"en":["Hevel"]}                                                  |
+| Q25885362  | Absolem           | Q1282345   | Caterpillar       | character from the film Alice in Wonderland (2010)           | {}                                                                               |
+| Q141402262 | Adam              | Q70899     | Adam              | character from Hazbin Hotel                                  | {"fr":["Adam (Hôtel Hazbin)"]}                                                   |
+| Q27230066  | Akela             | Q2630940   | Akela             | fictional wolf from Disney's The Jungle Book                 | {}                                                                               |
+| Q15605357  | Aladdin           | Q1358109   | Aladdin           | protagonist in the Middle Eastern folk tale Aladdin          | {"en":["Aladin"]}                                                                |
+| Q28846012  | Alan Turing       | Q7251      | Alan Turing       | fictional analogon of Alan Turing (1912–1954)                | {"en":["Alan Mathison Turing"]}                                                  |
+| Q3608077   | Albert de Morcerf | Q5089330   | Albert de Morcerf | fictional character from Gankutsuou                          | {}                                                                               |
+| Q27855815  | Alcmene           | Q190543    | Alkmene           | character from Disney's Hercules                             | {}                                                                               |
+| Q111437399 | Alfred Pennyworth | Q159051    | Alfred Pennyworth | character from the 2017 film The Lego Batman Movie           | {}                                                                               |
+| Q60429678  | Alfred Pennyworth | Q159051    | Alfred Pennyworth | DC Extended Universe character                               | {}                                                                               |
+| Q112310    | Alice             | Q1269082   | Alice             | character from Disney's Alice in Wonderland                  | {"en":["Alice (Disney)"]}                                                        |
+| Q54002293  | Alice's sister    | Q27093588  | Alice's sister    | character from Carroll's Alice's Adventures in Wonderland‎   | {}                                                                               |
+| Q282514    | Alucard           | Q3266236   | Count Dracula     | fictional character from Hellsing                            | {"fr":["Vlad III Dracula","Vlad Tepes"],"en":["Count Dracula","Vlad III Dracula" |
+| Q92205935  | Alura Zor-El      | Q18237447  | Alura In-Ze       | fictional character from the television series Supergirl     | {}                                                                               |
++------------+-------------------+------------+-------------------+--------------------------------------------------------------+----------------------------------------------------------------------------------+
++---------------+
+| PROPERTY_ROWS |
++---------------+
+|           816 |
++---------------+
++---------------+
+| PROPERTY_ROWS |
++---------------+
+|           491 |
++---------------+
++-------+---------------------+
+| PART  | AT_TIME             |
++-------+---------------------+
+| FOLDS | 2026-12-14 09:29:02 |
++-------+---------------------+
++-------+------------------+------------+
+| KIND  | SPREAD_QUESTIONS | CHARACTERS |
++-------+------------------+------------+
+| movie |            21033 |       8095 |
+| serie |             4292 |       2947 |
++-------+------------------+------------+
++----------------+-------+---------+-------------------------------+------+----------+
+| CHARACTER_NAME | KIND  | ID_WORK | TITLE                         | YEAR | CAST_KEY |
++----------------+-------+---------+-------------------------------+------+----------+
+| Napoleon       | movie |  285386 | Napoleon, the Man of Destiny  | 1909 | napoleon |
+| Napoleon       | movie |  232989 | A Message to Napoleon at Elba | 1909 | napoleon |
+| Napoleon       | movie |  696808 | Grenadier Roland              | 1911 | napoleon |
+| Napoleon       | movie |   46744 | 1812                          | 1912 | napoleon |
+| Napoleon       | movie |  986491 | Monte Cristo                  | 1912 | napoleon |
+| Napoleon       | movie |  839971 | The Battle of Waterloo        | 1913 | napoleon |
+| Napoleon       | movie |  415649 | War and Peace                 | 1915 | napoleon |
+| Napoleon       | movie | 1752675 | Totenkopfreiter               | 1917 | napoleon |
+| Napoleon       | movie |  947925 | The Misleading Lady           | 1920 | napoleon |
+| Napoleon       | movie | 1377518 | The Man Worthwhile            | 1921 | napoleon |
+| Napoleon       | movie |  368493 | Gypsies                       | 1922 | napoleon |
+| Napoleon       | movie |  672766 | Gräfin Walewska               | 1922 | napoleon |
+| Napoleon       | movie |  627618 | Napoleon’s Daughter           | 1922 | napoleon |
+| Napoleon       | movie |  361187 | Young Medardus                | 1923 | napoleon |
+| Napoleon       | movie |  189674 | The Fighting Eagle            | 1927 | napoleon |
+| Napoleon       | movie |  448998 | Napoleon's Barber             | 1928 | napoleon |
+| Napoleon       | movie | 1820826 | Queen Louise, Part 2          | 1928 | napoleon |
+| Napoleon       | movie | 1760965 | The Lady of Victories         | 1928 | napoleon |
+| Napoleon       | movie |  171354 | Glorious Betsy                | 1928 | napoleon |
+| Napoleon       | movie |  424840 | Waterloo                      | 1929 | napoleon |
++----------------+-------+---------+-------------------------------+------+----------+
++-------------+
+| CREDIT_ROWS |
++-------------+
+|       21142 |
++-------------+
++-------------+
+| CREDIT_ROWS |
++-------------+
+|        4330 |
++-------------+
++------+---------------------+
+| PART | AT_TIME             |
++------+---------------------+
+| END  | 2026-12-14 09:29:07 |
++------+---------------------+
