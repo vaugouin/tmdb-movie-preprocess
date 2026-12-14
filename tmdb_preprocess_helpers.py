@@ -5806,8 +5806,8 @@ def f_keywordfrparse(strtext, setchunkids):
 
     Returns ``(arrtranslations, lnginvalid)``: ``arrtranslations`` maps ID_KEYWORD to its
     French name, ``lnginvalid`` counts the items rejected (unknown or repeated id, empty or
-    non-string name, name longer than the column). Ids of the chunk absent from the answer
-    are not counted here: the caller compares against the chunk.
+    non-string name, name longer than the column that is not a tag list to cut). Ids of the
+    chunk absent from the answer are not counted here: the caller compares against the chunk.
     """
     arrtranslations = {}
     lnginvalid = 0
@@ -5825,7 +5825,16 @@ def f_keywordfrparse(strtext, setchunkids):
             lnginvalid += 1
             continue
         strfr = " ".join(valuefr.split())
-        if strfr == "" or len(strfr) > INT_KEYWORD_FR_MAX_LENGTH:
+        if len(strfr) > INT_KEYWORD_FR_MAX_LENGTH:
+            # Some TMDb "keywords" are a whole comma-separated tag list pasted into one name,
+            # up to the 250-character limit; French runs longer than English, so their
+            # translation overflows the column (2026-12-14: 384415, 386202 and 388854, 252 to
+            # 289 characters). Rejected, they came back every night as the same "skipped 3".
+            # Such a list is cut after its last whole tag that fits; anything else too long
+            # stays rejected.
+            intcut = strfr.rfind(",", 0, INT_KEYWORD_FR_MAX_LENGTH + 1)
+            strfr = strfr[:intcut].rstrip(" ,") if intcut > 0 else ""
+        if strfr == "":
             lnginvalid += 1
             continue
         arrtranslations[lngid] = strfr
@@ -5995,6 +6004,11 @@ def f_keywordnamefrrun(cursor, connection, strapikey, strmodel, strthinking, lng
                         lngskipped += 1
                 connection.commit()
                 lngskipped += len(arrchunk) - len(arrresult)
+                # Name the keywords left without an answer, so that a skip repeated every
+                # night can be traced to its keyword from the log.
+                arrmissing = sorted(set(arrnames) - set(arrresult))
+                if arrmissing:
+                    print(f"80: no valid French name for keyword(s) {', '.join(str(lngid) for lngid in arrmissing)}")
             intdone = sum(len(c) for c in arrchunks[:intwave + len(arrwave)])
             telemetry.position(recordid=arrwave[-1][-1]['ID_KEYWORD'], currentvalue=arrwave[-1][-1]['NAME'], currentprocess="80: translate T_WC_TMDB_KEYWORD.NAME to NAME_FR", increment=False)
             telemetry.set_processed(intdone)

@@ -1,0 +1,453 @@
+-- check-080-capitalization-and-rejected.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-14 09:21:12 +0100
+--
++-----------------------+--------+----------------------+----------------+-----------+
+| CATEGORY              | TOPICS | WD_LABEL_CAPITALIZED | FR_HAS_CAPITAL | IS_PERSON |
++-----------------------+--------+----------------------+----------------+-----------+
+| other                 |   9800 |                 3831 |            251 |        53 |
+| job_occupation        |   1153 |                  355 |             11 |         7 |
+| location              |    643 |                  586 |             68 |         1 |
+| animal                |    362 |                  127 |              8 |        10 |
+| relationship          |    302 |                   36 |              3 |         0 |
+| character_type        |    260 |                   80 |              0 |         3 |
+| crime                 |    199 |                   34 |              0 |         0 |
+| medical_health        |    184 |                   26 |              4 |         0 |
+| nature_environment    |    173 |                   59 |              8 |         1 |
+| religion_mythology    |    166 |                   63 |              1 |         2 |
+| sport                 |    158 |                   44 |              1 |         1 |
+| social_issue          |    145 |                   18 |              1 |         0 |
+| historical_event      |    134 |                   78 |             20 |         0 |
+| technology_science    |    123 |                   24 |              1 |         0 |
+| event                 |    119 |                   31 |              3 |         0 |
+| historical_period     |    115 |                   17 |             10 |         0 |
+| emotion_psychology    |    109 |                   29 |              2 |         1 |
+| culture_society       |    107 |                   28 |              0 |         0 |
+| object                |     90 |                   16 |              0 |         3 |
+| political_ideological |     73 |                   20 |              3 |         0 |
+| genre                 |     68 |                   16 |              0 |         0 |
+| production_meta       |     65 |                    3 |              2 |         0 |
+| organization          |     56 |                   27 |              4 |         0 |
+| food_drink            |     35 |                    6 |              0 |         1 |
+| theme                 |     27 |                    6 |              0 |         0 |
+| film_movement         |     26 |                   13 |              0 |         0 |
+| narrative_technique   |     25 |                    7 |              0 |         0 |
+| film_technical        |      4 |                    1 |              0 |         0 |
++-----------------------+--------+----------------------+----------------+-----------+
++-----------------------+----------+---------------------------------+----------------------------------+--------------------------------------------------------------+---------+
+| CATEGORY              | ID_TOPIC | TOPIC_NAME                      | TOPIC_NAME_FR                    | WIKIDATA_LABEL                                               | N_WORKS |
++-----------------------+----------+---------------------------------+----------------------------------+--------------------------------------------------------------+---------+
+| animal                |    18972 | bear                            | ours                             | Ursidae                                                      |     173 |
+| animal                |    19226 | gorilla                         | gorille                          | Gorilla                                                      |     111 |
+| animal                |    21298 | turkey                          | turquie                          | Turkey                                                       |     109 |
+| animal                |    22803 | cat and mouse                   | jeu du chat et de la souris      | Cat and mouse                                                |      88 |
+| animal                |    20840 | spider                          | araignée                         | Spider                                                       |      81 |
+| animal                |    22450 | talking dog                     | chien qui parle                  | Gadający Pies                                                |      80 |
+| animal                |    20894 | robin hood                      | robin des bois                   | Robin Hood                                                   |      72 |
+| animal                |    20623 | crocodile                       | crocodile                        | Crocodile                                                    |      66 |
+| animal                |    19890 | horse race                      | course de chevaux                | Ireland Trophy                                               |      63 |
+| animal                |    22147 | reindeer                        | renne                            | Rangifer tarandus                                            |      52 |
+| character_type        |    18952 | alien                           | extraterrestre                   | Alien                                                        |    1035 |
+| character_type        |    22416 | female protagonist              | protagoniste féminine            | Strong Female Protagonist                                    |     760 |
+| character_type        |    22630 | creature                        | créature                         | Creature                                                     |     328 |
+| character_type        |    19234 | android                         | androïde                         | Android                                                      |     200 |
+| character_type        |    19483 | spirit                          | esprit                           | Spirit                                                       |     178 |
+| character_type        |    22297 | giant robot                     | robot géant                      | Giant Robot                                                  |     169 |
+| character_type        |    19578 | adventurer                      | aventurier                       | Adventurer                                                   |     142 |
+| character_type        |    19430 | evil spirit                     | esprit maléfique                 | Evil Spirit                                                  |     102 |
+| character_type        |    22082 | alien planet                    | planète extraterrestre           | Alien Planet                                                 |      94 |
+| character_type        |    19377 | alien life-form                 | forme de vie extraterrestre      | Alien                                                        |      93 |
+| crime                 |    18957 | heist                           | braquage                         | Heist                                                        |     448 |
+| crime                 |    19888 | killing                         | meurtre                          | Killing                                                      |     133 |
+| crime                 |    19624 | abduction                       | enlèvement                       | Abduction                                                    |     114 |
+| crime                 |    27087 | murder trial                    | procès pour meurtre              | XXXTentacion murder trial                                    |      94 |
+| crime                 |    23120 | bombing                         | bombardement                     | Oklahoma City bombing                                        |      72 |
+| crime                 |    22573 | hacking                         | piratage informatique            | Hacking                                                      |      64 |
+| crime                 |    26082 | prison break                    | évasion de prison                | Prison break                                                 |      63 |
+| crime                 |    27272 | murder plot                     | complot de meurtre               | Han twins murder conspiracy                                  |      52 |
+| crime                 |    22568 | infiltration                    | infiltration                     | Infiltration                                                 |      47 |
+| crime                 |    29287 | murder case                     | affaire de meurtre               | Chiong murder case                                           |      38 |
+| culture_society       |    19427 | royalty                         | famille royale                   | Royalty                                                      |     222 |
+| culture_society       |    19278 | pop culture                     | culture pop                      | Museum of Pop Culture                                        |     123 |
+| culture_society       |    19342 | carnival                        | carnaval                         | Carnival                                                     |     123 |
+| culture_society       |    19436 | fame                            | célébrité                        | Fame                                                         |     122 |
+| culture_society       |    19277 | migration                       | migration                        | Migration                                                    |      68 |
+| culture_society       |    19768 | american dream                  | rêve américain                   | American Dream                                               |      67 |
+| culture_society       |    21304 | urban life                      | vie urbaine                      | Urban Life                                                   |      65 |
+| culture_society       |    21383 | media                           | médias                           | Media                                                        |      61 |
+| culture_society       |    31092 | theater                         | théâtre                          | Dream Theater                                                |      44 |
+| culture_society       |    20120 | stage                           | scène                            | Stage                                                        |      35 |
+| emotion_psychology    |    18866 | melancholy                      | mélancolie                       | Melancholy                                                   |     418 |
+| emotion_psychology    |    18828 | trauma                          | traumatisme                      | Trauma                                                       |     305 |
+| emotion_psychology    |    29406 | wonder                          | émerveillement                   | Wonder                                                       |     209 |
+| emotion_psychology    |    18996 | redemption                      | rédemption                       | Redemption                                                   |     206 |
+| emotion_psychology    |    18783 | isolation                       | isolement                        | Isolation                                                    |     171 |
+| emotion_psychology    |    19530 | guilt                           | culpabilité                      | Guilt                                                        |     156 |
+| emotion_psychology    |    19622 | vengeance                       | vengeance                        | Vengeance                                                    |     115 |
+| emotion_psychology    |    19537 | madness                         | folie                            | Madness                                                      |     103 |
+| emotion_psychology    |    21457 | loss                            | perte                            | Loss                                                         |      93 |
+| emotion_psychology    |    20830 | bravery                         | bravoure                         | The Bravery                                                  |      61 |
+| event                 |    18098 | christmas                       | noël                             | Christmas                                                    |    1866 |
+| event                 |    18849 | halloween                       | halloween                        | Halloween                                                    |     692 |
+| event                 |    18857 | chase                           | course-poursuite                 | Chase                                                        |     275 |
+| event                 |    18943 | car crash                       | accident de voiture              | Car Crash                                                    |     194 |
+| event                 |    28449 | manhunt                         | chasse à l'homme                 | Manhunt                                                      |     124 |
+| event                 |    19391 | birthday party                  | fête d'anniversaire              | Birthday Party                                               |      96 |
+| event                 |    22978 | hostage situation               | prise d'otages                   | Hostage Situation                                            |      90 |
+| event                 |    19366 | thanksgiving                    | thanksgiving                     | Thanksgiving                                                 |      83 |
+| event                 |    23107 | celebration                     | fête                             | Celebration                                                  |      58 |
+| event                 |    22774 | foot chase                      | course-poursuite à pied          | Foot Chase                                                   |      48 |
+| film_movement         |    19832 | expressionism                   | expressionnisme                  | Expressionism                                                |      31 |
+| film_movement         |    31510 | nouvelle vague                  | nouvelle vague                   | Nouvelle Vague                                               |      25 |
+| film_movement         |    25522 | neorealism                      | néoréalisme                      | Neorealism                                                   |      22 |
+| film_movement         |    17989 | dogme 95                        | dogme 95                         | Dogme 95                                                     |      18 |
+| film_movement         |    17982 | romanian new wave               | nouvelle vague roumaine          | Romanian New Wave                                            |      12 |
+| film_movement         |    27488 | cinema novo                     | cinema novo                      | Cinema Novo                                                  |      10 |
+| film_movement         |    28407 | minimalism                      | minimalisme                      | Minimalism                                                   |       9 |
+| film_movement         |    30863 | french new wave                 | nouvelle vague française         | French New Wave                                              |       9 |
+| film_movement         |    27489 | hong kong new wave              | nouvelle vague hongkongaise      | Hong Kong New Wave                                           |       8 |
+| film_movement         |    19833 | british new wave                | nouvelle vague britannique       | British New Wave                                             |       5 |
+| film_technical        |    19098 | pre-code                        | pré-code                         | Pre-code                                                     |     937 |
+| food_drink            |    18727 | alcohol                         | alcool                           | Alcohol                                                      |     244 |
+| food_drink            |    18981 | marijuana                       | marijuana                        | Marijuana                                                    |     240 |
+| food_drink            |    22728 | cafe                            | café                             | Cafe                                                         |      76 |
+| food_drink            |    25053 | vegan                           | végan                            | That Vegan Teacher                                           |      55 |
+| food_drink            |    21808 | cannabis                        | cannabis                         | Cannabis                                                     |      53 |
+| food_drink            |    23787 | psychedelics                    | psychédéliques                   | Psychedelicism                                               |      27 |
+| genre                 |    18089 | romcom                          | comédie romantique               | RomCom                                                       |    1135 |
+| genre                 |    19113 | found footage                   | found footage                    | Found footage                                                |     973 |
+| genre                 |    22797 | period drama                    | drame d'époque                   | Period                                                       |     761 |
+| genre                 |    19007 | slasher                         | slasher                          | Slasher                                                      |     714 |
+| genre                 |    22126 | gore                            | gore                             | Gore                                                         |     681 |
+| genre                 |    25670 | jidaigeki                       | jidaigeki                        | Jidaigeki                                                    |     413 |
+| genre                 |    17971 | spaghetti western               | western spaghetti                | Spaghetti Western                                            |     381 |
+| genre                 |    29659 | music documentary               | documentaire musical             | Critics' Choice Documentary Award for Best Music Documentary |     322 |
+| genre                 |    18832 | exploitation                    | exploitation                     | Exploitation                                                 |     307 |
+| genre                 |    19103 | sports documentary              | documentaire sportif             | International Emmy Award for Best Sports Documentary         |     235 |
+| historical_event      |    17951 | world war ii                    | seconde guerre mondiale          | World War II                                                 |    2376 |
+| historical_event      |    17952 | world war i                     | première guerre mondiale         | World War I                                                  |     450 |
+| historical_event      |    18807 | cold war                        | guerre froide                    | Cold War                                                     |     261 |
+| historical_event      |    17955 | vietnam war                     | guerre du vietnam                | Vietnam War                                                  |     207 |
+| historical_event      |    18447 | covid-19                        | covid-19                         | COVID-19                                                     |     141 |
+| historical_event      |    17973 | american civil war              | guerre de sécession              | American Civil War                                           |     113 |
+| historical_event      |    19330 | korean war (1950-53)            | guerre de corée (1950-53)        | Australia in the Korean War 1950–53                          |     113 |
+| historical_event      |    19388 | great depression                | grande dépression                | Great Depression                                             |     111 |
+| historical_event      |    22806 | iraq war                        | guerre d'irak                    | Iraq War                                                     |      72 |
+| historical_event      |    20948 | french revolution               | révolution française             | French Revolution                                            |      70 |
+| historical_period     |    22371 | wartime                         | temps de guerre                  | Wartime                                                      |      81 |
+| historical_period     |    29947 | victorian era                   | époque victorienne               | Victorian era                                                |      46 |
+| historical_period     |    30656 | antiquity                       | antiquité                        | Antiquity                                                    |      38 |
+| historical_period     |    20982 | stone age                       | âge de pierre                    | Stone Age                                                    |      37 |
+| historical_period     |    26694 | renaissance                     | renaissance                      | Renaissance                                                  |      28 |
+| historical_period     |    29625 | pre-war                         | avant-guerre                     | Pre-war                                                      |      23 |
+| historical_period     |    31262 | medieval times                  | époque médiévale                 | Medieval Times                                               |      20 |
+| historical_period     |    23289 | dark ages                       | haut moyen âge                   | Dark Ages                                                    |      15 |
+| historical_period     |    23635 | georgian                        | géorgien                         | Georgian                                                     |      15 |
+| historical_period     |    30098 | belle epoque                    | belle époque                     | Belle Époque                                                 |      13 |
+| job_occupation        |    19662 | doctor                          | médecin                          | Doctor                                                       |     903 |
+| job_occupation        |    19864 | spy                             | espion                           | SPY                                                          |     850 |
+| job_occupation        |    18726 | prostitute                      | prostituée                       | Prostitute                                                   |     632 |
+| job_occupation        |    18965 | singer                          | chanteur                         | Adéla                                                        |     575 |
+| job_occupation        |    18734 | witch                           | sorcière                         | Witch                                                        |     526 |
+| job_occupation        |    18936 | thief                           | voleur                           | Thief                                                        |     391 |
+| job_occupation        |    19062 | killer                          | tueur                            | Killer                                                       |     385 |
+| job_occupation        |    18717 | nurse                           | infirmière                       | Darnell Nurse                                                |     380 |
+| job_occupation        |    18826 | hitman                          | tueur à gages                    | Hitman                                                       |     365 |
+| job_occupation        |    19005 | reporter                        | reporter                         | The Hollywood Reporter                                       |     365 |
+| location              |    19656 | japan                           | japon                            | Japan                                                        |    1095 |
+| location              |    19695 | london, england                 | londres, angleterre              | London                                                       |    1087 |
+| location              |    22620 | los angeles, california         | los angeles, californie          | Los Angeles County                                           |     990 |
+| location              |    19690 | paris, france                   | paris, france                    | Paris                                                        |     945 |
+| location              |    21622 | philippines                     | philippines                      | Philippines                                                  |     770 |
+| location              |    19698 | france                          | france                           | France                                                       |     602 |
+| location              |    19798 | australia                       | australie                        | Australia                                                    |     585 |
+| location              |    17941 | africa                          | afrique                          | Africa                                                       |     545 |
+| location              |    19719 | england                         | angleterre                       | England                                                      |     522 |
+| location              |    19734 | mexico                          | mexique                          | Mexico                                                       |     521 |
+| medical_health        |    19083 | mental illness                  | maladie mentale                  | National Alliance on Mental Illness                          |     375 |
+| medical_health        |    18751 | depression                      | dépression                       | Depression                                                   |     327 |
+| medical_health        |    17944 | aids                            | sida                             | HIV/AIDS                                                     |     177 |
+| medical_health        |    18889 | alzheimer's disease             | maladie d'alzheimer              | Alzheimer's disease                                          |     119 |
+| medical_health        |    19423 | hiv                             | vih                              | HIV                                                          |     101 |
+| medical_health        |    19320 | asylum                          | asile                            | Asylum                                                       |      94 |
+| medical_health        |    25871 | plague                          | peste                            | Plague                                                       |      84 |
+| medical_health        |    21033 | down syndrome                   | trisomie 21                      | Down syndrome                                                |      47 |
+| medical_health        |    20454 | group therapy                   | thérapie de groupe               | Group Therapy                                                |      37 |
+| medical_health        |    21346 | sex addiction                   | addiction au sexe                | Internet sex addiction                                       |      35 |
+| narrative_technique   |    22000 | flashback                       | flashback                        | Flashback                                                    |     485 |
+| narrative_technique   |    19467 | breaking the fourth wall        | briser le quatrième mur          | Breaking the Fourth Wall                                     |     144 |
+| narrative_technique   |    26294 | vignette                        | vignette                         | Vignette                                                     |      18 |
+| narrative_technique   |    29106 | voiceover                       | voix off                         | VoiceOver                                                    |      13 |
+| narrative_technique   |    23159 | montage                         | montage                          | Montage                                                      |      11 |
+| narrative_technique   |    30603 | parallel stories                | histoires parallèles             | Parallel Stories                                             |      11 |
+| narrative_technique   |    32313 | twist ending                    | retournement de situation final  | End                                                          |       9 |
+| nature_environment    |    18725 | countryside                     | campagne                         | Countryside                                                  |     331 |
+| nature_environment    |    18934 | woods                           | bois                             | Woods                                                        |     221 |
+| nature_environment    |    19704 | moon                            | lune                             | Moon                                                         |     145 |
+| nature_environment    |    30112 | rural life                      | vie rurale                       | Somerset Rural Life Museum                                   |      90 |
+| nature_environment    |    20679 | snowstorm                       | tempête de neige                 | Snowstorm                                                    |      67 |
+| nature_environment    |    19757 | mississippi river               | mississippi                      | Mississippi River                                            |      61 |
+| nature_environment    |    20299 | hurricane                       | ouragan                          | Hurricane Katrina                                            |      58 |
+| nature_environment    |    33098 | mountain climber                | alpiniste                        | Alison Levine                                                |      44 |
+| nature_environment    |    20198 | atlantic ocean                  | océan atlantique                 | Atlantic Ocean                                               |      39 |
+| nature_environment    |    20503 | mountain village                | village de montagne              | Mountain Village                                             |      39 |
+| object                |    19331 | letter                          | lettre                           | Letter                                                       |     134 |
+| object                |    31178 | idol                            | idole                            | Idol                                                         |     121 |
+| object                |    19268 | saloon                          | saloon                           | Saloon                                                       |     117 |
+| object                |    20212 | mine                            | mine                             | Mine                                                         |      90 |
+| object                |    19267 | subway                          | métro                            | Subway                                                       |      83 |
+| object                |    30825 | bar                             | bar                              | Bar                                                          |      66 |
+| object                |    22496 | automobile                      | automobile                       | Saab Automobile                                              |      49 |
+| object                |    21999 | artifact                        | artefact                         | Artifact                                                     |      43 |
+| object                |    20522 | key                             | clé                              | Key                                                          |      37 |
+| object                |    25879 | ring                            | anneau                           | Ring                                                         |      35 |
+| organization          |    19772 | kgb                             | kgb                              | KGB                                                          |      68 |
+| organization          |    23279 | triad                           | triade                           | Triada                                                       |      49 |
+| organization          |    21787 | bratva (russian mafia)          | bratva (mafia russe)             | Russian mafia                                                |      48 |
+| organization          |    22795 | united nations                  | nations unies                    | United Nations                                               |      41 |
+| organization          |    21773 | taliban                         | talibans                         | Taliban                                                      |      39 |
+| organization          |    22862 | gestapo                         | gestapo                          | Gestapo                                                      |      39 |
+| organization          |    19732 | ku klux klan                    | ku klux klan                     | Ku Klux Klan                                                 |      36 |
+| organization          |    22669 | mi6                             | mi6                              | Secret Intelligence Service                                  |      33 |
+| organization          |    17969 | sicilian mafia                  | mafia sicilienne                 | Sicilian Mafia                                               |      32 |
+| organization          |    21593 | interpol                        | interpol                         | Interpol                                                     |      31 |
+| other                 |    17939 | new york city                   | new york                         | New York City                                                |    1834 |
+| other                 |    18909 | high school                     | lycée                            | High School Musical                                          |    1798 |
+| other                 |    18815 | magic                           | magie                            | Magic                                                        |    1284 |
+| other                 |    31774 | absurd                          | absurde                          | Absurd                                                       |    1155 |
+| other                 |    18771 | small town                      | petite ville                     | Small Town                                                   |     999 |
+| other                 |    31230 | boys' love (bl)                 | boys' love (bl)                  | BL                                                           |     747 |
+| other                 |    17954 | nazi                            | nazi                             | Nazi Germany                                                 |     681 |
+| other                 |    32221 | bold                            | audacieux                        | Bold                                                         |     573 |
+| other                 |    18931 | friends                         | amis                             | Thomas & Friends                                             |     559 |
+| other                 |    22867 | spin off                        | spin-off                         | Spin-off                                                     |     539 |
+| political_ideological |    19238 | resistance                      | résistance                       | Resistance                                                   |     168 |
+| political_ideological |    19600 | nazism                          | nazisme                          | Nazism                                                       |     109 |
+| political_ideological |    19253 | underground                     | souterrain                       | Underground                                                  |      94 |
+| political_ideological |    20882 | strike                          | grève                            | Strike                                                       |      76 |
+| political_ideological |    21866 | uprising                        | soulèvement                      | Uprising                                                     |      50 |
+| political_ideological |    20150 | demonstration                   | manifestation                    | Demonstration                                                |      37 |
+| political_ideological |    20600 | national socialism              | national-socialisme              | National Socialism Association                               |      33 |
+| political_ideological |    26153 | stalinism                       | stalinisme                       | Stalinism                                                    |      24 |
+| political_ideological |    30275 | italian fascism                 | fascisme italien                 | Italian Fascism                                              |      12 |
+| political_ideological |    32746 | brazilian military dictatorship | dictature militaire brésilienne  | Armed resistance in Brazil                                   |      11 |
+| production_meta       |    24110 | reboot                          | reboot                           | ReBoot                                                       |     190 |
+| production_meta       |    22557 | compilation                     | compilation                      | Compilation                                                  |     113 |
+| production_meta       |    32707 | animated short                  | court métrage d'animation        | Academy Award for Best Animated Short Film                   |      19 |
+| relationship          |    19035 | relationship                    | relation amoureuse               | Relationship                                                 |     584 |
+| relationship          |    19080 | extramarital affair             | liaison extraconjugale           | John Edwards extramarital affair                             |     467 |
+| relationship          |    18847 | male friendship                 | amitié masculine                 | Male romantic friendship                                     |     441 |
+| relationship          |    19100 | first love                      | premier amour                    | First Love                                                   |     419 |
+| relationship          |    18782 | obsession                       | obsession                        | Obsession                                                    |     405 |
+| relationship          |    18856 | forbidden love                  | amour interdit                   | Forbidden Love                                               |     333 |
+| relationship          |    19044 | love affair                     | liaison amoureuse                | Love Affair                                                  |     313 |
+| relationship          |    23066 | couple                          | couple                           | Couple                                                       |     204 |
+| relationship          |    19425 | reunion                         | retrouvailles                    | Réunion                                                      |     152 |
+| relationship          |    25457 | office romance                  | romance au bureau                | Home Office Romance                                          |      76 |
+| religion_mythology    |    19047 | church                          | église                           | Church                                                       |     283 |
+| religion_mythology    |    18704 | christianity                    | christianisme                    | Christianity                                                 |     258 |
+| religion_mythology    |    18928 | god                             | dieu                             | God                                                          |     212 |
+| religion_mythology    |    18805 | mythology                       | mythologie                       | Greek mythology                                              |     204 |
+| religion_mythology    |    19292 | greek mythology                 | mythologie grecque               | Greek mythology                                              |     115 |
+| religion_mythology    |    19562 | catholicism                     | catholicisme                     | Catholicism                                                  |     105 |
+| religion_mythology    |    19328 | satanism                        | satanisme                        | Satanism                                                     |     100 |
+| religion_mythology    |    19206 | buddhism                        | bouddhisme                       | Buddhism                                                     |      95 |
+| religion_mythology    |    19205 | islam                           | islam                            | Islam                                                        |      92 |
+| religion_mythology    |    19432 | satan                           | satan                            | Satan                                                        |      76 |
+| social_issue          |    19295 | drug trafficking                | trafic de drogue                 | Capital punishment for drug trafficking                      |     181 |
+| social_issue          |    17943 | drug abuse                      | toxicomanie                      | Drug Abuse Resistance Education                              |     164 |
+| social_issue          |    19437 | domestic abuse                  | violence conjugale               | Domestic Abuse Commissioner                                  |     112 |
+| social_issue          |    21763 | violence in schools             | violence à l'école               | Gun violence in U.S. schools                                 |      46 |
+| social_issue          |    23788 | bigotry                         | intolérance                      | Soft bigotry of low expectations                             |      40 |
+| social_issue          |    31186 | organ trafficking               | trafic d'organes                 | Human organ trafficking in Egypt                             |      32 |
+| social_issue          |    32722 | lgbtq                           | lgbtq                            | LGBTQ people                                                 |      27 |
+| social_issue          |    23973 | inequality                      | inégalité                        | Inequality                                                   |      20 |
+| social_issue          |    26127 | poverty row                     | poverty row                      | Poverty Row                                                  |      15 |
+| social_issue          |    28568 | spousal abuse                   | violence conjugale               | Index of Spousal Abuse                                       |      15 |
+| sport                 |    22634 | football (soccer)               | football                         | Major League Soccer                                          |     643 |
+| sport                 |    18730 | american football               | football américain               | American football                                            |     260 |
+| sport                 |    18806 | olympic games                   | jeux olympiques                  | Olympic Games                                                |     156 |
+| sport                 |    21761 | rugby                           | rugby                            | Rugby                                                        |      59 |
+| sport                 |    19124 | pro wrestling                   | catch professionnel              | Pro Wrestling Illustrated                                    |      55 |
+| sport                 |    26222 | football (soccer) team          | équipe de football               | Major League Soccer                                          |      54 |
+| sport                 |    24881 | running away                    | fuite                            | Running Away                                                 |      31 |
+| sport                 |    29577 | football (soccer) player        | joueur de football               | Major League Soccer                                          |      30 |
+| sport                 |    23734 | football (soccer) fan           | supporter de football            | Major League Soccer                                          |      22 |
+| sport                 |    25109 | basketball team                 | équipe de basket-ball            | United States men's national basketball team                 |      22 |
+| technology_science    |    18937 | ufo                             | ovni                             | UFO                                                          |     158 |
+| technology_science    |    19000 | internet                        | internet                         | Internet                                                     |     147 |
+| technology_science    |    29956 | spaceship                       | vaisseau spatial                 | Spaceship                                                    |     101 |
+| technology_science    |    26457 | space adventure                 | aventure spatiale                | Space Adventure                                              |      70 |
+| technology_science    |    20545 | space battle                    | bataille spatiale                | Space Battle Lunchtime 1                                     |      46 |
+| technology_science    |    20855 | space mission                   | mission spatiale                 | Mission: Space                                               |      43 |
+| technology_science    |    19780 | space war                       | guerre spatiale                  | Spacewar                                                     |      42 |
+| technology_science    |    20681 | space colony                    | colonie spatiale                 | Space colony                                                 |      37 |
+| technology_science    |    22538 | drone                           | drone                            | Drone                                                        |      31 |
+| technology_science    |    22609 | nuclear bomb                    | bombe nucléaire                  | B61                                                          |      29 |
+| theme                 |    18767 | identity                        | identité                         | Identity                                                     |     180 |
+| theme                 |    22282 | fate                            | destin                           | Fate                                                         |     112 |
+| theme                 |    32482 | good vs evil                    | le bien contre le mal            | Good vs. Evil                                                |      32 |
+| theme                 |    28189 | loss of innocence               | perte de l'innocence             | Loss of Innocence                                            |      13 |
+| theme                 |    33160 | good vs evil                    | le bien contre le mal            | Good vs. Evil                                                |       8 |
+| theme                 |    33177 | dark secrets                    | sombres secrets                  | Dark Secret                                                  |       8 |
++-----------------------+----------+---------------------------------+----------------------------------+--------------------------------------------------------------+---------+
++----------+-----------------------------------------+------------------------------------------------------+---------------------+---------------------------------+---------+
+| ID_TOPIC | TOPIC_NAME                              | TOPIC_NAME_FR                                        | CLASSIFIER_CATEGORY | WIKIDATA_LABEL                  | N_WORKS |
++----------+-----------------------------------------+------------------------------------------------------+---------------------+---------------------------------+---------+
+|    17942 | central intelligence agency (cia)       | CIA                                                  | organization        | Cia-Cia                         |     258 |
+|    32589 | lost in the fox film vault fire         | perdu dans l'incendie de la cinémathèque de la Fox   | other               | NULL                            |      93 |
+|    22384 | u.s. marshal                            | U.S. marshal                                         | job_occupation      | NULL                            |      77 |
+|    20388 | auschwitz-birkenau concentration camp   | camp de concentration d'Auschwitz-Birkenau           | other               | NULL                            |      67 |
+|    26038 | royal canadian mounted police (mountie) | gendarmerie royale du Canada (mountie)               | other               | Mountie                         |      66 |
+|    19584 | hollywood star                          | star d'Hollywood                                     | other               | Hollywood star                  |      64 |
+|    31350 | djazair                                 | Algérie                                              | other               | Djamaa El Djazaïr               |      63 |
+|    32915 | taisho period                           | ère Taishō                                           | other               | NULL                            |      63 |
+|    19615 | algerian war (1954-62)                  | guerre d'Algérie                                     | other               | NULL                            |      62 |
+|    20405 | georgia                                 | Géorgie                                              | location            |                                 |      62 |
+|    24281 | ancient greece                          | Grèce antique                                        | location            | Ancient Greece                  |      60 |
+|    22764 | britain                                 | Grande-Bretagne                                      | location            | Britain                         |      59 |
+|    31077 | colombia                                | Colombie                                             | location            | Colombia                        |      58 |
+|    31300 | united states of america (usa)          | États-Unis                                           | other               | United States                   |      54 |
+|    20110 | bosnia and herzegovina                  | Bosnie-Herzégovine                                   | location            | Bosnia and Herzegovina          |      54 |
+|    21643 | northern ireland                        | Irlande du Nord                                      | location            | Northern Ireland                |      52 |
+|    19973 | netherlands                             | Pays-Bas                                             | location            | Netherlands                     |      51 |
+|    19868 | nepal                                   | Népal                                                | location            | Nepal                           |      50 |
+|    31120 | chinese republican era                  | Chine républicaine                                   | other               | NULL                            |      47 |
+|    29091 | qing dynasty                            | dynastie Qing                                        | other               | Qing dynasty                    |      46 |
+|    19966 | great britain                           | Grande-Bretagne                                      | location            | Great Britain                   |      42 |
+|    23222 | new york state                          | État de New York                                     | other               | New York                        |      40 |
+|    19723 | venezuela                               | Venezuela                                            | location            | Venezuela                       |      38 |
+|    24005 | swiss alps                              | Alpes suisses                                        | other               | Swiss Alps                      |      38 |
+|    28971 | scottish highlands                      | highlands d'Écosse                                   | location            | Scottish Highlands              |      35 |
+|    32599 | lost in the mgm vault fire              | perdu dans l'incendie du dépôt de la MGM             | other               | NULL                            |      34 |
+|    24706 | national basketball association (nba)   | NBA                                                  | other               | National Basketball Association |      34 |
+|    26185 | italian history                         | histoire de l'Italie                                 | other               | Timeline of Italian history     |      31 |
+|    19849 | jules verne                             | Jules Verne                                          | other               | Jules Verne                     |      30 |
+|    30972 | ukrainian history                       | histoire de l'Ukraine                                | other               | Outline of Ukrainian history    |      30 |
+|    30733 | christmas calendar                      | calendrier de Noël                                   | other               | Christmas calendar              |      29 |
+|    24780 | south sea island                        | île des mers du Sud                                  | location            | Vunivandra Island               |      29 |
+|    29742 | japanese occupation of china            | occupation japonaise de la Chine                     | historical_event    | NULL                            |      28 |
+|    20594 | mossad                                  | Mossad                                               | organization        | Mossad                          |      28 |
+|    20162 | ss (nazi schutzstaffel)                 | SS (Schutzstaffel nazie)                             | other               | NULL                            |      28 |
+|    29819 | goryeo dynasty                          | dynastie Goryeo                                      | other               | Goryeo                          |      27 |
+|    30757 | heian period                            | époque de Heian                                      | other               | Heian period                    |      26 |
+|    20105 | provence                                | Provence                                             | location            | Provence                        |      26 |
+|    31900 | heisei                                  | ère Heisei                                           | other               | Heisei era                      |      26 |
+|    31436 | deep south                              | Sud profond                                          | location            | Deep South                      |      26 |
++----------+-----------------------------------------+------------------------------------------------------+---------------------+---------------------------------+---------+
++--------------+------------+------------+----------+
+| KIND         | DECIDED_BY | USAGE_BAND | KEYWORDS |
++--------------+------------+------------+----------+
+| location     | march pass | a 0-1      |      573 |
+| location     | march pass | b 2-4      |      305 |
+| location     | march pass | c 5-9      |       94 |
+| location     | march pass | d 10-19    |       68 |
+| location     | march pass | e 20-49    |        4 |
+| location     | process 81 | a 0-1      |       88 |
+| location     | process 81 | b 2-4      |        1 |
+| not location | march pass | a 0-1      |    51715 |
+| not location | march pass | b 2-4      |    14761 |
+| not location | march pass | c 5-9      |     6124 |
+| not location | march pass | d 10-19    |      542 |
+| not location | march pass | e 20-49    |       76 |
+| not location | march pass | f 50+      |      129 |
+| not location | process 81 | a 0-1      |      551 |
+| not location | process 81 | b 2-4      |       30 |
+| not location | process 81 | c 5-9      |       33 |
+| not location | process 81 | d 10-19    |        7 |
+| not location | process 81 | e 20-49    |        3 |
+| not location | process 81 | f 50+      |        1 |
++--------------+------------+------------+----------+
++-----------------------+----------+--------------+
+| CATEGORY              | KEYWORDS | USED_50_PLUS |
++-----------------------+----------+--------------+
+| unclear               |      292 |            3 |
+| adjective             |      120 |           71 |
+| genre                 |       80 |           46 |
+| animal                |       56 |            0 |
+| job_occupation        |       41 |            0 |
+| religion_mythology    |       22 |            0 |
+| film_technical        |       18 |            7 |
+| medical_health        |       15 |            0 |
+| object                |       13 |            0 |
+| technology_science    |       11 |            1 |
+| food_drink            |       11 |            0 |
+| historical_event      |       10 |            0 |
+| sport                 |       10 |            0 |
+| nature_environment    |       10 |            0 |
+| event                 |        8 |            0 |
+| culture_society       |        7 |            0 |
+| political_ideological |        7 |            0 |
+| emotion_psychology    |        5 |            0 |
+| social_issue          |        4 |            1 |
+| organization          |        4 |            0 |
+| crime                 |        4 |            0 |
+| production_meta       |        3 |            1 |
+| theme                 |        2 |            0 |
+| character_type        |        2 |            0 |
+| narrative_technique   |        2 |            0 |
+| relationship          |        1 |            0 |
++-----------------------+----------+--------------+
++------------+---------------------------+----------------------------------+---------------------+------------+---------+
+| ID_KEYWORD | NAME                      | NAME_FR                          | CLASSIFIER_CATEGORY | DAT_CREAT  | N_WORKS |
++------------+---------------------------+----------------------------------+---------------------+------------+---------+
+|       4344 | musical                   | comédie musicale                 | genre               | 2025-08-25 |    3506 |
+|      12999 | black and white           | noir et blanc                    | film_technical      | 2025-08-25 |    2356 |
+|     282080 | documentary               | documentaire                     | genre               | 2025-08-25 |    1631 |
+|     315058 | horror                    | horreur                          | genre               | 2025-08-25 |    1519 |
+|     322268 | comedy                    | comédie                          | genre               | 2025-08-25 |    1033 |
+|     316362 | thriller                  | thriller                         | genre               | 2025-08-25 |    1025 |
+|     316421 | drama                     | drame                            | genre               | 2025-08-25 |     912 |
+|     311315 | dramatic                  | dramatique                       | adjective           | 2025-08-25 |     904 |
+|     320420 | hilarious                 | hilarant                         | adjective           | 2025-08-25 |     846 |
+|     314730 | suspenseful               | à suspense                       | adjective           | 2025-08-25 |     819 |
+|     325761 | admiring                  | admiratif                        | adjective           | 2025-08-25 |     811 |
+|     285787 | experimental              | expérimental                     | adjective           | 2025-08-25 |     800 |
+|      15126 | historical                | historique                       | adjective           | 2025-08-25 |     777 |
+|     281585 | inspirational             | inspirant                        | adjective           | 2025-08-25 |     748 |
+|     324429 | romantic                  | romantique                       | adjective           | 2025-08-25 |     738 |
+|     321464 | intense                   | intense                          | adjective           | 2025-08-25 |     714 |
+|     179431 | duringcreditsstinger      | scène pendant le générique       | film_technical      | 2025-08-25 |     699 |
+|     325762 | adoring                   | affectueux                       | adjective           | 2025-08-25 |     646 |
+|      18257 | educational               | éducatif                         | adjective           | 2025-08-25 |     626 |
+|     164246 | nostalgic                 | nostalgique                      | adjective           | 2025-08-25 |     613 |
+|     297442 | animation                 | animation                        | genre               | 2025-08-25 |     607 |
+|       3307 | surreal                   | surréaliste                      | adjective           | 2025-08-25 |     600 |
+|      15216 | avant-garde               | avant-garde                      | adjective           | 2025-08-25 |     591 |
+|     202371 | aggressive                | agressif                         | adjective           | 2025-08-25 |     564 |
+|     259376 | playful                   | enjoué                           | adjective           | 2025-08-25 |     557 |
+|     325784 | comforting                | réconfortant                     | adjective           | 2025-08-25 |     531 |
+|     325782 | cheerful                  | joyeux                           | adjective           | 2025-08-25 |     528 |
+|     325773 | audacious                 | audacieux                        | adjective           | 2025-08-25 |     508 |
+|     288816 | lighthearted              | léger                            | adjective           | 2025-08-25 |     481 |
+|     325763 | ambiguous                 | ambigu                           | adjective           | 2025-08-25 |     475 |
+|     325854 | tragic                    | tragique                         | adjective           | 2025-08-25 |     464 |
+|     322942 | adventure                 | aventure                         | genre               | 2025-08-25 |     463 |
+|     316332 | mystery                   | mystère                          | genre               | 2025-08-25 |     463 |
+|     272553 | psychological             | psychologique                    | adjective           | 2025-08-25 |     459 |
+|     200234 | shocking                  | choquant                         | adjective           | 2025-08-25 |     453 |
+|     325824 | hopeful                   | plein d'espoir                   | adjective           | 2025-08-25 |     447 |
+|     324713 | whimsical                 | fantaisiste                      | adjective           | 2025-08-25 |     436 |
+|     239797 | complex                   | complexe                         | adjective           | 2025-08-25 |     436 |
+|     325830 | informative               | informatif                       | adjective           | 2025-08-25 |     370 |
+|     212737 | philosophical             | philosophique                    | adjective           | 2025-08-25 |     357 |
+|     323809 | depressing                | déprimant                        | adjective           | 2025-08-25 |     354 |
+|     293649 | provocative               | provocateur                      | adjective           | 2025-08-25 |     346 |
+|     319397 | witty                     | spirituel                        | adjective           | 2025-08-25 |     321 |
+|     322496 | action                    | action                           | genre               | 2025-08-25 |     290 |
+|     364018 | short                     | court métrage                    | unclear             | 2025-12-17 |     257 |
+|     291153 | grand                     | grandiose                        | adjective           | 2025-08-25 |     256 |
+|     294348 | factual                   | factuel                          | adjective           | 2025-08-25 |     239 |
+|     182599 | technicolor               | technicolor                      | film_technical      | 2025-08-25 |     211 |
+|      40900 | library of congress       | bibliothèque du Congrès          | film_technical      | 2025-08-25 |     210 |
+|        924 | italian                   | italien                          | adjective           | 2025-08-25 |     199 |
+|     276164 | pseudo-documentary        | pseudo-documentaire              | genre               | 2025-08-25 |     199 |
+|     305903 | animal documentary        | documentaire animalier           | genre               | 2025-08-25 |     199 |
+|     291959 | soap opera                | feuilleton                       | genre               | 2025-08-25 |     196 |
+|     208156 | frantic                   | frénétique                       | adjective           | 2025-08-25 |     195 |
+|     272851 | environmental documentary | documentaire sur l'environnement | genre               | 2025-08-25 |     188 |
+|       6917 | epic                      | épique                           | adjective           | 2025-08-25 |     187 |
+|     325840 | optimistic                | optimiste                        | adjective           | 2025-08-25 |     186 |
+|     155722 | teen comedy               | comédie pour adolescents         | genre               | 2025-08-25 |     181 |
+|     259094 | dark                      | sombre                           | adjective           | 2025-08-25 |     179 |
+|     197065 | claymation                | animation en pâte à modeler      | film_technical      | 2025-08-25 |     172 |
++------------+---------------------------+----------------------------------+---------------------+------------+---------+
