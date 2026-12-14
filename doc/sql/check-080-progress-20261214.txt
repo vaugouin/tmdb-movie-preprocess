@@ -1,0 +1,23 @@
+-- check-080-progress.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-14 08:24:39 +0100
+--
++-----------+-----------+--------------+
+| N_NAME_FR | N_TOPIC_1 | N_TOPIC_NULL |
++-----------+-----------+--------------+
+|    109176 |     15223 |        18974 |
++-----------+-----------+--------------+
++----------+-----------------+
+| N_TOPICS | N_TOPIC_NAME_FR |
++----------+-----------------+
+|    14721 |           14721 |
++----------+-----------------+
++----------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------+
+| VAR_NAME                                     | VAR_VALUE                                                                                                                                                |
++----------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------+
+| strtmdbmoviepreprocesskeywordfrskipreason    |                                                                                                                                                          |
+| strtmdbmoviepreprocesskeywordfrsummary       | translated 58, skipped 3, estimated cost $0.0209 (claude-sonnet-5-5, tokens {'input': 2968, 'cache_read': 0, 'cache_write': 0, 'output': 1499})          |
+| strtmdbmoviepreprocesskeywordtopicskipreason |                                                                                                                                                          |
+| strtmdbmoviepreprocesskeywordtopicsummary    | accepted 0, rejected 2, skipped 0, estimated cost $0.0329 (claude-sonnet-5-5, tokens {'input': 168, 'cache_read': 0, 'cache_write': 8025, 'output': 51}) |
+| strtmdbmoviepreprocesstopicfrskipreason      |                                                                                                                                                          |
+| strtmdbmoviepreprocesstopicfrsummary         | copied 3 French name(s) from the keywords, 0 topic(s) still without one                                                                                  |
++----------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------+
