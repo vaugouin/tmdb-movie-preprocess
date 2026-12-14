@@ -96,6 +96,13 @@ from tmdb_preprocess_characters import (
     f_characterschemamissing,
     INT_CHARACTER_FOLD_PASSES,
 )
+# Process 83 (the model step of the characters): Claude answers, by Message Batches, what
+# the rules of process 82 cannot decide; process 82 reads the verdicts.
+from tmdb_preprocess_character_judge import (
+    f_characterjudge,
+    f_judgetablemissing,
+    INT_JUDGE_DEFAULT_CAP,
+)
 
 # Global settings for pre processing
 # Test settings 2024-11-29
@@ -170,7 +177,7 @@ try:
             # Process 3 (T2S_TOPIC) only reads the ID_WIKIDATA that 60 stamps on
             # T_WC_TMDB_KEYWORD and is itself a rolling idempotent batch, so the two need not
             # run in the same invocation. The default scope ("main") excludes Process 60.
-            arrprocessscopemain = {0: 'T_WC_CUSTOM_LIST_UNESCAPE', 1: 'WIKIPEDIA_FORMAT_LINE', 64: 'WIKIDATA_COLOR', 2: 'T2S_MOVIE_TECHNICAL', 62: 'Link Wikidata items to T2S technical', 81: 'TMDB_KEYWORD_TOPIC_CLASSIFY', 80: 'TMDB_KEYWORD_NAME_FR', 3: 'T2S_TOPIC', 78: 'T2S_TOPIC_NAME_FR', 79: 'T2S_SCREENPLAY_TOPIC', 41: 'T2S_COLLECTION', 61: 'Link Wikidata items to collections', 42: 'T2S_LIST', 43: 'T2S_GROUP', 44: 'T2S_AWARD', 47: 'T2S_NOMINATION', 45: 'T2S_MOVEMENT', 46: 'T2S_DEATH', 4: 'T2S_MOVIE', 5: 'T2S_SERIE', 52: 'T2S_TITLE_ALIAS', 6: 'T2S_PERSON', 51: 'T2S_PERSON_ALSO_KNOWN_AS', 7: 'T2S_COMPANY', 8: 'T2S_NETWORK', 9: 'T2S_PERSON_MOVIE', 10: 'T2S_PERSON_SERIE', 50: 'T2S_GENRE', 11: 'T2S_MOVIE_GENRE', 12: 'T2S_SERIE_GENRE', 36: 'T2S_MOVIE_SIMILAR', 37: 'T2S_MOVIE_RECOMMENDATION', 38: 'T2S_SERIE_SIMILAR', 39: 'T2S_SERIE_RECOMMENDATION', 13: 'T2S_MOVIE_COMPANY', 14: 'T2S_SERIE_COMPANY', 15: 'T2S_SERIE_NETWORK', 16: 'T2S_MOVIE_PRODUCTION_COUNTRY', 17: 'T2S_SERIE_PRODUCTION_COUNTRY', 18: 'T2S_MOVIE_SPOKEN_LANGUAGE', 19: 'T2S_SERIE_SPOKEN_LANGUAGE', 20: 'T2S_COMPANY_IMAGE', 21: 'T2S_MOVIE_IMAGE', 22: 'T2S_NETWORK_IMAGE', 23: 'T2S_PERSON_IMAGE', 24: 'T2S_SERIE_IMAGE', 25: 'T2S_MOVIE_VIDEO', 26: 'T2S_SERIE_VIDEO', 27: 'T2S_SEASON', 28: 'T2S_EPISODE', 29: 'T2S_PERSON_SEASON', 31: 'T2S_PERSON_EPISODE', 32: 'T2S_SEASON_IMAGE', 33: 'T2S_EPISODE_IMAGE', 34: 'T2S_SEASON_VIDEO', 35: 'T2S_EPISODE_VIDEO', 40: 'T2S_ITEM', 72: 'T2S_LOCATION', 73: 'T2S_SOURCE_WORK', 82: 'T2S_CHARACTER', 74: 'T2S_GROUP_WORK', 75: 'T2S_WORK_FINANCE', 77: 'T2S_SONG', 76: 'T2S_PAGE_DETAILS', 70: 'T2S_EVALUATION_ASSERTION_REFRESH', 71: 'T2S_WIKIPEDIA_MAIN_IMAGE'}
+            arrprocessscopemain = {0: 'T_WC_CUSTOM_LIST_UNESCAPE', 1: 'WIKIPEDIA_FORMAT_LINE', 64: 'WIKIDATA_COLOR', 2: 'T2S_MOVIE_TECHNICAL', 62: 'Link Wikidata items to T2S technical', 81: 'TMDB_KEYWORD_TOPIC_CLASSIFY', 80: 'TMDB_KEYWORD_NAME_FR', 3: 'T2S_TOPIC', 78: 'T2S_TOPIC_NAME_FR', 79: 'T2S_SCREENPLAY_TOPIC', 41: 'T2S_COLLECTION', 61: 'Link Wikidata items to collections', 42: 'T2S_LIST', 43: 'T2S_GROUP', 44: 'T2S_AWARD', 47: 'T2S_NOMINATION', 45: 'T2S_MOVEMENT', 46: 'T2S_DEATH', 4: 'T2S_MOVIE', 5: 'T2S_SERIE', 52: 'T2S_TITLE_ALIAS', 6: 'T2S_PERSON', 51: 'T2S_PERSON_ALSO_KNOWN_AS', 7: 'T2S_COMPANY', 8: 'T2S_NETWORK', 9: 'T2S_PERSON_MOVIE', 10: 'T2S_PERSON_SERIE', 50: 'T2S_GENRE', 11: 'T2S_MOVIE_GENRE', 12: 'T2S_SERIE_GENRE', 36: 'T2S_MOVIE_SIMILAR', 37: 'T2S_MOVIE_RECOMMENDATION', 38: 'T2S_SERIE_SIMILAR', 39: 'T2S_SERIE_RECOMMENDATION', 13: 'T2S_MOVIE_COMPANY', 14: 'T2S_SERIE_COMPANY', 15: 'T2S_SERIE_NETWORK', 16: 'T2S_MOVIE_PRODUCTION_COUNTRY', 17: 'T2S_SERIE_PRODUCTION_COUNTRY', 18: 'T2S_MOVIE_SPOKEN_LANGUAGE', 19: 'T2S_SERIE_SPOKEN_LANGUAGE', 20: 'T2S_COMPANY_IMAGE', 21: 'T2S_MOVIE_IMAGE', 22: 'T2S_NETWORK_IMAGE', 23: 'T2S_PERSON_IMAGE', 24: 'T2S_SERIE_IMAGE', 25: 'T2S_MOVIE_VIDEO', 26: 'T2S_SERIE_VIDEO', 27: 'T2S_SEASON', 28: 'T2S_EPISODE', 29: 'T2S_PERSON_SEASON', 31: 'T2S_PERSON_EPISODE', 32: 'T2S_SEASON_IMAGE', 33: 'T2S_EPISODE_IMAGE', 34: 'T2S_SEASON_VIDEO', 35: 'T2S_EPISODE_VIDEO', 40: 'T2S_ITEM', 72: 'T2S_LOCATION', 73: 'T2S_SOURCE_WORK', 83: 'T2S_CHARACTER_JUDGE', 82: 'T2S_CHARACTER', 74: 'T2S_GROUP_WORK', 75: 'T2S_WORK_FINANCE', 77: 'T2S_SONG', 76: 'T2S_PAGE_DETAILS', 70: 'T2S_EVALUATION_ASSERTION_REFRESH', 71: 'T2S_WIKIPEDIA_MAIN_IMAGE'}
             arrprocessscopewikidatatopics = {60: 'Link Wikidata items to topics'}
             # Pilot: the same decoupled, rate-limited pattern as Process 60, for
             # companies (Process 63). Run with TMDB_PREPROCESS_SCOPE=wikidata-companies.
@@ -283,7 +290,8 @@ try:
             # movies, series, persons and cast credits of T2S, which it reads; a failure or
             # a skip (wikidata-crawler loading) leaves the served tables as they were.
             # Run with TMDB_PREPROCESS_SCOPE=characters.
-            arrprocessscopecharacters = {82: 'T2S_CHARACTER'}
+            # Process 83 runs first: the verdicts it collects are read by the rebuild that follows.
+            arrprocessscopecharacters = {83: 'T2S_CHARACTER_JUDGE', 82: 'T2S_CHARACTER'}
             strprocessscope =os.getenv("TMDB_PREPROCESS_SCOPE", "main").strip().lower()
             if strprocessscope == "wikidata-topics":
                 arrprocessscope = arrprocessscopewikidatatopics
@@ -8135,6 +8143,55 @@ ORDER BY COMPTE DESC
                             cp.f_setservervariable("strtmdbmoviepreprocesssourcework" + strkey.replace("_", "") + "count", str(arrsourceworkcounts.get(strkey, 0)), strsourceworkdesc + " the source-work rebuild (process 73)", 0)
                     telsourcework.set_processed(arrsourceworkcounts.get("sources", 0))
                     telsourcework.finish()
+
+                elif intindex == 83:
+                    #----------------------------------------------------
+                    # T2S_CHARACTER_JUDGE : the model step of the characters (TMDB-MOVIE-PREPROCESS-079)
+                    #
+                    # Claude Haiku 5.5 answers, through the Message Batches API, the two
+                    # questions the rules of process 82 cannot settle: is a folded Wikidata
+                    # item the same character as the main one (Brainiac 5 is not Brainiac),
+                    # and is a credit spelled as a name of a character this character
+                    # ("Napoléon Ier" in Kolberg is Napoleon, "Bonaparte" in The Expendables 3
+                    # is not). Claude Opus 5.5 answers a sample, to measure the agreement.
+                    # Answers come back within 24 hours: each run collects the batches of the
+                    # run before, then sends what is new or changed. Process 82 applies a
+                    # kind of verdict only once listed in ARR_CHARACTER_VERDICT_APPLIED.
+                    # PLACE: before 82, which reads the verdicts. Never breaks the run: no key,
+                    # no table, an outage only leave the questions for the next night.
+                    print("T2S_CHARACTER_JUDGE processing")
+                    teljudge = EntityTelemetry("characterjudge", 83, "character judge")
+                    teljudge.begin()
+                    strjudgeskip = ""
+                    strjudgesummary = ""
+                    strclaudeapikey = os.getenv("ANTHROPIC_API_KEY", "").strip()
+                    strenvvalue = os.getenv("CHARACTER_JUDGE_MAX_PER_RUN", "").strip()
+                    lngjudgecap = int(strenvvalue) if strenvvalue.lstrip("-").isdigit() else INT_JUDGE_DEFAULT_CAP
+                    boojudgedryrun = os.getenv("CHARACTER_JUDGE_DRY_RUN", "").strip() in ("1", "true", "yes")
+                    try:
+                        if strclaudeapikey == "" and not boojudgedryrun:
+                            strjudgeskip = "ANTHROPIC_API_KEY is not set"
+                        elif lngjudgecap <= 0:
+                            strjudgeskip = f"CHARACTER_JUDGE_MAX_PER_RUN={lngjudgecap}"
+                        else:
+                            strjudgeskip = f_judgetablemissing() or f_characterschemamissing()
+                        if strjudgeskip:
+                            print(f"83: SKIPPED, {strjudgeskip}")
+                        else:
+                            cp.f_setservervariable("strtmdbmoviepreprocesscurrentsubprocess","Character questions to Claude (collect, then send)","Current sub process in the TMDb database preprocess",0)
+                            strjudgesummary = f_characterjudge(strclaudeapikey, lngjudgecap, boojudgedryrun)
+                            print(f"83: {strjudgesummary}")
+                    except Exception as excjudge:
+                        strjudgeskip = f"step stopped on error: {type(excjudge).__name__}: {excjudge}"
+                        print(f"83: {strjudgeskip}")
+                        try:
+                            cp.connectioncp.rollback()
+                        except Exception:
+                            pass
+                    print(f"T2S_CHARACTER_JUDGE complete: {strjudgesummary}")
+                    cp.f_setservervariable("strtmdbmoviepreprocesscharacterjudgesummary", strjudgesummary[:250], "Last run of the character questions to Claude (process 83)", 0)
+                    cp.f_setservervariable("strtmdbmoviepreprocesscharacterjudgeskipreason", strjudgeskip[:250], "Why process 83 skipped or stopped in its last run, empty when it ran in full", 0)
+                    teljudge.finish()
 
                 elif intindex == 82:
                     #----------------------------------------------------

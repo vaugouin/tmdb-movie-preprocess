@@ -161,7 +161,7 @@ def steps():
     """The statements of process 82 on the temporary tables, each counted step followed by
     its row count. The AUTO_INCREMENT marker has no use on a table that starts empty."""
     lines = []
-    for key, step, sql in h.f_charactersteps(TABLES, OLD):
+    for key, step, sql in h.f_charactersteps(TABLES, OLD, ("fold", "spread")):
         if sql is None:
             continue
         lines.append(f"-- {step}")
@@ -355,6 +355,39 @@ WHERE a.IS_RESOLVABLE = 1 ORDER BY a.CREDIT_WORK_COUNT - a.LINKED_WORK_COUNT DES
 SELECT 'END' AS PART, NOW() AS AT_TIME;
 """
 
+# The verdicts of process 83, played with both kinds switched on. A temporary table under the
+# name of the real one stands for it (it shadows the real table on this connection, which may
+# not exist yet), with four verdicts known to be right: Brainiac 5 is not Brainiac, and the
+# three films of evaluation 3070 credit Napoleon under another spelling. Section C6 then
+# shows Brainiac 5 as its own character and the three films as 'model' links.
+VERDICTS = f"""CREATE TEMPORARY TABLE {h.STR_CHARACTER_VERDICT_TABLE} (
+  ID_ROW int NOT NULL AUTO_INCREMENT, VERDICT_KIND varchar(10) NOT NULL, SUBJECT_KEY varchar(400) NOT NULL,
+  MODEL varchar(40) NOT NULL, CHARACTER_UID varchar(120) DEFAULT NULL, ID_WIKIDATA varchar(50) DEFAULT NULL,
+  ID_WIKIDATA_MAIN varchar(50) DEFAULT NULL, KIND varchar(5) DEFAULT NULL, ID_WORK int DEFAULT NULL,
+  CAST_KEY varchar(255) DEFAULT NULL, STATUS varchar(10) NOT NULL DEFAULT 'pending', VERDICT varchar(20) DEFAULT NULL,
+  DELETED int DEFAULT NULL, PRIMARY KEY (ID_ROW)
+{TMP};
+INSERT INTO {h.STR_CHARACTER_VERDICT_TABLE} (VERDICT_KIND, SUBJECT_KEY, MODEL, ID_WIKIDATA, ID_WIKIDATA_MAIN, STATUS, VERDICT)
+SELECT 'fold', CONCAT(ci.ID_WIKIDATA, '>', c.ID_WIKIDATA), '{h.STR_CHARACTER_VERDICT_MODEL}', ci.ID_WIKIDATA, c.ID_WIKIDATA, 'done', 'different'
+FROM T_WC_T2S_CHARACTER_ITEM ci INNER JOIN T_WC_T2S_CHARACTER c ON c.ID_CHARACTER = ci.ID_CHARACTER
+WHERE ci.IS_MAIN = 0 AND ci.ITEM_NAME = 'Brainiac 5';
+INSERT INTO {h.STR_CHARACTER_VERDICT_TABLE} (VERDICT_KIND, SUBJECT_KEY, MODEL, CHARACTER_UID, KIND, ID_WORK, CAST_KEY, STATUS, VERDICT)
+SELECT 'spread', CONCAT('wd:Q517|movie|', pc.ID_MOVIE, '|', pc.CAST_CHARACTER_KEY), '{h.STR_CHARACTER_VERDICT_MODEL}', 'wd:Q517',
+       'movie', pc.ID_MOVIE, pc.CAST_CHARACTER_KEY, 'done', 'yes'
+FROM T_WC_T2S_PERSON_MOVIE pc
+WHERE pc.ID_MOVIE IN (8418, 444373, 89594) AND pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0 AND pc.CAST_CHARACTER LIKE 'Napol%';
+SELECT 'A2' AS PART, VERDICT_KIND, SUBJECT_KEY, VERDICT FROM {h.STR_CHARACTER_VERDICT_TABLE};
+"""
+VERDICT_CHECKS = """
+-- C6. The verdicts applied: Brainiac 5 on its own, and the links written from a verdict.
+SELECT 'C6a' AS PART, ID_CHARACTER, CHARACTER_NAME, ID_WIKIDATA, ITEM_COUNT, MOVIE_COUNT, SERIE_COUNT
+FROM TMP_DRY_CHARACTER WHERE CHARACTER_NAME IN ('Brainiac', 'Brainiac 5') AND DELETED = 0;
+SELECT 'C6b' AS PART, l.ID_MOVIE, m.MOVIE_TITLE, c.CHARACTER_NAME, l.ID_PERSON, l.CAST_CHARACTER
+FROM TMP_DRY_MOVIE_CHARACTER l INNER JOIN T_WC_T2S_MOVIE m ON m.ID_MOVIE = l.ID_MOVIE
+INNER JOIN TMP_DRY_CHARACTER c ON c.ID_CHARACTER = l.ID_CHARACTER
+WHERE l.LINK_SOURCE = 'model';
+"""
+
 with open(OUT, "w", encoding="utf-8", newline="\n") as out:
     out.write(f"""-- TMDB-MOVIE-PREPROCESS-079: dry run of the character rebuild (process 82), before the
 -- migration and the code are deployed. Written by test-079-character-build.py, do not edit.
@@ -373,10 +406,13 @@ SELECT 'START' AS PART, NOW() AS AT_TIME;
 
 -- ===== A. The tables under construction, as temporary tables =====
 {DDL}
+-- ===== A2. Sample verdicts of process 83 =====
+{VERDICTS}
 -- ===== B. Process 82 =====
 {steps()}
 -- ===== C. Checks =====
-{CHECKS}""")
+{CHECKS}
+{VERDICT_CHECKS}""")
 print("written:", OUT)
 
 # The same checks on the served tables, to run after a real pass of process 82. The parts

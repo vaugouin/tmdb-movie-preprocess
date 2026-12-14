@@ -18,6 +18,8 @@ T_WC_T2S_MOVIE_CHARACTER and T_WC_T2S_SERIE_CHARACTER with where it comes from (
   spelling  a TMDb cast credit, in a work Wikidata does not name, under a spelling that
             belongs to this character alone (see IS_SAFE below);
   work      Wikidata names the work and no actor could be found (ID_PERSON = 0).
+  model     a TMDb cast credit Claude judged to be the character (process 83), applied once
+            ARR_CHARACTER_VERDICT_APPLIED lists "spread".
 T_WC_T2S_PERSON_CHARACTER (one row per actor and character) is derived from them.
 
 FOLDING. Wikidata often has one item per version of a character: five items for the Joker,
@@ -157,6 +159,18 @@ DBL_CHARACTER_RESOLVE_RATIO = 0.25
 DBL_CHARACTER_RESOLVE_ALIAS_RATIO = 2
 DBL_CHARACTER_RESOLVE_TMDB_SHARE = 0.5
 
+# The verdicts of process 83 (tmdb_preprocess_character_judge.py), Claude's answers to what
+# these rules cannot settle. A kind is applied only once listed here, after its agreement
+# with the Opus sample was measured (doc/sql/check-079-character-verdicts.sql):
+#   "fold"    an item Claude Haiku judged a different character is given back its own
+#             (Brainiac 5 folded into Brainiac);
+#   "spread"  a credit Claude Haiku judged to be the character becomes a link, LINK_SOURCE
+#             'model' ("Napoléon Ier" in Kolberg, 1945, which the counts of IS_SAFE leave out).
+# Off until the first answers are in and measured.
+ARR_CHARACTER_VERDICT_APPLIED = ()
+STR_CHARACTER_VERDICT_TABLE = "T_WC_T2S_CHARACTER_VERDICT"
+STR_CHARACTER_VERDICT_MODEL = "claude-haiku-5-5"
+
 STR_CHR_TMP = ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
 
 # Every working table, dropped at the start and at the end of a pass.
@@ -205,13 +219,16 @@ def _f_charcomponents(strexpr):
 STR_CHR_LIVE = "(st.`RANK` IS NULL OR st.`RANK` <> 'deprecated') AND COALESCE(st.DELETED, 0) = 0"
 
 
-def f_charactersteps(arrtables=None, strold=None):
+def f_charactersteps(arrtables=None, strold=None, arrverdicts=()):
     """The statements of process 82, in order, as (count key, step name, SQL).
 
     arrtables gives the six tables under construction by short name ("character", "item",
     "alias", "movie", "serie", "person"); strold is the served T_WC_T2S_CHARACTER, read to
     keep ID_CHARACTER stable. Defaults: the _BUILD copies and the served table. The dry
     run passes temporary tables for all seven.
+
+    arrverdicts lists the kinds of verdict of process 83 to apply ("fold", "spread"); the
+    caller passes the ones of ARR_CHARACTER_VERDICT_APPLIED whose table exists.
 
     A step whose SQL is None is a marker for the caller: "@autoincrement" asks it to set
     the AUTO_INCREMENT of the character table under construction above every id ever given,
@@ -525,6 +542,13 @@ def f_charactersteps(arrtables=None, strold=None):
         "LEFT JOIN tmp_chr_edge e ON e.ID_A = m.ID_ITEM AND e.ID_B = m.ID_MAIN\n"
         "SET m.ID_MAIN = m.ID_ITEM\n"
         "WHERE m.ID_ITEM <> m.ID_MAIN AND e.ID_A IS NULL AND i.LABEL_BASE_KEY <> mi.LABEL_BASE_KEY"))
+    if "fold" in arrverdicts:
+        add("fold_model_detached", "4v. UPDATE the items Claude judged a different character (process 83)", (
+            f"UPDATE tmp_chr_main m INNER JOIN {STR_CHARACTER_VERDICT_TABLE} v\n"
+            "  ON v.VERDICT_KIND = 'fold' AND v.ID_WIKIDATA = m.ID_ITEM AND v.ID_WIKIDATA_MAIN = m.ID_MAIN\n"
+            f" AND v.MODEL = '{STR_CHARACTER_VERDICT_MODEL}' AND v.STATUS = 'done' AND v.VERDICT = 'different'\n"
+            "SET m.ID_MAIN = m.ID_ITEM\n"
+            "WHERE m.ID_ITEM <> m.ID_MAIN AND COALESCE(v.DELETED, 0) = 0"))
 
     # --- 5. The characters ------------------------------------------------------
     add(None, "5a. CREATE tmp_chr_char", (
@@ -919,6 +943,19 @@ def f_charactersteps(arrtables=None, strold=None):
             f"STRAIGHT_JOIN {strtable} pc ON pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0 AND pc.CAST_CHARACTER_KEY = s.RAW_KEY\n"
             "WHERE s.IS_SAFE = 1\n"
             f"GROUP BY pc.{strid}, s.ID_CHARACTER, pc.ID_PERSON"))
+    # The credits Claude judged to be the character (process 83, verdict 'yes'): a spelling
+    # the counts above leave alone ("Napoléon Ier" in Kolberg, 1945; any one-word name).
+    if "spread" in arrverdicts:
+        for strkind, strtable, strid in (("movie", "T_WC_T2S_PERSON_MOVIE", "ID_MOVIE"), ("serie", "T_WC_T2S_PERSON_SERIE", "ID_SERIE")):
+            add(f"links_model_{strkind}", f"12b. INSERT the links Claude judged ({strkind}, process 83)", (
+                "INSERT IGNORE INTO tmp_chr_link (KIND, ID_WORK, ID_CHARACTER, ID_PERSON, LINK_SOURCE, IS_VOICE, CAST_CHARACTER)\n"
+                f"SELECT '{strkind}', pc.{strid}, c.ID_CHARACTER, pc.ID_PERSON, 'model', MAX(pc.CAST_CHARACTER LIKE '%(voice%'), MIN(pc.CAST_CHARACTER)\n"
+                f"FROM {STR_CHARACTER_VERDICT_TABLE} v\n"
+                "INNER JOIN tmp_chr_char c ON c.CHARACTER_UID = v.CHARACTER_UID\n"
+                f"INNER JOIN {strtable} pc ON pc.{strid} = v.ID_WORK AND pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0 AND pc.CAST_CHARACTER_KEY = v.CAST_KEY\n"
+                f"WHERE v.VERDICT_KIND = 'spread' AND v.KIND = '{strkind}' AND v.MODEL = '{STR_CHARACTER_VERDICT_MODEL}'\n"
+                "  AND v.STATUS = 'done' AND v.VERDICT = 'yes' AND COALESCE(v.DELETED, 0) = 0\n"
+                f"GROUP BY pc.{strid}, c.ID_CHARACTER, pc.ID_PERSON"))
 
     # --- 13. A work Wikidata ties and where no actor was found --------------------------------
     add(None, "13a. CREATE tmp_chr_orphan2", (
@@ -1160,7 +1197,17 @@ def f_buildcharactertables():
             cursor.execute(f"CREATE TABLE {strtable}_BUILD LIKE {strtable}")
         connection.commit()
 
-        for strkey, strstep, strsql in f_charactersteps():
+        # The verdicts of process 83, for the kinds switched on and once their table exists.
+        arrverdicts = ()
+        if ARR_CHARACTER_VERDICT_APPLIED:
+            cursor.execute("SELECT COUNT(*) AS N FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() "
+                           f"AND TABLE_NAME = '{STR_CHARACTER_VERDICT_TABLE}'")
+            if int(cursor.fetchone()["N"] or 0):
+                arrverdicts = tuple(ARR_CHARACTER_VERDICT_APPLIED)
+            print(f"82: verdicts of process 83 applied: {', '.join(arrverdicts) or 'none, the table is missing'}")
+        arrresult["verdicts"] = ",".join(arrverdicts)
+
+        for strkey, strstep, strsql in f_charactersteps(arrverdicts=arrverdicts):
             print(f"82:   {strstep} ...", flush=True)
             if strkey == "@autoincrement":
                 # CREATE ... LIKE does not carry the counter, and no row is ever removed,

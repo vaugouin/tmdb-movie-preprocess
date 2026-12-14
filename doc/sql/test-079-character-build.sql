@@ -66,6 +66,25 @@ CREATE TEMPORARY TABLE TMP_DRY_PERSON_CHARACTER (
   PRIMARY KEY (ID_ROW), UNIQUE KEY UK_LINK (ID_PERSON, ID_CHARACTER), KEY IDX_CHARACTER (ID_CHARACTER, ID_PERSON)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ===== A2. Sample verdicts of process 83 =====
+CREATE TEMPORARY TABLE T_WC_T2S_CHARACTER_VERDICT (
+  ID_ROW int NOT NULL AUTO_INCREMENT, VERDICT_KIND varchar(10) NOT NULL, SUBJECT_KEY varchar(400) NOT NULL,
+  MODEL varchar(40) NOT NULL, CHARACTER_UID varchar(120) DEFAULT NULL, ID_WIKIDATA varchar(50) DEFAULT NULL,
+  ID_WIKIDATA_MAIN varchar(50) DEFAULT NULL, KIND varchar(5) DEFAULT NULL, ID_WORK int DEFAULT NULL,
+  CAST_KEY varchar(255) DEFAULT NULL, STATUS varchar(10) NOT NULL DEFAULT 'pending', VERDICT varchar(20) DEFAULT NULL,
+  DELETED int DEFAULT NULL, PRIMARY KEY (ID_ROW)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO T_WC_T2S_CHARACTER_VERDICT (VERDICT_KIND, SUBJECT_KEY, MODEL, ID_WIKIDATA, ID_WIKIDATA_MAIN, STATUS, VERDICT)
+SELECT 'fold', CONCAT(ci.ID_WIKIDATA, '>', c.ID_WIKIDATA), 'claude-haiku-5-5', ci.ID_WIKIDATA, c.ID_WIKIDATA, 'done', 'different'
+FROM T_WC_T2S_CHARACTER_ITEM ci INNER JOIN T_WC_T2S_CHARACTER c ON c.ID_CHARACTER = ci.ID_CHARACTER
+WHERE ci.IS_MAIN = 0 AND ci.ITEM_NAME = 'Brainiac 5';
+INSERT INTO T_WC_T2S_CHARACTER_VERDICT (VERDICT_KIND, SUBJECT_KEY, MODEL, CHARACTER_UID, KIND, ID_WORK, CAST_KEY, STATUS, VERDICT)
+SELECT 'spread', CONCAT('wd:Q517|movie|', pc.ID_MOVIE, '|', pc.CAST_CHARACTER_KEY), 'claude-haiku-5-5', 'wd:Q517',
+       'movie', pc.ID_MOVIE, pc.CAST_CHARACTER_KEY, 'done', 'yes'
+FROM T_WC_T2S_PERSON_MOVIE pc
+WHERE pc.ID_MOVIE IN (8418, 444373, 89594) AND pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0 AND pc.CAST_CHARACTER LIKE 'Napol%';
+SELECT 'A2' AS PART, VERDICT_KIND, SUBJECT_KEY, VERDICT FROM T_WC_T2S_CHARACTER_VERDICT;
+
 -- ===== B. Process 82 =====
 -- 0. DROP of the working tables
 DROP TEMPORARY TABLE IF EXISTS tmp_chr_work, tmp_chr_person, tmp_chr_role, tmp_chr_tie, tmp_chr_item, tmp_chr_cls, tmp_chr_p279, tmp_chr_item2, tmp_chr_pair, tmp_chr_block, tmp_chr_edge1, tmp_chr_edge, tmp_chr_best, tmp_chr_best2, tmp_chr_groupkey, tmp_chr_main, tmp_chr_char, tmp_chr_worktie, tmp_chr_link, tmp_chr_credit, tmp_chr_pairstat, tmp_chr_spell, tmp_chr_alias, tmp_chr_namekey, tmp_chr_labelkey, tmp_chr_namenorm, tmp_chr_keylist, tmp_chr_keystat, tmp_chr_keychars, tmp_chr_tiecount, tmp_chr_namerank, tmp_chr_nameowner, tmp_chr_tiecredit, tmp_chr_spelllinked, tmp_chr_orphan, tmp_chr_orphan2, tmp_chr_matchkey, tmp_chr_workfact, tmp_chr_charwork, tmp_chr_count, tmp_chr_personcount, tmp_chr_aliaslinked, tmp_chr_aliasrank, tmp_chr_aliastop, tmp_chr_labelrank, tmp_chr_labeltop;
@@ -515,6 +534,13 @@ LEFT JOIN tmp_chr_edge e ON e.ID_A = m.ID_ITEM AND e.ID_B = m.ID_MAIN
 SET m.ID_MAIN = m.ID_ITEM
 WHERE m.ID_ITEM <> m.ID_MAIN AND e.ID_A IS NULL AND i.LABEL_BASE_KEY <> mi.LABEL_BASE_KEY;
 SELECT 'detached' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
+-- 4v. UPDATE the items Claude judged a different character (process 83)
+UPDATE tmp_chr_main m INNER JOIN T_WC_T2S_CHARACTER_VERDICT v
+  ON v.VERDICT_KIND = 'fold' AND v.ID_WIKIDATA = m.ID_ITEM AND v.ID_WIKIDATA_MAIN = m.ID_MAIN
+ AND v.MODEL = 'claude-haiku-5-5' AND v.STATUS = 'done' AND v.VERDICT = 'different'
+SET m.ID_MAIN = m.ID_ITEM
+WHERE m.ID_ITEM <> m.ID_MAIN AND COALESCE(v.DELETED, 0) = 0;
+SELECT 'fold_model_detached' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
 -- 5a. CREATE tmp_chr_char
 CREATE TEMPORARY TABLE tmp_chr_char (
   ID_MAIN VARCHAR(50) NOT NULL PRIMARY KEY, CHARACTER_UID VARCHAR(120) NOT NULL, ID_CHARACTER INT NULL,
@@ -922,6 +948,26 @@ STRAIGHT_JOIN T_WC_T2S_PERSON_SERIE pc ON pc.CREDIT_TYPE = 'cast' AND pc.DELETED
 WHERE s.IS_SAFE = 1
 GROUP BY pc.ID_SERIE, s.ID_CHARACTER, pc.ID_PERSON;
 SELECT 'links_spelling_serie' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
+-- 12b. INSERT the links Claude judged (movie, process 83)
+INSERT IGNORE INTO tmp_chr_link (KIND, ID_WORK, ID_CHARACTER, ID_PERSON, LINK_SOURCE, IS_VOICE, CAST_CHARACTER)
+SELECT 'movie', pc.ID_MOVIE, c.ID_CHARACTER, pc.ID_PERSON, 'model', MAX(pc.CAST_CHARACTER LIKE '%(voice%'), MIN(pc.CAST_CHARACTER)
+FROM T_WC_T2S_CHARACTER_VERDICT v
+INNER JOIN tmp_chr_char c ON c.CHARACTER_UID = v.CHARACTER_UID
+INNER JOIN T_WC_T2S_PERSON_MOVIE pc ON pc.ID_MOVIE = v.ID_WORK AND pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0 AND pc.CAST_CHARACTER_KEY = v.CAST_KEY
+WHERE v.VERDICT_KIND = 'spread' AND v.KIND = 'movie' AND v.MODEL = 'claude-haiku-5-5'
+  AND v.STATUS = 'done' AND v.VERDICT = 'yes' AND COALESCE(v.DELETED, 0) = 0
+GROUP BY pc.ID_MOVIE, c.ID_CHARACTER, pc.ID_PERSON;
+SELECT 'links_model_movie' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
+-- 12b. INSERT the links Claude judged (serie, process 83)
+INSERT IGNORE INTO tmp_chr_link (KIND, ID_WORK, ID_CHARACTER, ID_PERSON, LINK_SOURCE, IS_VOICE, CAST_CHARACTER)
+SELECT 'serie', pc.ID_SERIE, c.ID_CHARACTER, pc.ID_PERSON, 'model', MAX(pc.CAST_CHARACTER LIKE '%(voice%'), MIN(pc.CAST_CHARACTER)
+FROM T_WC_T2S_CHARACTER_VERDICT v
+INNER JOIN tmp_chr_char c ON c.CHARACTER_UID = v.CHARACTER_UID
+INNER JOIN T_WC_T2S_PERSON_SERIE pc ON pc.ID_SERIE = v.ID_WORK AND pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0 AND pc.CAST_CHARACTER_KEY = v.CAST_KEY
+WHERE v.VERDICT_KIND = 'spread' AND v.KIND = 'serie' AND v.MODEL = 'claude-haiku-5-5'
+  AND v.STATUS = 'done' AND v.VERDICT = 'yes' AND COALESCE(v.DELETED, 0) = 0
+GROUP BY pc.ID_SERIE, c.ID_CHARACTER, pc.ID_PERSON;
+SELECT 'links_model_serie' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
 -- 13a. CREATE tmp_chr_orphan2
 CREATE TEMPORARY TABLE tmp_chr_orphan2 (
   KIND VARCHAR(5) NOT NULL, ID_WORK INT NOT NULL, ID_CHARACTER INT NOT NULL,
@@ -1542,3 +1588,12 @@ SELECT 'C5d' AS PART, c.CHARACTER_NAME, a.ALIAS_NAME, a.ALIAS_SOURCE, c.MOVIE_CO
 FROM TMP_DRY_CHARACTER_ALIAS a INNER JOIN TMP_DRY_CHARACTER c ON c.ID_CHARACTER = a.ID_CHARACTER
 WHERE a.IS_RESOLVABLE = 1 ORDER BY a.CREDIT_WORK_COUNT - a.LINKED_WORK_COUNT DESC, a.ALIAS_NAME LIMIT 50;
 SELECT 'END' AS PART, NOW() AS AT_TIME;
+
+
+-- C6. The verdicts applied: Brainiac 5 on its own, and the links written from a verdict.
+SELECT 'C6a' AS PART, ID_CHARACTER, CHARACTER_NAME, ID_WIKIDATA, ITEM_COUNT, MOVIE_COUNT, SERIE_COUNT
+FROM TMP_DRY_CHARACTER WHERE CHARACTER_NAME IN ('Brainiac', 'Brainiac 5') AND DELETED = 0;
+SELECT 'C6b' AS PART, l.ID_MOVIE, m.MOVIE_TITLE, c.CHARACTER_NAME, l.ID_PERSON, l.CAST_CHARACTER
+FROM TMP_DRY_MOVIE_CHARACTER l INNER JOIN T_WC_T2S_MOVIE m ON m.ID_MOVIE = l.ID_MOVIE
+INNER JOIN TMP_DRY_CHARACTER c ON c.ID_CHARACTER = l.ID_CHARACTER
+WHERE l.LINK_SOURCE = 'model';
