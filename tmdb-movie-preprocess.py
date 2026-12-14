@@ -54,6 +54,9 @@ from tmdb_preprocess_helpers import (
     f_keywordnamefrrun,
     f_keywordtopicrun,
     f_topicnamefrcopy,
+    f_topictwinready,
+    f_topictwinrun,
+    INT_TOPIC_TWIN_DEFAULT_CAP,
     STR_CLAUDE_DEFAULT_MODEL,
     STR_CLAUDE_DEFAULT_THINKING,
     INT_KEYWORD_FR_DEFAULT_CAP,
@@ -177,7 +180,7 @@ try:
             # Process 3 (T2S_TOPIC) only reads the ID_WIKIDATA that 60 stamps on
             # T_WC_TMDB_KEYWORD and is itself a rolling idempotent batch, so the two need not
             # run in the same invocation. The default scope ("main") excludes Process 60.
-            arrprocessscopemain = {0: 'T_WC_CUSTOM_LIST_UNESCAPE', 1: 'WIKIPEDIA_FORMAT_LINE', 64: 'WIKIDATA_COLOR', 2: 'T2S_MOVIE_TECHNICAL', 62: 'Link Wikidata items to T2S technical', 81: 'TMDB_KEYWORD_TOPIC_CLASSIFY', 80: 'TMDB_KEYWORD_NAME_FR', 3: 'T2S_TOPIC', 78: 'T2S_TOPIC_NAME_FR', 79: 'T2S_SCREENPLAY_TOPIC', 41: 'T2S_COLLECTION', 61: 'Link Wikidata items to collections', 42: 'T2S_LIST', 43: 'T2S_GROUP', 44: 'T2S_AWARD', 47: 'T2S_NOMINATION', 45: 'T2S_MOVEMENT', 46: 'T2S_DEATH', 4: 'T2S_MOVIE', 5: 'T2S_SERIE', 52: 'T2S_TITLE_ALIAS', 6: 'T2S_PERSON', 51: 'T2S_PERSON_ALSO_KNOWN_AS', 7: 'T2S_COMPANY', 8: 'T2S_NETWORK', 9: 'T2S_PERSON_MOVIE', 10: 'T2S_PERSON_SERIE', 50: 'T2S_GENRE', 11: 'T2S_MOVIE_GENRE', 12: 'T2S_SERIE_GENRE', 36: 'T2S_MOVIE_SIMILAR', 37: 'T2S_MOVIE_RECOMMENDATION', 38: 'T2S_SERIE_SIMILAR', 39: 'T2S_SERIE_RECOMMENDATION', 13: 'T2S_MOVIE_COMPANY', 14: 'T2S_SERIE_COMPANY', 15: 'T2S_SERIE_NETWORK', 16: 'T2S_MOVIE_PRODUCTION_COUNTRY', 17: 'T2S_SERIE_PRODUCTION_COUNTRY', 18: 'T2S_MOVIE_SPOKEN_LANGUAGE', 19: 'T2S_SERIE_SPOKEN_LANGUAGE', 20: 'T2S_COMPANY_IMAGE', 21: 'T2S_MOVIE_IMAGE', 22: 'T2S_NETWORK_IMAGE', 23: 'T2S_PERSON_IMAGE', 24: 'T2S_SERIE_IMAGE', 25: 'T2S_MOVIE_VIDEO', 26: 'T2S_SERIE_VIDEO', 27: 'T2S_SEASON', 28: 'T2S_EPISODE', 29: 'T2S_PERSON_SEASON', 31: 'T2S_PERSON_EPISODE', 32: 'T2S_SEASON_IMAGE', 33: 'T2S_EPISODE_IMAGE', 34: 'T2S_SEASON_VIDEO', 35: 'T2S_EPISODE_VIDEO', 40: 'T2S_ITEM', 72: 'T2S_LOCATION', 73: 'T2S_SOURCE_WORK', 83: 'T2S_CHARACTER_JUDGE', 82: 'T2S_CHARACTER', 74: 'T2S_GROUP_WORK', 75: 'T2S_WORK_FINANCE', 77: 'T2S_SONG', 76: 'T2S_PAGE_DETAILS', 70: 'T2S_EVALUATION_ASSERTION_REFRESH', 71: 'T2S_WIKIPEDIA_MAIN_IMAGE'}
+            arrprocessscopemain = {0: 'T_WC_CUSTOM_LIST_UNESCAPE', 1: 'WIKIPEDIA_FORMAT_LINE', 64: 'WIKIDATA_COLOR', 2: 'T2S_MOVIE_TECHNICAL', 62: 'Link Wikidata items to T2S technical', 81: 'TMDB_KEYWORD_TOPIC_CLASSIFY', 80: 'TMDB_KEYWORD_NAME_FR', 84: 'T2S_TOPIC_TWIN_JUDGE', 3: 'T2S_TOPIC', 78: 'T2S_TOPIC_NAME_FR', 79: 'T2S_SCREENPLAY_TOPIC', 41: 'T2S_COLLECTION', 61: 'Link Wikidata items to collections', 42: 'T2S_LIST', 43: 'T2S_GROUP', 44: 'T2S_AWARD', 47: 'T2S_NOMINATION', 45: 'T2S_MOVEMENT', 46: 'T2S_DEATH', 4: 'T2S_MOVIE', 5: 'T2S_SERIE', 52: 'T2S_TITLE_ALIAS', 6: 'T2S_PERSON', 51: 'T2S_PERSON_ALSO_KNOWN_AS', 7: 'T2S_COMPANY', 8: 'T2S_NETWORK', 9: 'T2S_PERSON_MOVIE', 10: 'T2S_PERSON_SERIE', 50: 'T2S_GENRE', 11: 'T2S_MOVIE_GENRE', 12: 'T2S_SERIE_GENRE', 36: 'T2S_MOVIE_SIMILAR', 37: 'T2S_MOVIE_RECOMMENDATION', 38: 'T2S_SERIE_SIMILAR', 39: 'T2S_SERIE_RECOMMENDATION', 13: 'T2S_MOVIE_COMPANY', 14: 'T2S_SERIE_COMPANY', 15: 'T2S_SERIE_NETWORK', 16: 'T2S_MOVIE_PRODUCTION_COUNTRY', 17: 'T2S_SERIE_PRODUCTION_COUNTRY', 18: 'T2S_MOVIE_SPOKEN_LANGUAGE', 19: 'T2S_SERIE_SPOKEN_LANGUAGE', 20: 'T2S_COMPANY_IMAGE', 21: 'T2S_MOVIE_IMAGE', 22: 'T2S_NETWORK_IMAGE', 23: 'T2S_PERSON_IMAGE', 24: 'T2S_SERIE_IMAGE', 25: 'T2S_MOVIE_VIDEO', 26: 'T2S_SERIE_VIDEO', 27: 'T2S_SEASON', 28: 'T2S_EPISODE', 29: 'T2S_PERSON_SEASON', 31: 'T2S_PERSON_EPISODE', 32: 'T2S_SEASON_IMAGE', 33: 'T2S_EPISODE_IMAGE', 34: 'T2S_SEASON_VIDEO', 35: 'T2S_EPISODE_VIDEO', 40: 'T2S_ITEM', 72: 'T2S_LOCATION', 73: 'T2S_SOURCE_WORK', 83: 'T2S_CHARACTER_JUDGE', 82: 'T2S_CHARACTER', 74: 'T2S_GROUP_WORK', 75: 'T2S_WORK_FINANCE', 77: 'T2S_SONG', 76: 'T2S_PAGE_DETAILS', 70: 'T2S_EVALUATION_ASSERTION_REFRESH', 71: 'T2S_WIKIPEDIA_MAIN_IMAGE'}
             arrprocessscopewikidatatopics = {60: 'Link Wikidata items to topics'}
             # Pilot: the same decoupled, rate-limited pattern as Process 60, for
             # companies (Process 63). Run with TMDB_PREPROCESS_SCOPE=wikidata-companies.
@@ -1887,6 +1890,59 @@ SET
                     cp.f_setservervariable("strtmdbmoviepreprocesskeywordfrsummary", strkeywordfrsummary[:250], "Last run of the French keyword names by Claude (process 80)", 0)
                     cp.f_setservervariable("strtmdbmoviepreprocesskeywordfrskipreason", strkeywordfrskip[:250], "Why process 80 skipped or stopped in its last run, empty when it ran in full", 0)
                     telkeywordfr.finish()
+
+                elif intindex == 84:
+                    #----------------------------------------------------
+                    # Near-twin topics, judged by Claude (TMDB-MOVIE-PREPROCESS-082).
+                    #
+                    # TMDb holds one subject under several keywords ("hitman" and "hitmen",
+                    # "boxe" and "boxing"), and process 3 builds one topic per keyword, so the
+                    # works of the subject are split. This step proposes pairs of topic keywords
+                    # that may be twins (same French name, singular and plural, a name equal to
+                    # the other's French name) and asks Claude whether each pair names one
+                    # subject, with sample titles of both. Verdicts go to T_WC_T2S_TOPIC_TWIN;
+                    # a pair is judged once, again only after a TMDb rename. Judging only: no
+                    # topic changes until the merge step is written and turned on, after
+                    # Philippe has reviewed the verdicts. Runs after 80, whose French names it
+                    # compares, and before 3, which will apply the merges.
+                    # Needs doc/sql/migration-082-topic-twins.sql; never breaks the nightly run.
+                    print("T2S_TOPIC_TWIN_JUDGE processing")
+                    teltopictwin = EntityTelemetry("topictwin", 84, "near-twin topic judgment")
+                    teltopictwin.begin()
+                    strtopictwinskip = ""
+                    strtopictwinsummary = ""
+                    strclaudeapikey = os.getenv("ANTHROPIC_API_KEY", "").strip()
+                    strclaudemodel = os.getenv("KEYWORD_CLAUDE_MODEL", "").strip() or STR_CLAUDE_DEFAULT_MODEL
+                    strclaudethinking = os.getenv("KEYWORD_CLAUDE_THINKING", STR_CLAUDE_DEFAULT_THINKING).strip()
+                    strenvvalue = os.getenv("TOPIC_TWIN_MAX_PER_RUN", "").strip()
+                    lngtopictwincap = int(strenvvalue) if strenvvalue.lstrip("-").isdigit() else INT_TOPIC_TWIN_DEFAULT_CAP
+                    try:
+                        if strclaudeapikey == "":
+                            strtopictwinskip = "ANTHROPIC_API_KEY is not set"
+                        elif lngtopictwincap <= 0:
+                            strtopictwinskip = f"TOPIC_TWIN_MAX_PER_RUN={lngtopictwincap}"
+                        elif not f_topictwinready(cursor2):
+                            strtopictwinskip = "T_WC_T2S_TOPIC_TWIN is missing: apply doc/sql/migration-082-topic-twins.sql"
+                        if strtopictwinskip:
+                            print(f"84: SKIPPED, {strtopictwinskip}")
+                        else:
+                            cp.f_setservervariable("strtmdbmoviepreprocesscurrentsubprocess","Judge near-twin topics","Current sub process in the TMDb database preprocess",0)
+                            lngcandidates, lngsent, arrverdictcounts, lngskipped, arrclaudeusage = f_topictwinrun(cursor2, cp.connectioncp, strclaudeapikey, strclaudemodel, strclaudethinking, lngtopictwincap, teltopictwin)
+                            strtopictwinsummary = f"candidates {lngcandidates}, sent {lngsent}, same {arrverdictcounts['same']}, distinct {arrverdictcounts['distinct']}, unsure {arrverdictcounts['unsure']}, skipped {lngskipped}, estimated cost ${f_claudecost(arrclaudeusage):.4f} ({strclaudemodel}, tokens {arrclaudeusage})"
+                    except ClaudeApiFatal as excclaude:
+                        strtopictwinskip = f"API refused the request, step stopped: {excclaude}"
+                    except Exception as excclaude:
+                        strtopictwinskip = f"step stopped on error: {excclaude}"
+                        try:
+                            cp.connectioncp.rollback()
+                        except Exception:
+                            pass
+                    if strtopictwinskip:
+                        print(f"84: {strtopictwinskip}")
+                    print(f"T2S_TOPIC_TWIN_JUDGE complete: {strtopictwinsummary}")
+                    cp.f_setservervariable("strtmdbmoviepreprocesstopictwinsummary", strtopictwinsummary[:250], "Last run of the near-twin topic judgment by Claude (process 84)", 0)
+                    cp.f_setservervariable("strtmdbmoviepreprocesstopictwinskipreason", strtopictwinskip[:250], "Why process 84 skipped or stopped in its last run, empty when it ran in full", 0)
+                    teltopictwin.finish()
 
                 elif intindex == 78:
                     #----------------------------------------------------

@@ -6242,6 +6242,265 @@ LIMIT {int(lngcap)} """)
     return lngaccepted, lngrejected, lngskipped, arrusage, lngreexamined, lngreaccepted, lngtwinheld
 
 
+# Process 84: near-twin topics (TMDB-MOVIE-PREPROCESS-082). TMDb holds one subject under
+# several keywords ("hitman" and "hitmen", "boxe" and "boxing", "contract killer" and "hired
+# killer") and process 3 builds one topic per keyword, so the works of the subject are split
+# between topics. Process 84 proposes pairs of topic keywords that may name one subject and
+# asks Claude to judge each pair; the verdicts go to T_WC_T2S_TOPIC_TWIN
+# (doc/sql/migration-082-topic-twins.sql). Judging only for now: nothing reads the verdicts
+# yet, and no topic changes until the merge step is written and turned on, after Philippe has
+# reviewed the first verdicts.
+INT_TOPIC_TWIN_DEFAULT_CAP = 3000
+INT_TOPIC_TWIN_CHUNK = 20
+# A French name shared by more keywords than this is a tag too general to be one subject
+# ("amour", "famille" if several tags translate to them); only its most used members are
+# paired, so one name cannot fill the night with its n*(n-1)/2 pairs.
+INT_TOPIC_TWIN_MAX_GROUP = 12
+TUPLE_TOPIC_TWIN_VERDICTS = ("same", "distinct", "unsure")
+
+STR_TOPIC_TWIN_SYSTEM_PROMPT = """You check pairs of TMDb keywords that are topics in a film and TV search system, to find the pairs that name one subject twice.
+
+Each keyword is a topic listing the movies and series tagged with it. When two keywords name the same subject (a singular and its plural, two spellings, the same tag in two languages, two common names for the same thing), a viewer asking for one wants the works of both, so the two topics will be merged into one. When they name different subjects, merging would put unrelated works in the topic, which is worse than leaving them apart.
+
+Answer "same" only when the two tags clearly mean the same subject, for example:
+- "hitman" and "hitmen"; "contract killer" and "hitman";
+- "boxing" and "boxe"; "mountaineering" and "alpinismo".
+
+Answer "distinct" when:
+- they are homonyms: the same word with two senses ("vol" as robbery and as flight, "campagne" as countryside and as a campaign); the titles tell which sense each tag is used for;
+- one is narrower or broader than the other ("serial killer" and "killer", "christmas eve" and "christmas", "zombie apocalypse" and "zombie");
+- they are related but different subjects ("1940" and "1940s", "nurse" and "hospital", "holiday" as a vacation and "holidays" as festive days, if the titles show that).
+
+Answer "unsure" when the names and titles do not let you decide. Never guess "same".
+
+Input: a JSON array of objects {"id": <integer>, "a": {"keyword": <tag>, "fr": <French tag or null>, "works": <works listed>, "titles": [<up to 3 titles>]}, "b": {same fields}, "shared": <works tagged with both>}.
+Output: only a JSON array, nothing before or after it, with exactly one object {"id": <same integer>, "verdict": "same" | "distinct" | "unsure", "reason": <one short sentence>} per input object, in the same order."""
+
+
+def f_topictwinready(cursor):
+    """True when migration-082-topic-twins is applied (the table T_WC_T2S_TOPIC_TWIN and
+    T_WC_TMDB_KEYWORD.TOPIC_MAIN_ID_KEYWORD). Without it, process 84 skips itself."""
+    cursor.execute("SHOW TABLES LIKE 'T_WC_T2S_TOPIC_TWIN'")
+    if not cursor.fetchall():
+        return False
+    cursor.execute("SHOW COLUMNS FROM T_WC_TMDB_KEYWORD WHERE Field = 'TOPIC_MAIN_ID_KEYWORD'")
+    return len(cursor.fetchall()) == 1
+
+
+def f_singularfold(strfolded, strlang):
+    """A folded name (f_foldfrench) with each word put in the singular, roughly, for
+    comparison only: French drops a final "s" or "x" ("tueurs a gages" -> "tueur a gage",
+    which both sides of a pair get), English turns "men" into "man", "ies" into "y", and drops
+    a final "es" after s, x, z, ch, sh, else a final "s" (not "ss"). Short words are left as
+    they are. A wrong singular only proposes a pair that Claude then rejects."""
+    arrwords = []
+    for strword in strfolded.split():
+        if len(strword) > 3:
+            if strlang == "fr":
+                if strword[-1] in "sx":
+                    strword = strword[:-1]
+            else:
+                if strword.endswith("men"):
+                    strword = strword[:-3] + "man"
+                elif strword.endswith("ies"):
+                    strword = strword[:-3] + "y"
+                elif strword.endswith(("ses", "xes", "zes", "ches", "shes")):
+                    strword = strword[:-2]
+                elif strword.endswith("s") and not strword.endswith("ss"):
+                    strword = strword[:-1]
+        arrwords.append(strword)
+    return " ".join(arrwords)
+
+
+def f_topictwincandidates(arrkeywords):
+    """Candidate pairs among topic keywords, from four signals:
+      fr         same French name (Claude, process 80, translated both the same way);
+      fr_plural  same French name once each word is put in the singular;
+      en_plural  same English name once each word is put in the singular;
+      cross      one keyword's English name is the other's French name (a French keyword
+                 kept as is beside its English twin: "boxe" and "boxing").
+    ``arrkeywords`` holds dicts with ID_KEYWORD, NAME, NAME_FR (None when stale or missing)
+    and WORKS. Returns ``{(ID_A, ID_B): set of signals}`` with ID_A < ID_B."""
+    arrbyid = {row['ID_KEYWORD']: row for row in arrkeywords}
+    arrgroups = {}
+    for row in arrkeywords:
+        strfr = f_foldfrench(row['NAME_FR'])
+        stren = f_foldfrench(row['NAME'])
+        if strfr:
+            arrgroups.setdefault(("fr", strfr), []).append(row['ID_KEYWORD'])
+            arrgroups.setdefault(("fr_plural", f_singularfold(strfr, "fr")), []).append(row['ID_KEYWORD'])
+        if stren:
+            arrgroups.setdefault(("en_plural", f_singularfold(stren, "en")), []).append(row['ID_KEYWORD'])
+    arrpairs = {}
+
+    def f_addpair(lngid1, lngid2, strsignal):
+        if lngid1 == lngid2:
+            return
+        arrpairs.setdefault((min(lngid1, lngid2), max(lngid1, lngid2)), set()).add(strsignal)
+
+    for (strsignal, strkey), arrids in arrgroups.items():
+        if len(arrids) < 2:
+            continue
+        arrids = sorted(arrids, key=lambda lngid: (-int(arrbyid[lngid]['WORKS'] or 0), lngid))[:INT_TOPIC_TWIN_MAX_GROUP]
+        for inti in range(len(arrids)):
+            for intj in range(inti + 1, len(arrids)):
+                f_addpair(arrids[inti], arrids[intj], strsignal)
+    arrfrindex = {}
+    for (strsignal, strkey), arrids in arrgroups.items():
+        if strsignal == "fr":
+            arrfrindex[strkey] = arrids
+    for row in arrkeywords:
+        stren = f_foldfrench(row['NAME'])
+        for lngother in arrfrindex.get(stren, [])[:INT_TOPIC_TWIN_MAX_GROUP]:
+            if f_foldfrench(arrbyid[lngother]['NAME']) != stren:
+                f_addpair(row['ID_KEYWORD'], lngother, "cross")
+    return arrpairs
+
+
+def f_topictwinparse(strtext, setchunkids):
+    """Parse and validate the verdicts of one chunk. Returns ``(arrverdicts, lnginvalid)``:
+    ``arrverdicts`` maps the pair's index to ``(verdict, reason)``."""
+    arrverdicts = {}
+    lnginvalid = 0
+    for item in f_jsonarray(strtext):
+        if not isinstance(item, dict):
+            lnginvalid += 1
+            continue
+        try:
+            lngid = int(item.get("id"))
+        except (TypeError, ValueError):
+            lnginvalid += 1
+            continue
+        strverdict = str(item.get("verdict") or "").strip().lower()
+        if lngid not in setchunkids or lngid in arrverdicts or strverdict not in TUPLE_TOPIC_TWIN_VERDICTS:
+            lnginvalid += 1
+            continue
+        strreason = " ".join(str(item.get("reason") or "").split())[:500]
+        arrverdicts[lngid] = (strverdict, strreason)
+    return arrverdicts, lnginvalid
+
+
+def f_topictwinsharedworks(cursor, arrpairs):
+    """Works (movies and series, live links) tagged with both keywords of each pair.
+    Returns ``{(ID_A, ID_B): count}``; a pair absent shares none."""
+    if not arrpairs:
+        return {}
+    strpairs = ",".join(f"({int(lnga)},{int(lngb)})" for lnga, lngb in arrpairs)
+    cursor.execute(f"""
+SELECT ID_A, ID_B, COUNT(*) AS N FROM (
+    SELECT a.ID_KEYWORD AS ID_A, b.ID_KEYWORD AS ID_B FROM T_WC_TMDB_MOVIE_KEYWORD a
+    INNER JOIN T_WC_TMDB_MOVIE_KEYWORD b ON b.ID_MOVIE = a.ID_MOVIE
+    WHERE (a.ID_KEYWORD, b.ID_KEYWORD) IN ({strpairs})
+      AND COALESCE(a.DELETED, 0) = 0 AND COALESCE(b.DELETED, 0) = 0
+    UNION ALL
+    SELECT a.ID_KEYWORD, b.ID_KEYWORD FROM T_WC_TMDB_SERIE_KEYWORD a
+    INNER JOIN T_WC_TMDB_SERIE_KEYWORD b ON b.ID_SERIE = a.ID_SERIE
+    WHERE (a.ID_KEYWORD, b.ID_KEYWORD) IN ({strpairs})
+      AND COALESCE(a.DELETED, 0) = 0 AND COALESCE(b.DELETED, 0) = 0
+) x GROUP BY ID_A, ID_B """)
+    return {(row['ID_A'], row['ID_B']): int(row['N']) for row in cursor.fetchall()}
+
+
+def f_topictwinrun(cursor, connection, strapikey, strmodel, strthinking, lngcap, telemetry):
+    """Process 84, judging only: propose candidate pairs among the keywords that are live
+    topics (f_topictwincandidates), drop the pairs already judged under the same two names
+    and those a person decided, and ask Claude about the rest, the pairs with the most works
+    first, at most ``lngcap`` a run. Each verdict is written to T_WC_T2S_TOPIC_TWIN; a verdict
+    whose VERDICT_SOURCE is 'human' is never replaced. Writes nothing else. Returns
+    ``(lngcandidates, lngsent, arrcounts, lngskipped, arrusage)``, ``arrcounts`` counting
+    the verdicts written by kind."""
+    # The French name counts only when it translates the current English name: after a TMDb
+    # rename, process 80 retranslates, and the old French name would pair the wrong keywords.
+    cursor.execute("""
+SELECT k.ID_KEYWORD, k.NAME,
+       CASE WHEN BINARY k.NAME_FR_FROM = BINARY k.NAME THEN k.NAME_FR END AS NAME_FR,
+       COALESCE(t.MOVIE_COUNT, 0) + COALESCE(t.SERIE_COUNT, 0) AS WORKS
+FROM T_WC_TMDB_KEYWORD k
+LEFT JOIN T_WC_T2S_TOPIC t ON t.TOPIC_SOURCE = 'keyword' AND t.ID_RECORD = k.ID_KEYWORD
+     AND COALESCE(t.DELETED, 0) = 0
+WHERE COALESCE(k.DELETED, 0) = 0 AND k.NAME IS NOT NULL AND k.NAME <> ''
+  AND (t.ID_TOPIC IS NOT NULL OR k.TOPIC_MAIN_ID_KEYWORD IS NOT NULL) """)
+    arrkeywords = cursor.fetchall()
+    arrbyid = {row['ID_KEYWORD']: row for row in arrkeywords}
+    arrcandidates = f_topictwincandidates(arrkeywords)
+    cursor.execute("SELECT ID_KEYWORD_A, ID_KEYWORD_B, NAME_A, NAME_B, VERDICT_SOURCE FROM T_WC_T2S_TOPIC_TWIN WHERE COALESCE(DELETED, 0) = 0")
+    arrjudged = {(row['ID_KEYWORD_A'], row['ID_KEYWORD_B']): row for row in cursor.fetchall()}
+    arrtosend = []
+    for (lnga, lngb), setsignals in arrcandidates.items():
+        rowjudged = arrjudged.get((lnga, lngb))
+        if rowjudged is not None:
+            if rowjudged['VERDICT_SOURCE'] == 'human':
+                continue
+            # Judged under the same two names: not asked again. Exact comparison, since a
+            # case-only rename can change the sense ("Polish" and "polish").
+            if (rowjudged['NAME_A'] or '') == (arrbyid[lnga]['NAME'] or '') and (rowjudged['NAME_B'] or '') == (arrbyid[lngb]['NAME'] or ''):
+                continue
+        arrtosend.append((lnga, lngb, ",".join(sorted(setsignals))))
+    arrtosend.sort(key=lambda tup: (-(int(arrbyid[tup[0]]['WORKS'] or 0) + int(arrbyid[tup[1]]['WORKS'] or 0)), tup[0], tup[1]))
+    lngtotaltosend = len(arrtosend)
+    arrtosend = arrtosend[:max(0, int(lngcap))]
+    print(f"84: {len(arrkeywords)} topic keyword(s), {len(arrcandidates)} candidate pair(s), {lngtotaltosend} to judge, {len(arrtosend)} sent this run (cap {lngcap}, model {strmodel})")
+    arrcounts = {strverdict: 0 for strverdict in TUPLE_TOPIC_TWIN_VERDICTS}
+    lngskipped = 0
+    lngsent = 0
+    arrusage = {}
+    strnow = datetime.now(cp.paris_tz).strftime("%Y-%m-%d %H:%M:%S")
+    for intstart in range(0, len(arrtosend), INT_TOPIC_TWIN_CHUNK):
+        arrchunk = arrtosend[intstart:intstart + INT_TOPIC_TWIN_CHUNK]
+        arrids = sorted({lngid for tup in arrchunk for lngid in tup[:2]})
+        arrtitles = f_keywordtitles(cursor, arrids)
+        arrshared = f_topictwinsharedworks(cursor, [tup[:2] for tup in arrchunk])
+
+        def f_side(lngid):
+            row = arrbyid[lngid]
+            return {"keyword": row['NAME'], "fr": row['NAME_FR'], "works": int(row['WORKS'] or 0),
+                    "titles": arrtitles.get(lngid, [])}
+
+        strusertext = json.dumps(
+            [{"id": inti, "a": f_side(tup[0]), "b": f_side(tup[1]), "shared": arrshared.get(tup[:2], 0)}
+             for inti, tup in enumerate(arrchunk)], ensure_ascii=False)
+        lngmaxtokens = 80 * len(arrchunk) + 1024
+        arrresult, lnginvalid, arrchunkusage, strerror = f_claudechunk(
+            strapikey, strmodel, strthinking, STR_TOPIC_TWIN_SYSTEM_PROMPT, strusertext,
+            lngmaxtokens, f_topictwinparse, set(range(len(arrchunk))))
+        f_claudeusageadd(arrusage, arrchunkusage)
+        lngsent += len(arrchunk)
+        if arrresult is None:
+            print(f"84: chunk at {intstart}: {strerror}")
+            lngskipped += len(arrchunk)
+            continue
+        for inti, (strverdict, strreason) in arrresult.items():
+            lnga, lngb, strsignals = arrchunk[inti]
+            # VERDICT_SOURCE is assigned last: MariaDB applies the assignments of an
+            # ON DUPLICATE KEY UPDATE in order, and the IF() tests read the row as updated so
+            # far, so a 'human' row must still say 'human' when each test reads it.
+            cursor.execute(
+                "INSERT INTO T_WC_T2S_TOPIC_TWIN (ID_KEYWORD_A, ID_KEYWORD_B, NAME_A, NAME_B, SIGNALS, "
+                "VERDICT, VERDICT_SOURCE, REASON, MODEL, DAT_CREAT, TIM_UPDATED) "
+                "VALUES (%s, %s, %s, %s, %s, %s, '84', %s, %s, %s, %s) "
+                "ON DUPLICATE KEY UPDATE "
+                "NAME_A = IF(VERDICT_SOURCE = 'human', NAME_A, VALUES(NAME_A)), "
+                "NAME_B = IF(VERDICT_SOURCE = 'human', NAME_B, VALUES(NAME_B)), "
+                "SIGNALS = VALUES(SIGNALS), "
+                "VERDICT = IF(VERDICT_SOURCE = 'human', VERDICT, VALUES(VERDICT)), "
+                "REASON = IF(VERDICT_SOURCE = 'human', REASON, VALUES(REASON)), "
+                "MODEL = IF(VERDICT_SOURCE = 'human', MODEL, VALUES(MODEL)), "
+                "TIM_UPDATED = IF(VERDICT_SOURCE = 'human', TIM_UPDATED, VALUES(TIM_UPDATED)), "
+                "DELETED = IF(VERDICT_SOURCE = 'human', DELETED, NULL), "
+                "VERDICT_SOURCE = IF(VERDICT_SOURCE = 'human', VERDICT_SOURCE, '84')",
+                (lnga, lngb, arrbyid[lnga]['NAME'], arrbyid[lngb]['NAME'], strsignals,
+                 strverdict, strreason, strmodel, strnow[:10], strnow),
+            )
+            arrcounts[strverdict] += 1
+            telemetry.created()
+        connection.commit()
+        lngskipped += len(arrchunk) - len(arrresult)
+        telemetry.position(recordid=arrchunk[-1][0], currentvalue=arrbyid[arrchunk[-1][0]]['NAME'], currentprocess="84: judge near-twin topics", increment=False)
+        telemetry.set_processed(intstart + len(arrchunk))
+        print(f"84: chunk {intstart // INT_TOPIC_TWIN_CHUNK + 1}: {len(arrresult)} valid of {len(arrchunk)} ({lnginvalid} rejected), same {arrcounts['same']}, distinct {arrcounts['distinct']}, unsure {arrcounts['unsure']}, cost so far ${f_claudecost(arrusage):.2f}")
+    return len(arrcandidates), lngsent, arrcounts, lngskipped, arrusage
+
+
 def f_topicnamefrcopy(cursor, connection):
     """Process 78: copy T_WC_TMDB_KEYWORD.NAME_FR into T_WC_T2S_TOPIC.TOPIC_NAME_FR for
     every keyword topic whose French name is missing or differs. Only a French name made
