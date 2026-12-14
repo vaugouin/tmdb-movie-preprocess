@@ -1,0 +1,360 @@
+-- check-080-reexam-preview.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-14 09:37:13 +0100
+--
++-----------------------+-----+-------+-------+
+| CATEGORY              | DUE | MIN_N | MAX_N |
++-----------------------+-----+-------+-------+
+| animal                |  23 |    10 |    17 |
+| character_type        |   3 |    10 |    17 |
+| crime                 |   5 |    10 |    14 |
+| culture_society       |   2 |    10 |    15 |
+| emotion_psychology    |   2 |    13 |    16 |
+| event                 |   6 |    12 |    17 |
+| food_drink            |   4 |    11 |    15 |
+| historical_event      |   6 |    10 |    12 |
+| historical_period     |   1 |    14 |    14 |
+| job_occupation        |  30 |    10 |    20 |
+| medical_health        |  11 |    10 |    15 |
+| narrative_technique   |   1 |    13 |    13 |
+| nature_environment    |  11 |    10 |    39 |
+| object                |   9 |    10 |    13 |
+| organization          |   1 |    13 |    13 |
+| other                 |   2 |    11 |    25 |
+| political_ideological |   6 |    10 |    18 |
+| relationship          |   4 |    11 |    13 |
+| religion_mythology    |  10 |    10 |    17 |
+| social_issue          |   2 |    11 |    12 |
+| sport                 |   4 |    10 |    15 |
+| technology_science    |   6 |    10 |    23 |
+| theme                 |   2 |    10 |    11 |
+| unclear               | 173 |    10 |    62 |
+| NULL                  | 324 |    10 |    62 |
++-----------------------+-----+-------+-------+
++------------+-----------------------------------+----------------------------------------------+-----------------------+----+
+| ID_KEYWORD | NAME                              | NAME_FR                                      | CLASSIFIER_CATEGORY   | N  |
++------------+-----------------------------------+----------------------------------------------+-----------------------+----+
+|     331405 | ملون                              | ملون                                         | unclear               | 62 |
+|     359981 | female frontal nudity             | nudité frontale féminine                     | unclear               | 56 |
+|     235557 | climb                             | escalade                                     | unclear               | 46 |
+|     365478 | human drama                       | drame humain                                 | unclear               | 45 |
+|     352998 | rural japan                       | campagne japonaise                           | unclear               | 44 |
+|     201712 | climber                           | grimpeur                                     | unclear               | 43 |
+|     369690 | shot on film                      | tourné en pellicule                          | unclear               | 42 |
+|     304809 | alpinisme                         | alpinisme                                    | unclear               | 41 |
+|     320297 | mountainclimbing                  | alpinisme                                    | unclear               | 41 |
+|     265531 | alpinismo                         | alpinisme                                    | unclear               | 40 |
+|     195476 | eurasia                           | eurasie                                      | unclear               | 39 |
+|     330340 | mountain film                     | film de montagne                             | nature_environment    | 39 |
+|     313680 | sound film                        | film sonore                                  | unclear               | 35 |
+|     309679 | eurasian                          | eurasien                                     | unclear               | 34 |
+|     335462 | blacku0026white                   | noir et blanc                                | unclear               | 33 |
+|     338822 | pixar                             | pixar                                        | unclear               | 32 |
+|     353393 | mountain drama                    | drame de montagne                            | nature_environment    | 32 |
+|     368502 | alpine                            | alpin                                        | unclear               | 31 |
+|     309026 | kinetoscope                       | kinétoscope                                  | unclear               | 30 |
+|     363345 | gay                               | gay                                          | unclear               | 30 |
+|     265903 | alpen                             | Alpes                                        | unclear               | 28 |
+|     325546 | sadistic horror                   | horreur sadique                              | unclear               | 28 |
+|     331453 | alpi                              | alpes                                        | unclear               | 28 |
+|     352741 | mountain setting                  | décor de montagne                            | nature_environment    | 28 |
+|     364654 | 007                               | 007                                          | unclear               | 27 |
+|     361094 | giallo                            | giallo                                       | unclear               | 26 |
+|     374901 | human suspense                    | suspense humain                              | unclear               | 26 |
+|     344417 | märchen                           | conte de fées                                | unclear               | 25 |
+|     380575 | female full frontal nudity        | nudité frontale féminine                     | other                 | 25 |
+|     357034 | alt comedy                        | comédie alternative                          | unclear               | 24 |
+|     364649 | segunda guerra mundial            | seconde guerre mondiale                      | unclear               | 24 |
+|     366485 | 2d animation                      | animation 2d                                 | unclear               | 24 |
+|     278238 | dungeons and dragons              | d&d                                          | unclear               | 23 |
+|     298284 | public security                   | sécurité publique                            | unclear               | 23 |
+|     350067 | cinema                            | cinéma                                       | technology_science    | 23 |
+|     263525 | medical ethics                    | éthique médicale                             | unclear               | 22 |
+|     280188 | grimdark                          | grimdark                                     | unclear               | 22 |
+|     302823 | mountain sports                   | sports de montagne                           | nature_environment    | 22 |
+|     364753 | slapstick                         | slapstick                                    | unclear               | 22 |
+|     365846 | new french extremity              | nouvelle extrémité française                 | unclear               | 22 |
+|     365374 | teen                              | adolescents                                  | unclear               | 21 |
+|     366024 | lost in the mgm vault fire        | perdu dans l'incendie des archives de la mgm | unclear               | 21 |
+|       7156 | commander                         | commandant                                   | job_occupation        | 20 |
+|     353147 | everyday life                     | vie quotidienne                              | unclear               | 20 |
+|     221681 | smutty                            | grivois                                      | unclear               | 19 |
+|     262297 | cartoon characters                | personnages de dessin animé                  | unclear               | 19 |
+|     355622 | bollywood                         | bollywood                                    | unclear               | 19 |
+|     300847 | attorney                          | avocat                                       | job_occupation        | 18 |
+|     330100 | sleeping beauty                   | la belle au bois dormant                     | unclear               | 18 |
+|     358526 | intimate testimonies              | témoignages intimes                          | unclear               | 18 |
+|     363309 | star wars                         | star wars                                    | unclear               | 18 |
+|     370774 | godi media                        | godi media                                   | political_ideological | 18 |
+|       2651 | nanotechnology                    | nanotechnologie                              | technology_science    | 17 |
+|     155240 | mule                              | mulet                                        | animal                | 17 |
+|     161893 | cyclops                           | cyclope                                      | religion_mythology    | 17 |
+|     189111 | ogre                              | ogre                                         | character_type        | 17 |
+|     239449 | bergfilm                          | bergfilm                                     | unclear               | 17 |
+|     322235 | rockclimbing                      | escalade                                     | unclear               | 17 |
+|     345386 | three kingdoms of china           | trois royaumes de chine                      | unclear               | 17 |
+|     348931 | 任侠                              | ninkyō                                       | unclear               | 17 |
+|     352529 | team                              | équipe                                       | unclear               | 17 |
+|     381439 | da vedere                         | da vedere                                    | unclear               | 17 |
+|     382245 | national selection                | sélection nationale                          | event                 | 17 |
+|       2835 | neurosis                          | névrose                                      | emotion_psychology    | 16 |
+|       3072 | campaign                          | campagne                                     | political_ideological | 16 |
+|       6976 | druid                             | druide                                       | job_occupation        | 16 |
+|      10986 | chipmunk                          | tamia                                        | animal                | 16 |
+|      33808 | warden                            | directeur de prison                          | job_occupation        | 16 |
+|     163540 | christ allegory                   | allégorie christique                         | unclear               | 16 |
+|     165636 | mortician                         | thanatopracteur                              | job_occupation        | 16 |
+|     166511 | hen                               | poule                                        | animal                | 16 |
+|     177128 | excalibur                         | excalibur                                    | religion_mythology    | 16 |
+|     177216 | referee                           | arbitre                                      | job_occupation        | 16 |
+|     282217 | christian allegory                | allégorie chrétienne                         | unclear               | 16 |
+|     328555 | family bonds                      | liens familiaux                              | unclear               | 16 |
+|     345443 | real housewives                   | real housewives                              | unclear               | 16 |
+|     348699 | indian film                       | film indien                                  | unclear               | 16 |
+|     348932 | 時代劇                            | jidaigeki                                    | unclear               | 16 |
+|     361565 | german filmmaker                  | cinéaste allemand                            | job_occupation        | 16 |
+|       1732 | innkeeper                         | aubergiste                                   | job_occupation        | 15 |
+|       1988 | vodka                             | vodka                                        | food_drink            | 15 |
+|       2042 | beaver                            | castor                                       | animal                | 15 |
+|       4039 | biotechnology                     | biotechnologie                               | technology_science    | 15 |
+|       4120 | fair                              | fête foraine                                 | event                 | 15 |
+|       4950 | code                              | code                                         | technology_science    | 15 |
+|       7728 | cholera                           | choléra                                      | medical_health        | 15 |
+|      10166 | minotaur                          | minotaure                                    | religion_mythology    | 15 |
+|      40821 | hawk                              | faucon                                       | animal                | 15 |
+|     159245 | scorpion                          | scorpion                                     | animal                | 15 |
+|     171459 | rowing                            | aviron                                       | sport                 | 15 |
+|     189131 | psychoanalyst                     | psychanalyste                                | job_occupation        | 15 |
+|     214497 | surrogacy                         | gestation pour autrui                        | medical_health        | 15 |
+|     219896 | assimilation                      | assimilation                                 | culture_society       | 15 |
+|     272050 | korean chinese                    | sino-coréen                                  | unclear               | 15 |
+|     299333 | han dynasty                       | dynastie han                                 | unclear               | 15 |
+|     357556 | rural america                     | amérique rurale                              | unclear               | 15 |
+|     361596 | ww2                               | seconde guerre mondiale                      | unclear               | 15 |
+|     367788 | schweiz                           | suisse                                       | unclear               | 15 |
+|     381412 | visto                             | visto                                        | unclear               | 15 |
+|      14922 | kendo                             | kendo                                        | sport                 | 14 |
+|      15148 | ostrich                           | autruche                                     | animal                | 14 |
+|      15169 | goose                             | oie                                          | animal                | 14 |
+|      33634 | stork                             | cigogne                                      | animal                | 14 |
+|     158045 | piranha                           | piranha                                      | animal                | 14 |
+|     194402 | paratrooper                       | parachutiste                                 | job_occupation        | 14 |
+|     194801 | authoritarianism                  | autoritarisme                                | political_ideological | 14 |
+|     204357 | cardinal                          | cardinal                                     | animal                | 14 |
+|     209096 | forger                            | faussaire                                    | job_occupation        | 14 |
+|     238160 | christ figure                     | figure christique                            | unclear               | 14 |
+|     267333 | jailbreak                         | évasion de prison                            | crime                 | 14 |
+|     320594 | revenge mission                   | mission de vengeance                         | unclear               | 14 |
+|     323317 | masterchef                        | masterchef                                   | unclear               | 14 |
+|     326422 | imjin war                         | guerre d'Imjin                               | unclear               | 14 |
+|     335521 | terrorist                         | terroriste                                   | job_occupation        | 14 |
+|     353736 | survival instinct                 | instinct de survie                           | unclear               | 14 |
+|     365213 | 1880s                             | années 1880                                  | historical_period     | 14 |
+|     370291 | deutsch                           | allemand                                     | unclear               | 14 |
+|     377609 | wwe ple                           | wwe ple                                      | sport                 | 14 |
+|     380952 | wwe ppv                           | wwe ppv                                      | event                 | 14 |
+|       1972 | hearing                           | audience                                     | event                 | 13 |
+|       2033 | hades                             | hadès                                        | religion_mythology    | 13 |
+|       2314 | pentagon                          | pentagone                                    | organization          | 13 |
+|       3444 | disgust                           | dégoût                                       | emotion_psychology    | 13 |
+|       3457 | cellist                           | violoncelliste                               | job_occupation        | 13 |
+|       4301 | grenade                           | grenade                                      | object                | 13 |
+|       5628 | broker                            | courtier                                     | job_occupation        | 13 |
+|      10486 | robin                             | robin                                        | animal                | 13 |
+|     156176 | moth                              | papillon de nuit                             | animal                | 13 |
+|     162881 | raccoon                           | raton laveur                                 | animal                | 13 |
+|     167915 | hostess                           | hôtesse                                      | job_occupation        | 13 |
+|     169613 | mist                              | brume                                        | nature_environment    | 13 |
+|     175102 | cliffhanger                       | fin en suspens                               | narrative_technique   | 13 |
+|     180124 | quarry                            | carrière                                     | object                | 13 |
+|     189400 | lobotomy                          | lobotomie                                    | medical_health        | 13 |
+|     197255 | cybersecurity                     | cybersécurité                                | technology_science    | 13 |
+|     238194 | contagion                         | contagion                                    | medical_health        | 13 |
+|     238836 | ramen                             | ramen                                        | food_drink            | 13 |
+|     294012 | love comedy                       | comédie romantique                           | unclear               | 13 |
+|     325679 | cute                              | mignon                                       | unclear               | 13 |
+|     349587 | 2002 gujarat riots                | émeutes du gujarat de 2002                   | unclear               | 13 |
+|     351870 | laugh track                       | rires préenregistrés                         | unclear               | 13 |
+|     353535 | comedy mystery                    | comédie policière                            | unclear               | 13 |
+|     353924 | living together                   | vie commune                                  | unclear               | 13 |
+|     357896 | dokumentarfilm                    | documentaire                                 | unclear               | 13 |
+|     359231 | gay character                     | personnage gay                               | unclear               | 13 |
+|     364684 | amnésia                           | amnésie                                      | unclear               | 13 |
+|     368947 | teen romance                      | romance adolescente                          | relationship          | 13 |
+|     374079 | dark humor                        | humour noir                                  | unclear               | 13 |
+|       3018 | saxophonist                       | saxophoniste                                 | job_occupation        | 12 |
+|       3454 | orderly                           | infirmier                                    | job_occupation        | 12 |
+|       4798 | despot                            | despote                                      | job_occupation        | 12 |
+|       7240 | walrus                            | morse                                        | animal                | 12 |
+|       7540 | circumcision                      | circoncision                                 | event                 | 12 |
+|       9227 | cocktail                          | cocktail                                     | food_drink            | 12 |
+|      10553 | bouncer                           | videur                                       | job_occupation        | 12 |
+|      10959 | embezzler                         | détourneur de fonds                          | unclear               | 12 |
+|      14792 | tarantula                         | tarentule                                    | animal                | 12 |
+|      46950 | dagger                            | dague                                        | object                | 12 |
+|     155813 | submissive                        | soumis                                       | unclear               | 12 |
+|     160916 | islamophobia                      | islamophobie                                 | social_issue          | 12 |
+|     172218 | shopkeeper                        | commerçant                                   | job_occupation        | 12 |
+|     172859 | lecturer                          | conférencier                                 | job_occupation        | 12 |
+|     184167 | polio                             | polio                                        | medical_health        | 12 |
+|     189449 | disorder                          | trouble                                      | medical_health        | 12 |
+|     190069 | estranged                         | brouillé                                     | relationship          | 12 |
+|     190696 | typhoon                           | typhon                                       | nature_environment    | 12 |
+|     197413 | dunkirk                           | dunkerque                                    | historical_event      | 12 |
+|     197748 | media frenzy                      | frénésie médiatique                          | unclear               | 12 |
+|     207515 | dominance submissiveness          | domination soumission                        | unclear               | 12 |
+|     208304 | cremation                         | crémation                                    | event                 | 12 |
+|     210569 | gyaru                             | gyaru                                        | unclear               | 12 |
+|     237543 | proletariat                       | prolétariat                                  | political_ideological | 12 |
+|     259022 | koala                             | koala                                        | animal                | 12 |
+|     266995 | perú                              | pérou                                        | unclear               | 12 |
+|     281822 | shocksploitation                  | shocksploitation                             | unclear               | 12 |
+|     302711 | team up                           | alliance de héros                            | unclear               | 12 |
+|     330410 | indonesian cinema                 | cinéma indonésien                            | unclear               | 12 |
+|     334351 | brazilian animation               | animation brésilienne                        | unclear               | 12 |
+|     339237 | absurd comedy                     | comédie absurde                              | unclear               | 12 |
+|     341867 | women kissing                     | baiser entre femmes                          | unclear               | 12 |
+|     344152 | life choices                      | choix de vie                                 | unclear               | 12 |
+|     346130 | domestic drama                    | drame domestique                             | unclear               | 12 |
+|     361363 | აწყვეტილები                       | აწყვეტილები                                  | unclear               | 12 |
+|     367801 | supernatural comedy               | comédie surnaturelle                         | religion_mythology    | 12 |
+|     369862 | kobe, hyōgo, japan                | kobe, hyōgo, japon                           | unclear               | 12 |
+|     375107 | zeki yahya                        | zeki yahya                                   | unclear               | 12 |
+|     382441 | smart female lead                 | héroïne intelligente                         | character_type        | 12 |
+|       4474 | ornithology                       | ornithologie                                 | unclear               | 11 |
+|       6556 | talisman                          | talisman                                     | object                | 11 |
+|       8621 | sushi                             | sushi                                        | food_drink            | 11 |
+|       9930 | prairie                           | prairie                                      | nature_environment    | 11 |
+|      13098 | moral courage                     | courage moral                                | unclear               | 11 |
+|      14773 | eclipse                           | éclipse                                      | nature_environment    | 11 |
+|      33388 | admiral                           | amiral                                       | job_occupation        | 11 |
+|     157251 | bomb planting                     | pose de bombe                                | unclear               | 11 |
+|     157958 | hostel                            | auberge de jeunesse                          | object                | 11 |
+|     160483 | investor                          | investisseur                                 | job_occupation        | 11 |
+|     162801 | subterranean                      | souterrain                                   | nature_environment    | 11 |
+|     165397 | malaria                           | paludisme                                    | medical_health        | 11 |
+|     165836 | unspoken love                     | amour tu                                     | unclear               | 11 |
+|     166262 | valedictorian                     | major de promotion                           | unclear               | 11 |
+|     172929 | bedridden                         | alité                                        | unclear               | 11 |
+|     181655 | congressman                       | membre du congrès                            | job_occupation        | 11 |
+|     192213 | wanderer                          | vagabond                                     | job_occupation        | 11 |
+|     196672 | gated community                   | résidence fermée                             | unclear               | 11 |
+|     207003 | mythological                      | mythologique                                 | religion_mythology    | 11 |
+|     207937 | forced retirement                 | retraite forcée                              | unclear               | 11 |
+|     209701 | tv crew                           | équipe de tournage télé                      | unclear               | 11 |
+|     214715 | futuristic city                   | ville futuriste                              | unclear               | 11 |
+|     218142 | racketeering                      | racket                                       | crime                 | 11 |
+|     222834 | ebola                             | ebola                                        | medical_health        | 11 |
+|     222842 | squire                            | écuyer                                       | unclear               | 11 |
+|     233134 | classism                          | mépris de classe                             | social_issue          | 11 |
+|     263305 | fireman                           | pompier                                      | job_occupation        | 11 |
+|     277177 | decolonization                    | décolonisation                               | historical_event      | 11 |
+|     283199 | poaching                          | braconnage                                   | crime                 | 11 |
+|     292292 | asian man                         | homme asiatique                              | unclear               | 11 |
+|     297736 | unwed pregnancy                   | grossesse hors mariage                       | medical_health        | 11 |
+|     303913 | fake dating                       | faux couple                                  | unclear               | 11 |
+|     304017 | psychological warfare             | guerre psychologique                         | unclear               | 11 |
+|     330548 | bluebeard                         | barbe bleue                                  | unclear               | 11 |
+|     356660 | car chases                        | courses-poursuites en voiture                | unclear               | 11 |
+|     360404 | school setting                    | cadre scolaire                               | unclear               | 11 |
+|     362477 | paper print                       | tirage papier                                | unclear               | 11 |
+|     363320 | marital infidelity                | infidélité conjugale                         | relationship          | 11 |
+|     363336 | wwii                              | seconde guerre mondiale                      | historical_event      | 11 |
+|     363699 | escritor                          | écrivain                                     | unclear               | 11 |
+|     364333 | show                              | spectacle                                    | unclear               | 11 |
+|     364800 | whodunnit                         | whodunit                                     | unclear               | 11 |
+|     368961 | montagnes                         | montagnes                                    | unclear               | 11 |
+|     369532 | past and present                  | passé et présent                             | unclear               | 11 |
+|     370478 | auspol                            | auspol                                       | political_ideological | 11 |
+|     372198 | life‑or‑death stakes              | enjeux de vie ou de mort                     | theme                 | 11 |
+|     386609 | dr. seuss                         | dr. seuss                                    | other                 | 11 |
+|     387038 | slap and kiss                     | gifle et baiser                              | relationship          | 11 |
+|        495 | scapegoat                         | bouc émissaire                               | unclear               | 10 |
+|       1544 | locomotive                        | locomotive                                   | object                | 10 |
+|       1961 | landmine                          | mine antipersonnel                           | object                | 10 |
+|       2736 | fire engine                       | camion de pompiers                           | unclear               | 10 |
+|       2976 | heresy                            | hérésie                                      | religion_mythology    | 10 |
+|       3192 | intellectually gifted             | surdoué                                      | unclear               | 10 |
+|       4743 | jihad                             | djihad                                       | religion_mythology    | 10 |
+|       6622 | tumor                             | tumeur                                       | medical_health        | 10 |
+|       6735 | locksmith                         | serrurier                                    | unclear               | 10 |
+|       8082 | piglet                            | porcelet                                     | unclear               | 10 |
+|      10407 | swan                              | cygne                                        | animal                | 10 |
+|      11151 | statuette                         | statuette                                    | unclear               | 10 |
+|      11292 | societal hypocrisy                | hypocrisie sociale                           | unclear               | 10 |
+|      14569 | chameleon                         | caméléon                                     | animal                | 10 |
+|      18096 | spear                             | lance                                        | object                | 10 |
+|      33635 | pelican                           | pélican                                      | animal                | 10 |
+|      41171 | pond                              | étang                                        | nature_environment    | 10 |
+|      47018 | weasel                            | belette                                      | animal                | 10 |
+|     156295 | trophy wife                       | épouse trophée                               | unclear               | 10 |
+|     161837 | foot race                         | course à pied                                | unclear               | 10 |
+|     166672 | dissident                         | dissident                                    | political_ideological | 10 |
+|     167542 | carjacking                        | car-jacking                                  | crime                 | 10 |
+|     167868 | seasickness                       | mal de mer                                   | unclear               | 10 |
+|     168676 | city hall                         | hôtel de ville                               | unclear               | 10 |
+|     169451 | cobbler                           | cordonnier                                   | job_occupation        | 10 |
+|     176625 | taekwondo                         | taekwondo                                    | sport                 | 10 |
+|     178298 | woodpecker                        | pic-vert                                     | animal                | 10 |
+|     180479 | telegraph                         | télégraphe                                   | technology_science    | 10 |
+|     180507 | medic                             | infirmier militaire                          | job_occupation        | 10 |
+|     185457 | badlands                          | badlands                                     | nature_environment    | 10 |
+|     188343 | diagnosis                         | diagnostic                                   | unclear               | 10 |
+|     190107 | snowed in                         | bloqué par la neige                          | unclear               | 10 |
+|     190158 | limbo                             | limbes                                       | religion_mythology    | 10 |
+|     190485 | berlusconi                        | Berlusconi                                   | unclear               | 10 |
+|     190853 | society woman                     | femme du monde                               | unclear               | 10 |
+|     193076 | breadwinner                       | soutien de famille                           | unclear               | 10 |
+|     193728 | hidden loot                       | butin caché                                  | unclear               | 10 |
+|     194341 | cube                              | cube                                         | unclear               | 10 |
+|     195887 | lynx                              | lynx                                         | animal                | 10 |
+|     195900 | distillery                        | distillerie                                  | unclear               | 10 |
+|     198638 | band leader                       | chef d'orchestre                             | unclear               | 10 |
+|     203857 | penthouse                         | penthouse                                    | object                | 10 |
+|     207030 | jacobite rebellion                | rébellion jacobite                           | unclear               | 10 |
+|     207654 | bionic                            | bionique                                     | unclear               | 10 |
+|     207673 | freak                             | monstre de foire                             | character_type        | 10 |
+|     209144 | seizure                           | crise d'épilepsie                            | medical_health        | 10 |
+|     209704 | shinto                            | shinto                                       | religion_mythology    | 10 |
+|     212784 | binge drinking                    | consommation excessive d'alcool              | unclear               | 10 |
+|     220087 | team building                     | team building                                | unclear               | 10 |
+|     223375 | sphere                            | sphère                                       | unclear               | 10 |
+|     225136 | bio terrorism                     | bioterrorisme                                | unclear               | 10 |
+|     230319 | celebrity couple                  | couple de célébrités                         | unclear               | 10 |
+|     232473 | whitewashing                      | whitewashing                                 | unclear               | 10 |
+|     232864 | secret weapon                     | arme secrète                                 | unclear               | 10 |
+|     233016 | segregation                       | ségrégation                                  | historical_event      | 10 |
+|     237927 | missing money                     | argent disparu                               | unclear               | 10 |
+|     254506 | unjust conviction                 | condamnation injuste                         | unclear               | 10 |
+|     257259 | chinese triad                     | triade chinoise                              | unclear               | 10 |
+|     262121 | prohibition                       | prohibition                                  | historical_event      | 10 |
+|     269735 | ice skater                        | patineur sur glace                           | unclear               | 10 |
+|     275211 | cuisine                           | cuisine                                      | culture_society       | 10 |
+|     282098 | مسرحية                            | مسرحية                                       | unclear               | 10 |
+|     288696 | 刑侦                              | enquête criminelle                           | unclear               | 10 |
+|     294481 | animator                          | animateur                                    | job_occupation        | 10 |
+|     310563 | bad neighbors                     | mauvais voisins                              | unclear               | 10 |
+|     311952 | pure love                         | amour pur                                    | unclear               | 10 |
+|     312365 | past history                      | passé                                        | unclear               | 10 |
+|     313425 | qin dynasty                       | dynastie Qin                                 | unclear               | 10 |
+|     313436 | player                            | coureur de jupons                            | job_occupation        | 10 |
+|     316358 | our gang                          | la petite bande                              | unclear               | 10 |
+|     321508 | assassins                         | assassins                                    | unclear               | 10 |
+|     321721 | charming man                      | homme charmant                               | unclear               | 10 |
+|     321911 | deduction                         | déduction                                    | unclear               | 10 |
+|     323058 | european man                      | homme européen                               | unclear               | 10 |
+|     327412 | rashomon effect                   | effet Rashōmon                               | unclear               | 10 |
+|     327477 | ozploitation                      | ozploitation                                 | unclear               | 10 |
+|     344888 | labirinto                         | labyrinthe                                   | unclear               | 10 |
+|     350231 | psychological tension             | tension psychologique                        | unclear               | 10 |
+|     354066 | transgender woman                 | femme transgenre                             | unclear               | 10 |
+|     355148 | prison drama                      | drame carcéral                               | unclear               | 10 |
+|     356906 | holocaust                         | holocauste                                   | historical_event      | 10 |
+|     357267 | kannada cinema                    | cinéma kannada                               | unclear               | 10 |
+|     361367 | danish christmas                  | noël danois                                  | unclear               | 10 |
+|     363641 | bradford                          | Bradford                                     | unclear               | 10 |
+|     366740 | gay subtext                       | sous-texte gay                               | unclear               | 10 |
+|     368386 | single location                   | unité de lieu                                | unclear               | 10 |
+|     370143 | workplace drama                   | drame en milieu professionnel                | unclear               | 10 |
+|     372306 | hidden motives                    | motivations cachées                          | theme                 | 10 |
+|     390080 | crime against morality            | crime contre la morale                       | crime                 | 10 |
++------------+-----------------------------------+----------------------------------------------+-----------------------+----+

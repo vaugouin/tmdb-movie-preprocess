@@ -5674,6 +5674,25 @@ INT_KEYWORD_TOPIC_CHUNK = 50
 INT_KEYWORD_TOPIC_DEFAULT_MIN_USAGE = 5
 # Examples per (category, decision) pair drawn from the keywords already classified.
 INT_KEYWORD_TOPIC_EXAMPLES_PER_CELL = 8
+# Re-examination of rejected keywords. A keyword is rejected on the usage it had that day;
+# TMDb contributors keep tagging works, so a subject rejected as too rare can become a good
+# topic. The usage measured here is the topic usage: live works tagged with the keyword that
+# are not adult and carry a Wikidata id, the works process 3 would put in its topic. Counting
+# all works instead made 4,142 pornography tags look like grown subjects (preview of
+# 2026-12-14). Process 81 sends a rejected keyword again once its topic usage has reached
+# INT_KEYWORD_TOPIC_REEXAM_MIN_USAGE and at least INT_KEYWORD_TOPIC_REEXAM_FACTOR times
+# TOPIC_DECISION_USAGE (the usage at the last decision); rejected again, the new usage
+# becomes the reference, so a keyword comes back at most once per doubling. It rides in the
+# nightly batch, whose cached prompt is paid anyway (about $0.03 a night for the 1-hour cache
+# write of the examples), so it adds only the few hundredths of a cent of its own tokens.
+INT_KEYWORD_TOPIC_REEXAM_MIN_USAGE = 10
+INT_KEYWORD_TOPIC_REEXAM_FACTOR = 2
+# Categories that stay rejected whatever the usage, after the rules of the prompt below:
+# places (Philippe's choice of 2026-12-12), adjectives, genres, technical elements of a film,
+# film movements, production terms. Real persons (IS_PERSON = 1) are kept out too. The same
+# list is written in doc/sql/migration-080-topic-decision-usage.sql: keep the two in step.
+TUPLE_KEYWORD_TOPIC_FINAL_CATEGORIES = ("location", "adjective", "genre", "film_technical",
+                                        "film_movement", "production_meta")
 
 STR_KEYWORD_FR_SYSTEM_PROMPT = """You translate the English keyword tags of a film and TV database (TMDb keywords) into French.
 
@@ -5914,6 +5933,14 @@ ORDER BY ID_KEYWORD, RN, TITLE_KIND """
     return arrtitles
 
 
+def f_keywordtopicdecisionready(cursor):
+    """True when migration-080-topic-decision-usage is applied (T_WC_TMDB_KEYWORD
+    .TOPIC_DECISION_USAGE and TOPIC_DECISION_SOURCE). Without it, process 81 classifies new
+    keywords only, as before."""
+    cursor.execute("SHOW COLUMNS FROM T_WC_TMDB_KEYWORD WHERE Field IN ('TOPIC_DECISION_USAGE', 'TOPIC_DECISION_SOURCE')")
+    return len(cursor.fetchall()) == 2
+
+
 def f_keywordcolumnsready(cursor):
     """True when migration-080 is applied (T_WC_TMDB_KEYWORD.NAME_FR and NAME_FR_FROM)."""
     cursor.execute("SHOW COLUMNS FROM T_WC_TMDB_KEYWORD WHERE Field IN ('NAME_FR', 'NAME_FR_FROM')")
@@ -6050,34 +6077,73 @@ ORDER BY CLASSIFIER_CATEGORY, USED_FOR_T2S_TOPIC DESC, RN """)
 def f_keywordtopicrun(cursor, connection, strapikey, strmodel, strthinking, lngcap, lngminusage, telemetry):
     """Process 81: give a category and a topic decision to the keywords that have none
     (USED_FOR_T2S_TOPIC IS NULL) and are tagged on at least ``lngminusage`` live movies and
-    series, most used first. Process 3 turns the accepted ones into topics. Returns
-    ``(lngaccepted, lngrejected, lngskipped, arrusage)``.
+    series, then re-examine the rejected keywords whose usage has grown (see
+    INT_KEYWORD_TOPIC_REEXAM_MIN_USAGE), new keywords first, then most used first. Process 3
+    turns the accepted ones into topics. Returns ``(lngaccepted, lngrejected, lngskipped,
+    arrusage, lngreexamined, lngreaccepted)``; the first three count new and re-examined
+    keywords together.
 
-    The write only fills a NULL flag: a decision made by hand, or by the 2026-03-25 pass,
-    is never overwritten.
+    A new keyword's write only fills a NULL flag, and a re-examination only replaces a 0:
+    an accepted keyword is never demoted, and a decision marked 'human' (review screen
+    T2S-BACK-012) is never touched. Every decision records the topic usage it was made on
+    (TOPIC_DECISION_USAGE) and its source '81', once the migration is applied.
     """
     strexamples, arrcategories = f_keywordtopicexamples(cursor)
     strsystem = (STR_KEYWORD_TOPIC_SYSTEM_PROMPT_HEAD + strexamples
                  + "\n\nCategories: " + ", ".join(arrcategories)
                  + STR_KEYWORD_TOPIC_SYSTEM_PROMPT_TAIL)
+    boodecision = f_keywordtopicdecisionready(cursor)
+    if boodecision:
+        strfinal = ", ".join("'" + strcategory + "'" for strcategory in TUPLE_KEYWORD_TOPIC_FINAL_CATEGORIES)
+        # A NULL TOPIC_DECISION_USAGE (a decision older than the migration's fill) is never
+        # due: NT >= 2 * NT fails for any usage of 10 or more.
+        strwhere = f"""(
+    (k.USED_FOR_T2S_TOPIC IS NULL AND u.N >= {int(lngminusage)})
+    OR (k.USED_FOR_T2S_TOPIC = 0 AND COALESCE(k.TOPIC_DECISION_SOURCE, '') <> 'human'
+        AND COALESCE(k.CLASSIFIER_CATEGORY, '') NOT IN ({strfinal})
+        AND COALESCE(k.IS_PERSON, 0) = 0
+        AND COALESCE(t.NT, 0) >= {int(INT_KEYWORD_TOPIC_REEXAM_MIN_USAGE)}
+        AND COALESCE(t.NT, 0) >= {int(INT_KEYWORD_TOPIC_REEXAM_FACTOR)} * COALESCE(k.TOPIC_DECISION_USAGE, t.NT)))"""
+    else:
+        strwhere = f"k.USED_FOR_T2S_TOPIC IS NULL AND u.N >= {int(lngminusage)}"
     cursor.execute(f"""
-SELECT k.ID_KEYWORD, k.NAME, u.N FROM T_WC_TMDB_KEYWORD k
+SELECT k.ID_KEYWORD, k.NAME, u.N, COALESCE(t.NT, 0) AS NT,
+       (k.USED_FOR_T2S_TOPIC IS NOT NULL) AS REEXAM FROM T_WC_TMDB_KEYWORD k
 INNER JOIN (
     SELECT ID_KEYWORD, COUNT(*) AS N FROM (
         SELECT ID_KEYWORD FROM T_WC_TMDB_MOVIE_KEYWORD WHERE COALESCE(DELETED, 0) = 0
         UNION ALL
         SELECT ID_KEYWORD FROM T_WC_TMDB_SERIE_KEYWORD WHERE COALESCE(DELETED, 0) = 0
-    ) l GROUP BY ID_KEYWORD HAVING COUNT(*) >= {int(lngminusage)}
+    ) l GROUP BY ID_KEYWORD HAVING COUNT(*) >= {int(min(lngminusage, INT_KEYWORD_TOPIC_REEXAM_MIN_USAGE))}
 ) u ON u.ID_KEYWORD = k.ID_KEYWORD
-WHERE COALESCE(k.DELETED, 0) = 0 AND k.USED_FOR_T2S_TOPIC IS NULL
-  AND k.NAME IS NOT NULL AND k.NAME <> ''
-ORDER BY u.N DESC, k.ID_KEYWORD ASC
+LEFT JOIN (
+    SELECT ID_KEYWORD, COUNT(*) AS NT FROM (
+        SELECT mk.ID_KEYWORD FROM T_WC_TMDB_MOVIE_KEYWORD mk
+        JOIN T_WC_TMDB_MOVIE m ON m.ID_MOVIE = mk.ID_MOVIE
+        WHERE COALESCE(mk.DELETED, 0) = 0 AND COALESCE(m.DELETED, 0) = 0 AND m.ADULT = 0
+          AND m.ID_WIKIDATA IS NOT NULL AND m.ID_WIKIDATA <> ''
+        UNION ALL
+        SELECT sk.ID_KEYWORD FROM T_WC_TMDB_SERIE_KEYWORD sk
+        JOIN T_WC_TMDB_SERIE s ON s.ID_SERIE = sk.ID_SERIE
+        WHERE COALESCE(sk.DELETED, 0) = 0 AND COALESCE(s.DELETED, 0) = 0 AND s.ADULT = 0
+          AND s.ID_WIKIDATA IS NOT NULL AND s.ID_WIKIDATA <> ''
+    ) lt GROUP BY ID_KEYWORD
+) t ON t.ID_KEYWORD = k.ID_KEYWORD
+WHERE COALESCE(k.DELETED, 0) = 0 AND k.NAME IS NOT NULL AND k.NAME <> ''
+  AND {strwhere}
+ORDER BY (k.USED_FOR_T2S_TOPIC IS NULL) DESC, u.N DESC, k.ID_KEYWORD ASC
 LIMIT {int(lngcap)} """)
     arrrows = cursor.fetchall()
-    print(f"81: {len(arrrows)} keyword(s) to classify (min usage {lngminusage}, cap {lngcap}, model {strmodel}, {strexamples.count(chr(10)) + 1} examples)")
+    arrreexam = {row['ID_KEYWORD'] for row in arrrows if int(row['REEXAM'] or 0) == 1}
+    # The topic usage is what TOPIC_DECISION_USAGE records; "n" shown to the model stays the
+    # count of all works, as for every decision since 2026-12-12.
+    arrusagebyid = {row['ID_KEYWORD']: int(row['NT']) for row in arrrows}
+    print(f"81: {len(arrrows)} keyword(s) to classify, {len(arrreexam)} of them rejected before and re-examined (min usage {lngminusage}, cap {lngcap}, model {strmodel}, {strexamples.count(chr(10)) + 1} examples)")
     lngaccepted = 0
     lngrejected = 0
     lngskipped = 0
+    lngreexamined = 0
+    lngreaccepted = 0
     arrusage = {}
     for intstart in range(0, len(arrrows), INT_KEYWORD_TOPIC_CHUNK):
         arrchunk = arrrows[intstart:intstart + INT_KEYWORD_TOPIC_CHUNK]
@@ -6097,14 +6163,30 @@ LIMIT {int(lngcap)} """)
             lngskipped += len(arrchunk)
             continue
         for lngid, (strcategory, inttopic) in arrresult.items():
-            cursor.execute(
-                "UPDATE T_WC_TMDB_KEYWORD SET CLASSIFIER_CATEGORY = %s, USED_FOR_T2S_TOPIC = %s "
-                "WHERE ID_KEYWORD = %s AND USED_FOR_T2S_TOPIC IS NULL",
-                (strcategory, inttopic, lngid),
-            )
+            boore = lngid in arrreexam
+            strguard = ("USED_FOR_T2S_TOPIC = 0 AND COALESCE(TOPIC_DECISION_SOURCE, '') <> 'human'"
+                        if boore else "USED_FOR_T2S_TOPIC IS NULL")
+            if boodecision:
+                cursor.execute(
+                    "UPDATE T_WC_TMDB_KEYWORD SET CLASSIFIER_CATEGORY = %s, USED_FOR_T2S_TOPIC = %s, "
+                    "TOPIC_DECISION_USAGE = %s, TOPIC_DECISION_SOURCE = '81' "
+                    f"WHERE ID_KEYWORD = %s AND {strguard}",
+                    (strcategory, inttopic, arrusagebyid[lngid], lngid),
+                )
+            else:
+                cursor.execute(
+                    "UPDATE T_WC_TMDB_KEYWORD SET CLASSIFIER_CATEGORY = %s, USED_FOR_T2S_TOPIC = %s "
+                    f"WHERE ID_KEYWORD = %s AND {strguard}",
+                    (strcategory, inttopic, lngid),
+                )
             if cursor.rowcount > 0:
+                if boore:
+                    lngreexamined += 1
                 if inttopic == 1:
                     lngaccepted += 1
+                    if boore:
+                        lngreaccepted += 1
+                        print(f"81: keyword {lngid} accepted on re-examination ({arrusagebyid[lngid]} works a topic would list)")
                     telemetry.created()
                 else:
                     lngrejected += 1
@@ -6114,8 +6196,8 @@ LIMIT {int(lngcap)} """)
         lngskipped += len(arrchunk) - len(arrresult)
         telemetry.position(recordid=arrchunk[-1]['ID_KEYWORD'], currentvalue=arrchunk[-1]['NAME'], currentprocess="81: classify keywords as topics", increment=False)
         telemetry.set_processed(intstart + len(arrchunk))
-        print(f"81: chunk {intstart // INT_KEYWORD_TOPIC_CHUNK + 1}: {len(arrresult)} valid of {len(arrchunk)} ({lnginvalid} rejected), accepted {lngaccepted}, rejected {lngrejected}, cost so far ${f_claudecost(arrusage):.2f}")
-    return lngaccepted, lngrejected, lngskipped, arrusage
+        print(f"81: chunk {intstart // INT_KEYWORD_TOPIC_CHUNK + 1}: {len(arrresult)} valid of {len(arrchunk)} ({lnginvalid} rejected), accepted {lngaccepted}, rejected {lngrejected}, re-examined {lngreexamined} ({lngreaccepted} accepted), cost so far ${f_claudecost(arrusage):.2f}")
+    return lngaccepted, lngrejected, lngskipped, arrusage, lngreexamined, lngreaccepted
 
 
 def f_topicnamefrcopy(cursor, connection):

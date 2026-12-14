@@ -1794,7 +1794,10 @@ SET
                     # unflagged keywords used on KEYWORD_TOPIC_MIN_USAGE works or more, with the
                     # keywords already classified as examples and places excluded (process 72
                     # serves them). It runs before 3, so an accepted keyword becomes a topic in the
-                    # same run. Prompt, examples, parsing: tmdb_preprocess_helpers.py.
+                    # same run. Once migration-080-topic-decision-usage is applied, it also sends
+                    # again a rejected keyword whose usage reached 10 works and doubled since its
+                    # decision (adjectives, genres, places and the like stay rejected).
+                    # Prompt, examples, parsing: tmdb_preprocess_helpers.py.
                     # Never breaks the nightly run: no key, no migration, an outage or a bad answer
                     # only leave the flags NULL for the next run.
                     print("TMDB_KEYWORD_TOPIC_CLASSIFY processing")
@@ -1818,8 +1821,8 @@ SET
                             print(f"81: SKIPPED, {strkeywordtopicskip}")
                         else:
                             cp.f_setservervariable("strtmdbmoviepreprocesscurrentsubprocess","Classify new keywords as topics","Current sub process in the TMDb database preprocess",0)
-                            lngaccepted, lngrejected, lngskipped, arrclaudeusage = f_keywordtopicrun(cursor2, cp.connectioncp, strclaudeapikey, strclaudemodel, strclaudethinking, lngkeywordtopiccap, lngkeywordtopicmin, telkeywordtopic)
-                            strkeywordtopicsummary = f"accepted {lngaccepted}, rejected {lngrejected}, skipped {lngskipped}, estimated cost ${f_claudecost(arrclaudeusage):.4f} ({strclaudemodel}, tokens {arrclaudeusage})"
+                            lngaccepted, lngrejected, lngskipped, arrclaudeusage, lngreexamined, lngreaccepted = f_keywordtopicrun(cursor2, cp.connectioncp, strclaudeapikey, strclaudemodel, strclaudethinking, lngkeywordtopiccap, lngkeywordtopicmin, telkeywordtopic)
+                            strkeywordtopicsummary = f"accepted {lngaccepted}, rejected {lngrejected}, skipped {lngskipped}, re-examined {lngreexamined} ({lngreaccepted} accepted), estimated cost ${f_claudecost(arrclaudeusage):.4f} ({strclaudemodel}, tokens {arrclaudeusage})"
                     except ClaudeApiFatal as excclaude:
                         strkeywordtopicskip = f"API refused the request, step stopped: {excclaude}"
                     except Exception as excclaude:
