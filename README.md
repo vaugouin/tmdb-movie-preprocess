@@ -633,6 +633,17 @@ Copies serie production countries into the T2S layer.
 
 ---
 
+### Processes 85 and 86 — T2S_MOVIE_ORIGIN_COUNTRY, T2S_SERIE_ORIGIN_COUNTRY
+
+Copies the work's own country (TMDb `origin_country`) into the T2S layer. The production countries also hold every country that co-financed a work (*A Separation* and *Hot Fuzz* have FR among theirs), so a nationality ("French films") is read from the origin country, not from them.
+
+**Reads:** `T_WC_TMDB_MOVIE_ORIGIN_COUNTRY`, `T_WC_TMDB_SERIE_ORIGIN_COUNTRY` (written by tmdb-crawler), `T_WC_T2S_MOVIE`, `T_WC_T2S_SERIE`
+**Writes:** `T_WC_T2S_MOVIE_ORIGIN_COUNTRY`, `T_WC_T2S_SERIE_ORIGIN_COUNTRY`
+
+**Operations:** Same rebuild and swap as Processes 16 and 17. Skipped while the TMDb table does not exist (`doc/sql/migration-origin-country.sql` not run yet); the first swap creates the T2S table when the migration did not. Run order: right after 17.
+
+---
+
 ### Process 18 — T2S_MOVIE_SPOKEN_LANGUAGE
 
 Copies movie spoken languages into the T2S layer.
@@ -1376,6 +1387,8 @@ The one-column form is unchanged and remains right for a single-kind question (`
 | T_WC_TMDB_SERIE_NETWORK | T_WC_T2S_SERIE_NETWORK |
 | T_WC_TMDB_MOVIE_PRODUCTION_COUNTRY | T_WC_T2S_MOVIE_PRODUCTION_COUNTRY |
 | T_WC_TMDB_SERIE_PRODUCTION_COUNTRY | T_WC_T2S_SERIE_PRODUCTION_COUNTRY |
+| T_WC_TMDB_MOVIE_ORIGIN_COUNTRY | T_WC_T2S_MOVIE_ORIGIN_COUNTRY |
+| T_WC_TMDB_SERIE_ORIGIN_COUNTRY | T_WC_T2S_SERIE_ORIGIN_COUNTRY |
 | T_WC_TMDB_MOVIE_SPOKEN_LANGUAGE | T_WC_T2S_MOVIE_SPOKEN_LANGUAGE |
 | T_WC_TMDB_SERIE_SPOKEN_LANGUAGE | T_WC_T2S_SERIE_SPOKEN_LANGUAGE |
 | T_WC_TMDB_COMPANY_IMAGE | T_WC_T2S_COMPANY_IMAGE |

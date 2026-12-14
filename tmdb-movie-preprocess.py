@@ -180,7 +180,7 @@ try:
             # Process 3 (T2S_TOPIC) only reads the ID_WIKIDATA that 60 stamps on
             # T_WC_TMDB_KEYWORD and is itself a rolling idempotent batch, so the two need not
             # run in the same invocation. The default scope ("main") excludes Process 60.
-            arrprocessscopemain = {0: 'T_WC_CUSTOM_LIST_UNESCAPE', 1: 'WIKIPEDIA_FORMAT_LINE', 64: 'WIKIDATA_COLOR', 2: 'T2S_MOVIE_TECHNICAL', 62: 'Link Wikidata items to T2S technical', 81: 'TMDB_KEYWORD_TOPIC_CLASSIFY', 80: 'TMDB_KEYWORD_NAME_FR', 84: 'T2S_TOPIC_TWIN_JUDGE', 3: 'T2S_TOPIC', 78: 'T2S_TOPIC_NAME_FR', 79: 'T2S_SCREENPLAY_TOPIC', 41: 'T2S_COLLECTION', 61: 'Link Wikidata items to collections', 42: 'T2S_LIST', 43: 'T2S_GROUP', 44: 'T2S_AWARD', 47: 'T2S_NOMINATION', 45: 'T2S_MOVEMENT', 46: 'T2S_DEATH', 4: 'T2S_MOVIE', 5: 'T2S_SERIE', 52: 'T2S_TITLE_ALIAS', 6: 'T2S_PERSON', 51: 'T2S_PERSON_ALSO_KNOWN_AS', 7: 'T2S_COMPANY', 8: 'T2S_NETWORK', 9: 'T2S_PERSON_MOVIE', 10: 'T2S_PERSON_SERIE', 50: 'T2S_GENRE', 11: 'T2S_MOVIE_GENRE', 12: 'T2S_SERIE_GENRE', 36: 'T2S_MOVIE_SIMILAR', 37: 'T2S_MOVIE_RECOMMENDATION', 38: 'T2S_SERIE_SIMILAR', 39: 'T2S_SERIE_RECOMMENDATION', 13: 'T2S_MOVIE_COMPANY', 14: 'T2S_SERIE_COMPANY', 15: 'T2S_SERIE_NETWORK', 16: 'T2S_MOVIE_PRODUCTION_COUNTRY', 17: 'T2S_SERIE_PRODUCTION_COUNTRY', 18: 'T2S_MOVIE_SPOKEN_LANGUAGE', 19: 'T2S_SERIE_SPOKEN_LANGUAGE', 20: 'T2S_COMPANY_IMAGE', 21: 'T2S_MOVIE_IMAGE', 22: 'T2S_NETWORK_IMAGE', 23: 'T2S_PERSON_IMAGE', 24: 'T2S_SERIE_IMAGE', 25: 'T2S_MOVIE_VIDEO', 26: 'T2S_SERIE_VIDEO', 27: 'T2S_SEASON', 28: 'T2S_EPISODE', 29: 'T2S_PERSON_SEASON', 31: 'T2S_PERSON_EPISODE', 32: 'T2S_SEASON_IMAGE', 33: 'T2S_EPISODE_IMAGE', 34: 'T2S_SEASON_VIDEO', 35: 'T2S_EPISODE_VIDEO', 40: 'T2S_ITEM', 72: 'T2S_LOCATION', 73: 'T2S_SOURCE_WORK', 83: 'T2S_CHARACTER_JUDGE', 82: 'T2S_CHARACTER', 74: 'T2S_GROUP_WORK', 75: 'T2S_WORK_FINANCE', 77: 'T2S_SONG', 76: 'T2S_PAGE_DETAILS', 70: 'T2S_EVALUATION_ASSERTION_REFRESH', 71: 'T2S_WIKIPEDIA_MAIN_IMAGE'}
+            arrprocessscopemain = {0: 'T_WC_CUSTOM_LIST_UNESCAPE', 1: 'WIKIPEDIA_FORMAT_LINE', 64: 'WIKIDATA_COLOR', 2: 'T2S_MOVIE_TECHNICAL', 62: 'Link Wikidata items to T2S technical', 81: 'TMDB_KEYWORD_TOPIC_CLASSIFY', 80: 'TMDB_KEYWORD_NAME_FR', 84: 'T2S_TOPIC_TWIN_JUDGE', 3: 'T2S_TOPIC', 78: 'T2S_TOPIC_NAME_FR', 79: 'T2S_SCREENPLAY_TOPIC', 41: 'T2S_COLLECTION', 61: 'Link Wikidata items to collections', 42: 'T2S_LIST', 43: 'T2S_GROUP', 44: 'T2S_AWARD', 47: 'T2S_NOMINATION', 45: 'T2S_MOVEMENT', 46: 'T2S_DEATH', 4: 'T2S_MOVIE', 5: 'T2S_SERIE', 52: 'T2S_TITLE_ALIAS', 6: 'T2S_PERSON', 51: 'T2S_PERSON_ALSO_KNOWN_AS', 7: 'T2S_COMPANY', 8: 'T2S_NETWORK', 9: 'T2S_PERSON_MOVIE', 10: 'T2S_PERSON_SERIE', 50: 'T2S_GENRE', 11: 'T2S_MOVIE_GENRE', 12: 'T2S_SERIE_GENRE', 36: 'T2S_MOVIE_SIMILAR', 37: 'T2S_MOVIE_RECOMMENDATION', 38: 'T2S_SERIE_SIMILAR', 39: 'T2S_SERIE_RECOMMENDATION', 13: 'T2S_MOVIE_COMPANY', 14: 'T2S_SERIE_COMPANY', 15: 'T2S_SERIE_NETWORK', 16: 'T2S_MOVIE_PRODUCTION_COUNTRY', 17: 'T2S_SERIE_PRODUCTION_COUNTRY', 85: 'T2S_MOVIE_ORIGIN_COUNTRY', 86: 'T2S_SERIE_ORIGIN_COUNTRY', 18: 'T2S_MOVIE_SPOKEN_LANGUAGE', 19: 'T2S_SERIE_SPOKEN_LANGUAGE', 20: 'T2S_COMPANY_IMAGE', 21: 'T2S_MOVIE_IMAGE', 22: 'T2S_NETWORK_IMAGE', 23: 'T2S_PERSON_IMAGE', 24: 'T2S_SERIE_IMAGE', 25: 'T2S_MOVIE_VIDEO', 26: 'T2S_SERIE_VIDEO', 27: 'T2S_SEASON', 28: 'T2S_EPISODE', 29: 'T2S_PERSON_SEASON', 31: 'T2S_PERSON_EPISODE', 32: 'T2S_SEASON_IMAGE', 33: 'T2S_EPISODE_IMAGE', 34: 'T2S_SEASON_VIDEO', 35: 'T2S_EPISODE_VIDEO', 40: 'T2S_ITEM', 72: 'T2S_LOCATION', 73: 'T2S_SOURCE_WORK', 83: 'T2S_CHARACTER_JUDGE', 82: 'T2S_CHARACTER', 74: 'T2S_GROUP_WORK', 75: 'T2S_WORK_FINANCE', 77: 'T2S_SONG', 76: 'T2S_PAGE_DETAILS', 70: 'T2S_EVALUATION_ASSERTION_REFRESH', 71: 'T2S_WIKIPEDIA_MAIN_IMAGE'}
             arrprocessscopewikidatatopics = {60: 'Link Wikidata items to topics'}
             # Pilot: the same decoupled, rate-limited pattern as Process 60, for
             # companies (Process 63). Run with TMDB_PREPROCESS_SCOPE=wikidata-companies.
@@ -5883,6 +5883,112 @@ RENAME TABLE
                         strsql = "DROP TABLE IF EXISTS T_WC_T2S_SERIE_PRODUCTION_COUNTRY_OLD"
                         cursor2.execute(strsql)
                         cp.connectioncp.commit()
+
+                elif intindex == 85:
+                    #----------------------------------------------------
+                    # TMDB-MOVIE-PREPROCESS-083: the work's own country (TMDb `origin_country`,
+                    # stored by tmdb-crawler since TMDB-CRAWLER-036). The production countries
+                    # also hold every country that co-financed the work, so "French films" read
+                    # from them took A Separation and Hot Fuzz. Same rebuild and swap as process
+                    # 16; the T2S table is created by the first swap if the migration
+                    # did not create it, and the process waits while the TMDb table is missing.
+                    print("T2S_MOVIE_ORIGIN_COUNTRY processing")
+                    cursor.execute("SHOW TABLES LIKE 'T_WC_TMDB_MOVIE_ORIGIN_COUNTRY'")
+                    if cursor.fetchone() is None:
+                        print("T_WC_TMDB_MOVIE_ORIGIN_COUNTRY does not exist yet (migration pending): skipped")
+                    else:
+                        cursor.execute("SELECT COUNT(*) as row_count FROM T_WC_TMDB_MOVIE_ORIGIN_COUNTRY")
+                        result = cursor.fetchone()
+                        lngrowcount = result['row_count'] if result['row_count'] is not None else 0
+                        print(f"Rebuilding T_WC_T2S_MOVIE_ORIGIN_COUNTRY from {lngrowcount} source rows")
+                        cursor2.execute("DROP TABLE IF EXISTS T_WC_T2S_MOVIE_ORIGIN_COUNTRY_BUILD")
+                        cp.connectioncp.commit()
+                        cursor2.execute("CREATE TABLE T_WC_T2S_MOVIE_ORIGIN_COUNTRY_BUILD LIKE T_WC_TMDB_MOVIE_ORIGIN_COUNTRY")
+                        cp.connectioncp.commit()
+                        strsql = """
+INSERT INTO T_WC_T2S_MOVIE_ORIGIN_COUNTRY_BUILD (
+    ID_ROW, ID_MOVIE, COUNTRY_CODE,
+    DELETED, DISPLAY_ORDER,
+    ID_CREATOR, DAT_CREAT, ID_OWNER, TIM_UPDATED, ID_USER_UPDATED
+)
+SELECT
+    ID_ROW, ID_MOVIE, COUNTRY_CODE,
+    DELETED, DISPLAY_ORDER,
+    ID_CREATOR, DAT_CREAT, ID_OWNER, TIM_UPDATED, ID_USER_UPDATED
+FROM T_WC_TMDB_MOVIE_ORIGIN_COUNTRY
+WHERE ID_MOVIE IN (SELECT ID_MOVIE FROM T_WC_T2S_MOVIE)
+"""
+                        cursor2.execute(strsql)
+                        cp.connectioncp.commit()
+                        cursor.execute("SHOW TABLES LIKE 'T_WC_T2S_MOVIE_ORIGIN_COUNTRY'")
+                        if cursor.fetchone() is None:
+                            cursor2.execute("RENAME TABLE T_WC_T2S_MOVIE_ORIGIN_COUNTRY_BUILD TO T_WC_T2S_MOVIE_ORIGIN_COUNTRY")
+                            cp.connectioncp.commit()
+                        else:
+                            cursor2.execute("DROP TABLE IF EXISTS T_WC_T2S_MOVIE_ORIGIN_COUNTRY_OLD")
+                            cp.connectioncp.commit()
+                            strsql = """
+RENAME TABLE
+    T_WC_T2S_MOVIE_ORIGIN_COUNTRY TO T_WC_T2S_MOVIE_ORIGIN_COUNTRY_OLD,
+    T_WC_T2S_MOVIE_ORIGIN_COUNTRY_BUILD TO T_WC_T2S_MOVIE_ORIGIN_COUNTRY
+"""
+                            cursor2.execute(strsql)
+                            cp.connectioncp.commit()
+                            cursor2.execute("DROP TABLE IF EXISTS T_WC_T2S_MOVIE_ORIGIN_COUNTRY_OLD")
+                            cp.connectioncp.commit()
+
+                elif intindex == 86:
+                    #----------------------------------------------------
+                    # TMDB-MOVIE-PREPROCESS-083: the work's own country (TMDb `origin_country`,
+                    # stored by tmdb-crawler since TMDB-CRAWLER-036). The production countries
+                    # also hold every country that co-financed the work, so "French films" read
+                    # from them took A Separation and Hot Fuzz. Same rebuild and swap as process
+                    # 17; the T2S table is created by the first swap if the migration
+                    # did not create it, and the process waits while the TMDb table is missing.
+                    print("T2S_SERIE_ORIGIN_COUNTRY processing")
+                    cursor.execute("SHOW TABLES LIKE 'T_WC_TMDB_SERIE_ORIGIN_COUNTRY'")
+                    if cursor.fetchone() is None:
+                        print("T_WC_TMDB_SERIE_ORIGIN_COUNTRY does not exist yet (migration pending): skipped")
+                    else:
+                        cursor.execute("SELECT COUNT(*) as row_count FROM T_WC_TMDB_SERIE_ORIGIN_COUNTRY")
+                        result = cursor.fetchone()
+                        lngrowcount = result['row_count'] if result['row_count'] is not None else 0
+                        print(f"Rebuilding T_WC_T2S_SERIE_ORIGIN_COUNTRY from {lngrowcount} source rows")
+                        cursor2.execute("DROP TABLE IF EXISTS T_WC_T2S_SERIE_ORIGIN_COUNTRY_BUILD")
+                        cp.connectioncp.commit()
+                        cursor2.execute("CREATE TABLE T_WC_T2S_SERIE_ORIGIN_COUNTRY_BUILD LIKE T_WC_TMDB_SERIE_ORIGIN_COUNTRY")
+                        cp.connectioncp.commit()
+                        strsql = """
+INSERT INTO T_WC_T2S_SERIE_ORIGIN_COUNTRY_BUILD (
+    ID_ROW, ID_SERIE, COUNTRY_CODE,
+    DELETED, DISPLAY_ORDER,
+    ID_CREATOR, DAT_CREAT, ID_OWNER, TIM_UPDATED, ID_USER_UPDATED
+)
+SELECT
+    ID_ROW, ID_SERIE, COUNTRY_CODE,
+    DELETED, DISPLAY_ORDER,
+    ID_CREATOR, DAT_CREAT, ID_OWNER, TIM_UPDATED, ID_USER_UPDATED
+FROM T_WC_TMDB_SERIE_ORIGIN_COUNTRY
+WHERE ID_SERIE IN (SELECT ID_SERIE FROM T_WC_T2S_SERIE)
+"""
+                        cursor2.execute(strsql)
+                        cp.connectioncp.commit()
+                        cursor.execute("SHOW TABLES LIKE 'T_WC_T2S_SERIE_ORIGIN_COUNTRY'")
+                        if cursor.fetchone() is None:
+                            cursor2.execute("RENAME TABLE T_WC_T2S_SERIE_ORIGIN_COUNTRY_BUILD TO T_WC_T2S_SERIE_ORIGIN_COUNTRY")
+                            cp.connectioncp.commit()
+                        else:
+                            cursor2.execute("DROP TABLE IF EXISTS T_WC_T2S_SERIE_ORIGIN_COUNTRY_OLD")
+                            cp.connectioncp.commit()
+                            strsql = """
+RENAME TABLE
+    T_WC_T2S_SERIE_ORIGIN_COUNTRY TO T_WC_T2S_SERIE_ORIGIN_COUNTRY_OLD,
+    T_WC_T2S_SERIE_ORIGIN_COUNTRY_BUILD TO T_WC_T2S_SERIE_ORIGIN_COUNTRY
+"""
+                            cursor2.execute(strsql)
+                            cp.connectioncp.commit()
+                            cursor2.execute("DROP TABLE IF EXISTS T_WC_T2S_SERIE_ORIGIN_COUNTRY_OLD")
+                            cp.connectioncp.commit()
 
                 elif intindex == 18:
                     #----------------------------------------------------
