@@ -1,0 +1,202 @@
+-- check-079-accent-pairs.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-14 08:27:03 +0100
+--
++--------------+---------------+-------------------------------+-----------------------------------+------------------+----------------+-----------+-------------------+------------+-------------+-------------+
+| ID_CHARACTER | CHARACTER_UID | CHARACTER_NAME                | CHARACTER_NAME_FR                 | CHARACTER_SOURCE | IS_REAL_PERSON | ID_PERSON | ID_T2S_COLLECTION | ITEM_COUNT | MOVIE_COUNT | SERIE_COUNT |
++--------------+---------------+-------------------------------+-----------------------------------+------------------+----------------+-----------+-------------------+------------+-------------+-------------+
+|        30626 | wd:Q2825699   | Afanti                        | Afanti                            | wikidata         |              0 |      NULL |              NULL |          1 |           0 |           1 |
+|        16889 | wd:Q141176411 | Bato                          | Bato                              | wikidata         |              0 |      NULL |              NULL |          1 |           0 |           1 |
+|        41255 | wd:Q4386763   | Batou                         | Batou                             | wikidata         |              0 |      NULL |              NULL |          1 |           6 |           2 |
+|        29667 | wd:Q274732    | Elisabeth of France           | Élisabeth de France               | wikidata         |              1 |      NULL |              NULL |          1 |           1 |           0 |
+|        22042 | wd:Q1779558   | Irene Adler                   | Irène Adler                       | wikidata         |              0 |      NULL |              NULL |          1 |           8 |           4 |
+|        22033 | wd:Q177854    | Lorenzo de' Medici            | Laurent le Magnifique de Médicis  | wikidata         |              1 |      NULL |              NULL |          1 |           2 |           3 |
+|        57206 | wd:Q932292    | Lorenzo the Elder             | Laurent de Médicis                | wikidata         |              1 |      NULL |              NULL |          1 |           0 |           1 |
+|        21864 | wd:Q1752065   | Master Roshi                  | Kamé Sennin                       | wikidata         |              0 |      NULL |              NULL |          1 |          18 |           5 |
+|        22070 | wd:Q178638    | Nasreddin                     | Nasreddin Hodja                   | wikidata         |              1 |      NULL |              NULL |          1 |          11 |           0 |
+|        29666 | wd:Q274709    | Princess Élisabeth of France  | Élisabeth de France               | wikidata         |              1 |      NULL |              NULL |          1 |           6 |           0 |
+|        30655 | wd:Q283111    | Professor Moriarty            | Professeur Moriarty               | wikidata         |              0 |      NULL |              NULL |          2 |          26 |           8 |
+|        37646 | wd:Q3941510   | Roushi                        | Rôshi                             | wikidata         |              0 |      NULL |              NULL |          1 |           0 |           2 |
++--------------+---------------+-------------------------------+-----------------------------------+------------------+----------------+-----------+-------------------+------------+-------------+-------------+
++--------------+-------------+---------+-------------------------------+------------+----------------------------------------------------+---------------------------------------------------+
+| ID_CHARACTER | ID_WIKIDATA | IS_MAIN | ITEM_NAME                     | WORK_COUNT | DESCRIPTION_EN                                     | DESCRIPTION_FR                                    |
++--------------+-------------+---------+-------------------------------+------------+----------------------------------------------------+---------------------------------------------------+
+|        30626 | Q2825699    |       1 | Afanti                        |          1 | Chinese animation character                        | personnage de série d'animation chinois           |
+|        16889 | Q141176411  |       1 | Bato                          |          1 | fictional character in Avatar: The Last Airbender  | NULL                                              |
+|        41255 | Q4386763    |       1 | Batou                         |          8 | fictional character from Ghost in the Shell        | NULL                                              |
+|        29667 | Q274732     |       1 | Elisabeth of France           |          1 | NULL                                               | NULL                                              |
+|        22042 | Q1779558    |       1 | Irene Adler                   |          8 | fictional character in the Sherlock Holmes stories | personnage fictif de l'univers de Sherlock Holmes |
+|        30655 | Q77930734   |       0 | Jamie Moriarty                |          1 | character from the TV series Elementary            | NULL                                              |
+|        22033 | Q177854     |       1 | Lorenzo de' Medici            |          5 | NULL                                               | NULL                                              |
+|        57206 | Q932292     |       1 | Lorenzo the Elder             |          1 | NULL                                               | NULL                                              |
+|        21864 | Q1752065    |       1 | Master Roshi                  |         23 | fictional character from Dragon Ball               | personnage du manga Dragon Ball                   |
+|        22070 | Q178638     |       1 | Nasreddin                     |         10 | NULL                                               | NULL                                              |
+|        29666 | Q274709     |       1 | Princess Élisabeth of France  |          6 | NULL                                               | NULL                                              |
+|        30655 | Q283111     |       1 | Professor Moriarty            |         19 | fictional character from Sherlock Holmes           | ennemi de Sherlock Holmes                         |
+|        37646 | Q3941510    |       1 | Roushi                        |          2 | Naruto character                                   | NULL                                              |
++--------------+-------------+---------+-------------------------------+------------+----------------------------------------------------+---------------------------------------------------+
++-----------+-----------+-------------+-----------+---------+
+| FROM_CHAR | FROM_ITEM | ID_PROPERTY | TO_ITEM   | TO_CHAR |
++-----------+-----------+-------------+-----------+---------+
+|     22042 | Q1779558  | P460        | Q77930734 |   30655 |
+|     22042 | Q1779558  | P4969       | Q77930734 |   30655 |
+|     30655 | Q77930734 | P144        | Q1779558  |   22042 |
+|     30655 | Q77930734 | P460        | Q1779558  |   22042 |
++-----------+-----------+-------------+-----------+---------+
++--------------+-------+---------+---------------------------------------------------------------------+------+-------------+--------------------------------+
+| ID_CHARACTER | KIND  | ID_WORK | TITLE                                                               | YEAR | LINK_SOURCE | CAST_CHARACTER                 |
++--------------+-------+---------+---------------------------------------------------------------------+------+-------------+--------------------------------+
+|        16889 | serie |     246 | Avatar: The Last Airbender                                          | 2005 | work        | NULL                           |
+|        21864 | movie |   39144 | Dragon Ball: Curse of the Blood Rubies                              | 1986 | work        | NULL                           |
+|        21864 | serie |   12609 | Dragon Ball                                                         | 1986 | role        | NULL                           |
+|        21864 | movie |   39145 | Dragon Ball: Sleeping Princess in Devil's Castle                    | 1987 | credit      | Kame Sennin (voice)            |
+|        21864 | movie |  116776 | Dragon Ball: Mystical Adventure                                     | 1988 | credit      | Master Roshi (voice)           |
+|        21864 | serie |   12971 | Dragon Ball Z                                                       | 1989 | credit      | Master Roshi (voice)           |
+|        21864 | movie |   28609 | Dragon Ball Z: Dead Zone                                            | 1989 | work        | NULL                           |
+|        21864 | serie |   12971 | Dragon Ball Z                                                       | 1989 | credit      | Master Roshi (voice)           |
+|        21864 | movie |   39101 | Dragon Ball Z: The Tree of Might                                    | 1990 | credit      | Master Roshi (voice)           |
+|        21864 | movie |   39100 | Dragon Ball Z: The World's Strongest                                | 1990 | work        | NULL                           |
+|        21864 | movie |   39102 | Dragon Ball Z: Lord Slug                                            | 1991 | work        | NULL                           |
+|        21864 | movie |   24752 | Dragon Ball Z: Cooler's Revenge                                     | 1991 | work        | NULL                           |
+|        21864 | movie |   39103 | Dragon Ball Z: The Return of Cooler                                 | 1992 | work        | NULL                           |
+|        21864 | movie |   39104 | Dragon Ball Z: Super Android 13!                                    | 1992 | work        | NULL                           |
+|        21864 | movie |   34433 | Dragon Ball Z: Broly - The Legendary Super Saiyan                   | 1993 | work        | NULL                           |
+|        21864 | movie |   39324 | Dragon Ball Z: The History of Trunks                                | 1993 | work        | NULL                           |
+|        21864 | movie |   39105 | Dragon Ball Z: Bojack Unbound                                       | 1993 | work        | NULL                           |
+|        21864 | movie |   39108 | Dragon Ball Z: Wrath of the Dragon                                  | 1995 | role        | Kame Sennin / Shenlong (voice) |
+|        21864 | serie |   12697 | Dragon Ball GT                                                      | 1996 | work        | NULL                           |
+|        21864 | movie |   39148 | Dragon Ball: The Path to Power                                      | 1996 | credit      | Master Roshi (voice)           |
+|        21864 | serie |   61709 | Dragon Ball Z Kai                                                   | 2009 | credit      | Master Roshi (voice)           |
+|        21864 | movie |   14164 | Dragonball Evolution                                                | 2009 | role        | Roshi                          |
+|        21864 | movie |  126963 | Dragon Ball Z: Battle of Gods                                       | 2013 | work        | NULL                           |
+|        21864 | serie |   62715 | Dragon Ball Super                                                   | 2015 | work        | NULL                           |
+|        21864 | movie |  303857 | Dragon Ball Z: Resurrection 'F'                                     | 2015 | work        | NULL                           |
+|        22033 | movie |   70090 | The Pearls of the Crown                                             | 1937 | role        | Bonaparte jeune                |
+|        22033 | movie |  278756 | A Season of Giants                                                  | 1990 | role        | Lorenzo de' Medici             |
+|        22033 | serie |   39888 | Leonardo                                                            | 2011 | role        | Lorenzo de' Medici             |
+|        22033 | serie |   40293 | Da Vinci's Demons                                                   | 2013 | role        | Lorenzo Medici                 |
+|        22033 | serie |   66761 | Medici: Masters of Florence                                         | 2016 | role        | Lorenzo de' Medici             |
+|        22042 | movie |   27200 | Sherlock Holmes in New York                                         | 1976 | spelling    | Irene Adler                    |
+|        22042 | movie |   28771 | The Masks of Death                                                  | 1984 | role        | Irene Adler / Mrs. Norton      |
+|        22042 | movie |  108432 | Sherlock Holmes and the Leading Lady                                | 1991 | role        | Irene Frances Adler            |
+|        22042 | movie |   59013 | The Royal Scandal                                                   | 2001 | role        | Irene Adler                    |
+|        22042 | movie |  279565 | Sherlock Holmes and the Baker Street Irregulars                     | 2007 | role        | Irene Adler                    |
+|        22042 | serie |  330295 | Sherlock Holmes and the Baker Street Irregulars                     | 2007 | spelling    | Irene Adler                    |
+|        22042 | movie |   10528 | Sherlock Holmes                                                     | 2009 | role        | Irene Adler                    |
+|        22042 | serie |   19885 | Sherlock                                                            | 2010 | role        | NULL                           |
+|        22042 | movie |   58574 | Sherlock Holmes: A Game of Shadows                                  | 2011 | role        | Irene Adler                    |
+|        22042 | serie |    1415 | Elementary                                                          | 2012 | spelling    | Irene Adler                    |
+|        22042 | movie |  122191 | Holmes & Watson: Madrid Days                                        | 2012 | spelling    | Irene Adler                    |
+|        22042 | serie |   64368 | Sherlock Holmes                                                     | 2013 | role        | NULL                           |
+|        22070 | movie |  585171 | Nastradin Hodzha and Clever Peter                                   | 1939 | work        | NULL                           |
+|        22070 | movie |  758734 | Nasreddin Hodja at the Wedding Feast                                | 1940 | spelling    | Nasreddin Hoca                 |
+|        22070 | movie |   71105 | Nasreddin in Bukhara                                                | 1943 | role        | Nasreddin                      |
+|        22070 | movie |  143043 | The Adventures of Nasreddin                                         | 1946 | role        | Nasreddin                      |
+|        22070 | movie |  758743 | Nasreddin Hodja and Tamerlane                                       | 1954 | role        | Nasreddin Hoca                 |
+|        22070 | movie |  535241 | Nasreddin in Khujand, or the Enchanted Prince                       | 1960 | role        | Nasreddin                      |
+|        22070 | movie |  266949 | Clever Peter                                                        | 1960 | role        | Nastradin Hodzha               |
+|        22070 | movie |  774661 | Nasreddin Hoca                                                      | 1965 | role        | Nasreddin Hodja                |
+|        22070 | movie |  636767 | 12 graves of Khoja Nasreddin                                        | 1967 | work        | NULL                           |
+|        22070 | movie |  758401 | Nasreddin Hoca                                                      | 1971 | role        | Nasreddin Hoca                 |
+|        22070 | movie |  637817 | Return of Nasreddin Hodja                                           | 1990 | role        | Khodzha Nasreddin              |
+|        29666 | movie |   42536 | Napoleon                                                            | 1927 | work        | NULL                           |
+|        29666 | movie |  149662 | Marie-Antoinette, Queen of France                                   | 1956 | role        | NULL                           |
+|        29666 | movie |   80051 | If Paris Were Told to Us                                            | 1956 | role        | NULL                           |
+|        29666 | movie |    4228 | The French Revolution                                               | 1989 | role        | NULL                           |
+|        29666 | movie |   87729 | Jefferson in Paris                                                  | 1995 | work        | NULL                           |
+|        29666 | movie | 1091275 | The Flood                                                           | 2024 | role        | Élisabeth de France            |
+|        29667 | movie |   89308 | The Dumbfounded King                                                | 1991 | work        | NULL                           |
+|        30626 | serie |   69195 | Story of Effendi                                                    | 1979 | work        | NULL                           |
+|        30655 | movie |  458365 | The Valley of Fear                                                  | 1916 | role        | Prof. Moriarty                 |
+|        30655 | movie |  342831 | Sherlock Holmes                                                     | 1916 | role        | Professor Moriarty             |
+|        30655 | movie |   53800 | Sherlock Holmes                                                     | 1922 | spelling    | Professor Moriarty             |
+|        30655 | movie | 1033629 | The Final Problem                                                   | 1923 | spelling    | Prof. Moriarty                 |
+|        30655 | movie |  371351 | The Return of Sherlock Holmes                                       | 1929 | spelling    | Professor Moriarty             |
+|        30655 | movie |  163171 | Sherlock Holmes                                                     | 1932 | spelling    | Professor James Moriarty       |
+|        30655 | movie |   48251 | The Triumph of Sherlock Holmes                                      | 1935 | role        | Prof. Moriarty                 |
+|        30655 | movie |   44579 | Silver Blaze                                                        | 1937 | spelling    | Professor Moriarty             |
+|        30655 | movie |   17481 | The Adventures of Sherlock Holmes                                   | 1939 | role        | Professor Moriarty             |
+|        30655 | movie |   18706 | Sherlock Holmes and the Secret Weapon                               | 1942 | role        | Professor Moriarty             |
+|        30655 | movie |   34327 | The Woman in Green                                                  | 1945 | role        | Professor James Moriarty       |
+|        30655 | movie |   43010 | Sherlock Holmes and the Deadly Necklace                             | 1962 | role        | Moriarty                       |
+|        30655 | movie | 1265847 | An Adventure of Sherlock Holmes                                     | 1967 | spelling    | Professor Moriarty             |
+|        30655 | movie |   29578 | The Seven-Per-Cent Solution                                         | 1976 | spelling    | Professor James Moriarty       |
+|        30655 | movie |   27200 | Sherlock Holmes in New York                                         | 1976 | spelling    | Professor James Moriarty       |
+|        30655 | movie |  126850 | The Adventures of Sherlock Holmes and Dr. Watson: Mortal Fight      | 1980 | spelling    | Professor James Moriarty       |
+|        30655 | serie |  261226 | The Adventures of Sherlock Holmes and Dr. Watson                    | 1980 | role        | NULL                           |
+|        30655 | movie |  126854 | The Adventures of Sherlock Holmes and Dr. Watson: Hunting the Tiger | 1980 | spelling    | Professor James Moriarty       |
+|        30655 | serie |     799 | Sherlock Holmes                                                     | 1984 | role        | NULL                           |
+|        30655 | movie |   11904 | Young Sherlock Holmes                                               | 1985 | role        | Professor Rathe                |
+|        30655 | serie |  103758 | Memories of Sherlock Holmes                                         | 2000 | spelling    | Professor Moriarty             |
+|        30655 | movie |   46561 | Sherlock: Case of Evil                                              | 2002 | role        | Moriarty                       |
+|        30655 | movie |    8698 | The League of Extraordinary Gentlemen                               | 2003 | role        | M                              |
+|        30655 | serie |   19885 | Sherlock                                                            | 2010 | role        | NULL                           |
+|        30655 | movie |   43956 | Tom and Jerry Meet Sherlock Holmes                                  | 2010 | work        | NULL                           |
+|        30655 | movie |   58574 | Sherlock Holmes: A Game of Shadows                                  | 2011 | role        | Professor James Moriarty       |
+|        30655 | serie |    1415 | Elementary                                                          | 2012 | role        | Irene Adler                    |
+|        30655 | serie |   64368 | Sherlock Holmes                                                     | 2013 | role        | cabman                         |
+|        30655 | movie |  379170 | Sherlock: The Abominable Bride                                      | 2016 | spelling    | Professor Moriarty             |
+|        30655 | movie |  426563 | Holmes & Watson                                                     | 2018 | spelling    | James Moriarty                 |
+|        30655 | movie | 1372451 | Silent Sherlock: Three Classic Cases                                | 2025 | spelling    | Prof. Moriarty                 |
+|        30655 | serie |  246461 | Sherlock & Daughter                                                 | 2025 | role        | NULL                           |
+|        30655 | serie |  255661 | Young Sherlock                                                      | 2026 | role        | James Moriarty                 |
+|        30655 | movie | 1202033 | Enola Holmes 3                                                      | 2026 | role        | Moriarty                       |
+|        37646 | serie |   46260 | Naruto                                                              | 2002 | work        | NULL                           |
+|        37646 | serie |   31910 | Naruto Shippūden                                                    | 2007 | work        | NULL                           |
+|        41255 | movie |    9323 | Ghost in the Shell                                                  | 1995 | role        | Batou (voice)                  |
+|        41255 | serie |    1095 | Ghost in the Shell: Stand Alone Complex                             | 2002 | role        | Batou (voice)                  |
+|        41255 | movie |   12140 | Ghost in the Shell 2: Innocence                                     | 2004 | role        | Batou (voice)                  |
+|        41255 | movie |   18874 | Ghost in the Shell: Stand Alone Complex - Solid State Society       | 2007 | role        | Batou (voice)                  |
+|        41255 | movie |   14092 | Ghost in the Shell 2.0                                              | 2008 | role        | Batou (voice)                  |
+|        41255 | movie |  334376 | Ghost in the Shell: The New Movie                                   | 2015 | credit      | Batou (voice)                  |
+|        41255 | movie |  315837 | Ghost in the Shell                                                  | 2017 | role        | Batou                          |
+|        41255 | serie |  255358 | THE GHOST IN THE SHELL                                              | 2026 | role        | Batou (voice)                  |
+|        57206 | serie |   66761 | Medici: Masters of Florence                                         | 2016 | role        | Lorenzo de' Medici             |
++--------------+-------+---------+---------------------------------------------------------------------+------+-------------+--------------------------------+
++--------------+------------------------------------------------+----------------+--------------+-------------------+-------------------+---------------+----------------------+
+| ID_CHARACTER | ALIAS_NAME                                     | ALIAS_LANGUAGE | ALIAS_SOURCE | CREDIT_WORK_COUNT | LINKED_WORK_COUNT | IS_RESOLVABLE | CHARACTER_WORK_COUNT |
++--------------+------------------------------------------------+----------------+--------------+-------------------+-------------------+---------------+----------------------+
+|        22070 | Āfántí                                         | en             | alias        |                 0 |                 0 |             1 |                   11 |
+|        30626 | Afanti                                         | en             | label        |                 0 |                 0 |             1 |                    1 |
+|        30626 | Afanti                                         | fr             | label        |                 0 |                 0 |             1 |                    1 |
+|        16889 | Bato                                           | en             | label        |                 2 |                 0 |             1 |                    1 |
+|        41255 | Batō                                           | en             | alias        |                 2 |                 0 |             1 |                    8 |
+|        16889 | Bato of the Water Tribe                        | en             | alias        |                 0 |                 0 |             1 |                    1 |
+|        41255 | Batou                                          | en             | label        |                 2 |                 1 |             1 |                    8 |
+|        29667 | Élisabeth de Bourbon                           | fr             | alias        |                 0 |                 0 |             1 |                    1 |
+|        29666 | Elisabeth de France                            | en             | alias        |                 1 |                 1 |             1 |                    6 |
+|        29666 | Élisabeth de France                            | fr             | label        |                 1 |                 1 |             1 |                    6 |
+|        29667 | Élisabeth de France                            | fr             | label        |                 1 |                 0 |             0 |                    1 |
+|        29667 | Elisabeth of bourbon                           | en             | alias        |                 0 |                 0 |             1 |                    1 |
+|        29666 | Élisabeth of France                            | en             | alias        |                 0 |                 0 |             1 |                    6 |
+|        29667 | Elisabeth of France                            | en             | label        |                 0 |                 0 |             1 |                    1 |
+|        29667 | Elisabeth of France (1602-1644)                | en             | alias        |                 0 |                 0 |             1 |                    1 |
+|        29667 | Élisabeth of France (1602–1644)                | en             | alias        |                 0 |                 0 |             1 |                    1 |
+|        29666 | Élisabeth Philippe Marie Hélène of France      | en             | alias        |                 0 |                 0 |             1 |                    6 |
+|        29666 | Élisabeth Philippine Marie Hélène              | en             | alias        |                 0 |                 0 |             1 |                    6 |
+|        29666 | Élisabeth Philippine Marie Hélène de France    | en             | alias        |                 0 |                 0 |             1 |                    6 |
+|        29666 | Elisabeth Philippine Marie Helene of France    | en             | alias        |                 0 |                 0 |             1 |                    6 |
+|        22033 | il Magnifico Lorenzo de'Medici                 | en             | alias        |                 0 |                 0 |             1 |                    5 |
+|        22042 | Irene Adler                                    | en             | label        |                 8 |                 8 |             1 |                   12 |
+|        22042 | Irène Adler                                    | fr             | label        |                 8 |                 8 |             1 |                   12 |
+|        30655 | Irene Adler                                    | en             | alias        |                 8 |                 1 |             1 |                   34 |
+|        22042 | Irene Frances Adler                            | xx             | tmdb         |                 1 |                 1 |             1 |                   12 |
+|        22033 | Laurent de Medicis                             | fr             | alias        |                 0 |                 0 |             1 |                    5 |
+|        57206 | Laurent de Médicis                             | fr             | label        |                 0 |                 0 |             1 |                    1 |
+|        22033 | Laurent Ier de Médicis                         | fr             | alias        |                 0 |                 0 |             1 |                    5 |
+|        22033 | Laurent le Magnifique de Médicis               | fr             | label        |                 0 |                 0 |             1 |                    5 |
+|        22033 | Lorenzo de Medici                              | en             | alias        |                 6 |                 3 |             0 |                    5 |
+|        22033 | Lorenzo de' Medici                             | en             | label        |                 6 |                 3 |             1 |                    5 |
+|        22033 | Lorenzo de' Medici                             | fr             | alias        |                 6 |                 3 |             0 |                    5 |
+|        22033 | Lorenzo de'Medici                              | en             | alias        |                 6 |                 3 |             0 |                    5 |
+|        22033 | Lorenzo de’ Medici                             | en             | alias        |                 6 |                 3 |             0 |                    5 |
+|        29666 | Madame Elisabeth                               | en             | alias        |                 1 |                 0 |             1 |                    6 |
+|        29666 | Madame Élisabeth                               | fr             | alias        |                 1 |                 0 |             1 |                    6 |
+|        21864 | Master Roshi                                   | en             | label        |                 1 |                 0 |             1 |                   23 |
+|        21864 | Muten Rōshi                                    | en             | alias        |                 0 |                 0 |             1 |                   23 |
+|        21864 | Muten Rôshi                                    | fr             | alias        |                 0 |                 0 |             1 |                   23 |
+|        21864 | Muten-Roshi                                    | en             | alias        |                 0 |                 0 |             1 |                   23 |
+|        29666 | Princess Élisabeth of France                   | en             | label        |                 0 |                 0 |             1 |                    6 |
+|        21864 | Roshi                                          | en             | alias        |                 4 |                 1 |             1 |                   23 |
+|        37646 | Rôshi                                          | fr             | label        |                 4 |                 0 |             1 |                    2 |
+|        29666 | Servant of God Élisabeth of France             | en             | alias        |                 0 |                 0 |             1 |                    6 |
++--------------+------------------------------------------------+----------------+--------------+-------------------+-------------------+---------------+----------------------+
