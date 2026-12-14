@@ -666,7 +666,7 @@ UPDATE tmp_chr_spell SET
 -- 9a. CREATE tmp_chr_alias
 CREATE TEMPORARY TABLE tmp_chr_alias (
   ID_CHARACTER INT NOT NULL, ALIAS_NAME VARCHAR(250) NOT NULL, ALIAS_LANGUAGE VARCHAR(5) NOT NULL,
-  ALIAS_SOURCE VARCHAR(20) NOT NULL, ALIAS_KEY VARCHAR(255) NULL,
+  ALIAS_SOURCE VARCHAR(20) NOT NULL, ALIAS_KEY VARCHAR(255) NULL, FROM_FOLD TINYINT NOT NULL DEFAULT 0,
   PRIMARY KEY (ID_CHARACTER, ALIAS_NAME, ALIAS_LANGUAGE), KEY IDX_KEY (ALIAS_KEY), KEY IDX_CHARACTER (ID_CHARACTER)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 -- 9b. INSERT the English name
@@ -688,24 +688,44 @@ INSERT IGNORE INTO tmp_chr_alias (ID_CHARACTER, ALIAS_NAME, ALIAS_LANGUAGE, ALIA
 SELECT m.ID_CHARACTER, i.LABEL_FR, 'fr', 'version'
 FROM tmp_chr_main m INNER JOIN tmp_chr_item i ON i.ID_ITEM = m.ID_ITEM
 WHERE m.ID_ITEM <> m.ID_MAIN AND i.LABEL_FR IS NOT NULL AND i.LABEL_FR <> '';
--- 9e. INSERT the Wikidata aliases of every item (en)
-INSERT IGNORE INTO tmp_chr_alias (ID_CHARACTER, ALIAS_NAME, ALIAS_LANGUAGE, ALIAS_SOURCE)
-SELECT m.ID_CHARACTER, LEFT(jt.A, 250), 'en', 'alias'
+-- 9e. INSERT the Wikidata aliases of the main item (en)
+INSERT IGNORE INTO tmp_chr_alias (ID_CHARACTER, ALIAS_NAME, ALIAS_LANGUAGE, ALIAS_SOURCE, FROM_FOLD)
+SELECT m.ID_CHARACTER, LEFT(jt.A, 250), 'en', 'alias', 0
 FROM tmp_chr_main m INNER JOIN tmp_chr_item i ON i.ID_ITEM = m.ID_ITEM,
      JSON_TABLE(CASE WHEN JSON_VALID(i.ALIASES) THEN i.ALIASES ELSE '{}' END,
                 '$.en[*]' COLUMNS (A VARCHAR(500) PATH '$')) jt
-WHERE jt.A IS NOT NULL AND jt.A <> '';
--- 9e. INSERT the Wikidata aliases of every item (fr)
-INSERT IGNORE INTO tmp_chr_alias (ID_CHARACTER, ALIAS_NAME, ALIAS_LANGUAGE, ALIAS_SOURCE)
-SELECT m.ID_CHARACTER, LEFT(jt.A, 250), 'fr', 'alias'
+WHERE m.ID_ITEM = m.ID_MAIN AND jt.A IS NOT NULL AND jt.A <> '';
+-- 9e. INSERT the Wikidata aliases of the main item (fr)
+INSERT IGNORE INTO tmp_chr_alias (ID_CHARACTER, ALIAS_NAME, ALIAS_LANGUAGE, ALIAS_SOURCE, FROM_FOLD)
+SELECT m.ID_CHARACTER, LEFT(jt.A, 250), 'fr', 'alias', 0
 FROM tmp_chr_main m INNER JOIN tmp_chr_item i ON i.ID_ITEM = m.ID_ITEM,
      JSON_TABLE(CASE WHEN JSON_VALID(i.ALIASES) THEN i.ALIASES ELSE '{}' END,
                 '$.fr[*]' COLUMNS (A VARCHAR(500) PATH '$')) jt
-WHERE jt.A IS NOT NULL AND jt.A <> '';
+WHERE m.ID_ITEM = m.ID_MAIN AND jt.A IS NOT NULL AND jt.A <> '';
+-- 9e. INSERT the Wikidata aliases of the folded items (en)
+INSERT IGNORE INTO tmp_chr_alias (ID_CHARACTER, ALIAS_NAME, ALIAS_LANGUAGE, ALIAS_SOURCE, FROM_FOLD)
+SELECT m.ID_CHARACTER, LEFT(jt.A, 250), 'en', 'alias', 1
+FROM tmp_chr_main m INNER JOIN tmp_chr_item i ON i.ID_ITEM = m.ID_ITEM,
+     JSON_TABLE(CASE WHEN JSON_VALID(i.ALIASES) THEN i.ALIASES ELSE '{}' END,
+                '$.en[*]' COLUMNS (A VARCHAR(500) PATH '$')) jt
+WHERE m.ID_ITEM <> m.ID_MAIN AND jt.A IS NOT NULL AND jt.A <> '';
+-- 9e. INSERT the Wikidata aliases of the folded items (fr)
+INSERT IGNORE INTO tmp_chr_alias (ID_CHARACTER, ALIAS_NAME, ALIAS_LANGUAGE, ALIAS_SOURCE, FROM_FOLD)
+SELECT m.ID_CHARACTER, LEFT(jt.A, 250), 'fr', 'alias', 1
+FROM tmp_chr_main m INNER JOIN tmp_chr_item i ON i.ID_ITEM = m.ID_ITEM,
+     JSON_TABLE(CASE WHEN JSON_VALID(i.ALIASES) THEN i.ALIASES ELSE '{}' END,
+                '$.fr[*]' COLUMNS (A VARCHAR(500) PATH '$')) jt
+WHERE m.ID_ITEM <> m.ID_MAIN AND jt.A IS NOT NULL AND jt.A <> '';
 -- 9f. UPDATE the key of each name
 UPDATE tmp_chr_alias SET ALIAS_KEY = LEFT(REPLACE(TRIM(REGEXP_REPLACE(LCASE(REGEXP_REPLACE(ALIAS_NAME, '[^[:alnum:] ]', ' ')), ' +', ' ')), ' ', ''), 255);
 -- 9g. DELETE the names that normalise to nothing
 DELETE FROM tmp_chr_alias WHERE ALIAS_KEY IS NULL OR ALIAS_KEY = '';
+-- 9g-b. DELETE the aliases of folded items that are the label of another character
+DELETE a FROM tmp_chr_alias a
+INNER JOIN tmp_chr_item i ON i.LABEL_KEY = a.ALIAS_KEY
+INNER JOIN tmp_chr_main m ON m.ID_ITEM = i.ID_ITEM
+WHERE a.FROM_FOLD = 1 AND m.ID_ITEM = m.ID_MAIN AND m.ID_CHARACTER <> a.ID_CHARACTER;
+SELECT 'aliases_fold_dropped' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
 -- 9h. CREATE tmp_chr_namekey
 CREATE TEMPORARY TABLE tmp_chr_namekey (
   ID_CHARACTER INT NOT NULL, NAME_KEY VARCHAR(255) NOT NULL, PRIMARY KEY (ID_CHARACTER, NAME_KEY), KEY IDX_KEY (NAME_KEY)
@@ -1181,6 +1201,9 @@ INSERT INTO TMP_DRY_EVALNAME (EVAL, NAME) VALUES
   (3061, 'Napoleon'),
   (30610, 'Napoléon'),
   (3062, 'Miss Moneypenny'),
+  (3069, 'Irene Adler'),
+  (30690, 'Irène Adler'),
+  (3070, 'Napoleon Bonaparte'),
   (2215, 'Sherlock Holmes'),
   (2218, 'Sherlock Holmes'),
   (2293, 'Charlotte Corday'),
@@ -1315,6 +1338,19 @@ INSERT INTO TMP_DRY_EVAL (EVAL, KIND, ID, MUST) VALUES
   (3062, 'PERSON', 10675, 1),
   (3062, 'PERSON', 10699, 1),
   (3062, 'PERSON', 2038, 1),
+  (3069, 'MOVIE', 28771, 1),
+  (3069, 'MOVIE', 59013, 1),
+  (3069, 'MOVIE', 10528, 1),
+  (3069, 'MOVIE', 34327, 0),
+  (3069, 'MOVIE', 17481, 0),
+  (30690, 'MOVIE', 28771, 1),
+  (30690, 'MOVIE', 59013, 1),
+  (30690, 'MOVIE', 10528, 1),
+  (30690, 'MOVIE', 34327, 0),
+  (30690, 'MOVIE', 17481, 0),
+  (3070, 'MOVIE', 8418, 1),
+  (3070, 'MOVIE', 444373, 1),
+  (3070, 'MOVIE', 89594, 1),
   (2215, 'PERSON', 22462, 1),
   (2215, 'PERSON', 3223, 1),
   (2215, 'PERSON', 73968, 1),

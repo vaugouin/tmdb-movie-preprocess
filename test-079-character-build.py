@@ -117,6 +117,12 @@ EVALS = [
     (3061, "Napoleon", "MOVIE", [753342, 18360, 11362, 1648, 36819], []),
     (30610, "Napoléon", "MOVIE", [753342, 18360, 11362, 1648, 36819], []),
     (3062, "Miss Moneypenny", "PERSON", [9878, 10675, 10699, 2038], []),
+    # 2026-12-14: Irene Adler, whose name Professor Moriarty took through the folded Jamie
+    # Moriarty of Elementary; Napoleon credited "Napoléon Ier", "Napoléon 1er", "Napoleon I.",
+    # which only a verdict of the model step links (MISSING until then).
+    (3069, "Irene Adler", "MOVIE", [28771, 59013, 10528], [34327, 17481]),
+    (30690, "Irène Adler", "MOVIE", [28771, 59013, 10528], [34327, 17481]),
+    (3070, "Napoleon Bonaparte", "MOVIE", [8418, 444373, 89594], []),
     # Older questions of the bank on a character: the entity must not answer them worse.
     (2215, "Sherlock Holmes", "PERSON", [22462, 3223, 73968, 119460, 290, 23659, 71580, 1327, 3895, 27906], []),
     (2218, "Sherlock Holmes", "PERSON", [71580, 11207, 140914, 9012, 5, 120234, 513677, 1082610, 97245, 44865, 11134, 93536, 122923, 137072, 1308027], []),

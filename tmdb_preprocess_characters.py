@@ -683,7 +683,7 @@ def f_charactersteps(arrtables=None, strold=None):
     add(None, "9a. CREATE tmp_chr_alias", (
         "CREATE TEMPORARY TABLE tmp_chr_alias (\n"
         "  ID_CHARACTER INT NOT NULL, ALIAS_NAME VARCHAR(250) NOT NULL, ALIAS_LANGUAGE VARCHAR(5) NOT NULL,\n"
-        "  ALIAS_SOURCE VARCHAR(20) NOT NULL, ALIAS_KEY VARCHAR(255) NULL,\n"
+        "  ALIAS_SOURCE VARCHAR(20) NOT NULL, ALIAS_KEY VARCHAR(255) NULL, FROM_FOLD TINYINT NOT NULL DEFAULT 0,\n"
         "  PRIMARY KEY (ID_CHARACTER, ALIAS_NAME, ALIAS_LANGUAGE), KEY IDX_KEY (ALIAS_KEY), KEY IDX_CHARACTER (ID_CHARACTER)\n" + STR_CHR_TMP))
     add(None, "9b. INSERT the English name", (
         "INSERT IGNORE INTO tmp_chr_alias (ID_CHARACTER, ALIAS_NAME, ALIAS_LANGUAGE, ALIAS_SOURCE)\n"
@@ -700,18 +700,36 @@ def f_charactersteps(arrtables=None, strold=None):
             f"SELECT m.ID_CHARACTER, i.{strcolumn}, '{strlang}', 'version'\n"
             "FROM tmp_chr_main m INNER JOIN tmp_chr_item i ON i.ID_ITEM = m.ID_ITEM\n"
             f"WHERE m.ID_ITEM <> m.ID_MAIN AND i.{strcolumn} IS NOT NULL AND i.{strcolumn} <> ''"))
-    for strlang in ("en", "fr"):
-        add(None, f"9e. INSERT the Wikidata aliases of every item ({strlang})", (
-            "INSERT IGNORE INTO tmp_chr_alias (ID_CHARACTER, ALIAS_NAME, ALIAS_LANGUAGE, ALIAS_SOURCE)\n"
-            f"SELECT m.ID_CHARACTER, LEFT(jt.A, 250), '{strlang}', 'alias'\n"
-            "FROM tmp_chr_main m INNER JOIN tmp_chr_item i ON i.ID_ITEM = m.ID_ITEM,\n"
-            "     JSON_TABLE(CASE WHEN JSON_VALID(i.ALIASES) THEN i.ALIASES ELSE '{}' END,\n"
-            f"                '$.{strlang}[*]' COLUMNS (A VARCHAR(500) PATH '$')) jt\n"
-            "WHERE jt.A IS NOT NULL AND jt.A <> ''"))
+    # The aliases of the main item first, then those of the folded items, marked FROM_FOLD:
+    # INSERT IGNORE keeps the first row of a name, so a name the main item gives itself is
+    # never taken for one that came through a fold.
+    for strwhich, strcond, intfold in (("main item", "=", 0), ("folded items", "<>", 1)):
+        for strlang in ("en", "fr"):
+            add(None, f"9e. INSERT the Wikidata aliases of the {strwhich} ({strlang})", (
+                "INSERT IGNORE INTO tmp_chr_alias (ID_CHARACTER, ALIAS_NAME, ALIAS_LANGUAGE, ALIAS_SOURCE, FROM_FOLD)\n"
+                f"SELECT m.ID_CHARACTER, LEFT(jt.A, 250), '{strlang}', 'alias', {intfold}\n"
+                "FROM tmp_chr_main m INNER JOIN tmp_chr_item i ON i.ID_ITEM = m.ID_ITEM,\n"
+                "     JSON_TABLE(CASE WHEN JSON_VALID(i.ALIASES) THEN i.ALIASES ELSE '{}' END,\n"
+                f"                '$.{strlang}[*]' COLUMNS (A VARCHAR(500) PATH '$')) jt\n"
+                f"WHERE m.ID_ITEM {strcond} m.ID_MAIN AND jt.A IS NOT NULL AND jt.A <> ''"))
     add(None, "9f. UPDATE the key of each name", (
         "UPDATE tmp_chr_alias SET ALIAS_KEY = LEFT(" + _f_charkey("ALIAS_NAME") + ", 255)"))
     add(None, "9g. DELETE the names that normalise to nothing", (
         "DELETE FROM tmp_chr_alias WHERE ALIAS_KEY IS NULL OR ALIAS_KEY = ''"))
+    # A folded item may be a version of two characters at once: Jamie Moriarty (Q77930734),
+    # the Moriarty of the series Elementary, is also its Irene Adler, and Wikidata lists
+    # "Irene Adler" among its aliases. Folded into Professor Moriarty, the item gave him that
+    # name, and with 34 works against 12 he took it from Irene Adler herself (2026-12-14:
+    # "Films with Irene Adler as a character" listed Moriarty's films). An alias that came
+    # through a fold is dropped when it is the English label of another character. Only those:
+    # a rule on every alias would switch off 216 good names ("Watson" for Dr. Watson, because
+    # a one-film character is labelled "Watson"; "Nightwing", "Diana Prince", "Indy"),
+    # measured by doc/sql/check-079-model-step-sizing.sql.
+    add("aliases_fold_dropped", "9g-b. DELETE the aliases of folded items that are the label of another character", (
+        "DELETE a FROM tmp_chr_alias a\n"
+        "INNER JOIN tmp_chr_item i ON i.LABEL_KEY = a.ALIAS_KEY\n"
+        "INNER JOIN tmp_chr_main m ON m.ID_ITEM = i.ID_ITEM\n"
+        "WHERE a.FROM_FOLD = 1 AND m.ID_ITEM = m.ID_MAIN AND m.ID_CHARACTER <> a.ID_CHARACTER"))
     add(None, "9h. CREATE tmp_chr_namekey", (
         "CREATE TEMPORARY TABLE tmp_chr_namekey (\n"
         "  ID_CHARACTER INT NOT NULL, NAME_KEY VARCHAR(255) NOT NULL, PRIMARY KEY (ID_CHARACTER, NAME_KEY), KEY IDX_KEY (NAME_KEY)\n" + STR_CHR_TMP))
