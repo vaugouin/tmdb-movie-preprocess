@@ -1,0 +1,553 @@
+{
+ "review": "topic-twin-review-20261215",
+ "exported_at": "2026-12-15T16:05:55.416Z",
+ "unanswered": [],
+ "decisions": [
+  {
+   "n": 1,
+   "group": "161257 medieval",
+   "recommendation": "Detach 326020 middle age (23)",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 2,
+   "group": "189138 reformation",
+   "recommendation": "Detach 191318 reform (17)",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 3,
+   "group": "160339 vinyl record",
+   "recommendation": "Detach 15079 record (13)",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 4,
+   "group": "10950 shootout (9)",
+   "recommendation": "Keep shootout, shootouts, gunfight, gunfights, gun fight, gun battle. Detach 283874 shooting (mass shootings, filming), 180199 gun shooting (target practice), 209242 gunplay (stays alone)",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 5,
+   "group": "3202 con man (9)",
+   "recommendation": "Keep con man, conman, con artist, con artists, confidence artist, grifter. Detach 8207 crook (any criminal). 10454 swindler and 316076 fraudster leave the group but stay together",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 6,
+   "group": "282 video game",
+   "recommendation": "Detach 173374 gaming",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 7,
+   "group": "9935 travel",
+   "recommendation": "Detach 189092 journey",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 8,
+   "group": "9727 thief",
+   "recommendation": "Detach 1621 robber, 372912 robbers",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 9,
+   "group": "642 robbery",
+   "recommendation": "Detach 14604 theft, 10261 stealing (stay together)",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 10,
+   "group": "184392 psychedelic",
+   "recommendation": "Detach 157908 psychedelics, 215130 psychadelics (stay together)",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 11,
+   "group": "15086 advertising",
+   "recommendation": "Detach 1004 commercial, 2416 publicity",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 12,
+   "group": "9743 stranded",
+   "recommendation": "Detach 9743 stranded leaves; shipwrecked, castaway, marooned stay together",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 13,
+   "group": "164400 labor union",
+   "recommendation": "Detach 15137 union",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 14,
+   "group": "11719 dirty cop",
+   "recommendation": "Detach 11723 rogue cop",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 15,
+   "group": "15365 held captive",
+   "recommendation": "Detach 222334 confinement",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 16,
+   "group": "272026 antiquity",
+   "recommendation": "Detach 189119 ancient",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 17,
+   "group": "10085 betrayal",
+   "recommendation": "Detach 10202 treason",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 18,
+   "group": "1803 drug addiction",
+   "recommendation": "Detach 185974 substance abuse",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 19,
+   "group": "4326 theater play",
+   "recommendation": "Detach 294265 play",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 20,
+   "group": "3741 talk show",
+   "recommendation": "Detach 197715 talk",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 21,
+   "group": "6956 treasure hunt",
+   "recommendation": "Detach 8783 scavenger hunt",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 22,
+   "group": "332 insect",
+   "recommendation": "Detach 208736 bugs",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 23,
+   "group": "160159 frame up",
+   "recommendation": "Detach 162275 set up",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 24,
+   "group": "10915 last will and testament",
+   "recommendation": "Detach 41351 will",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 25,
+   "group": "295124 young girl",
+   "recommendation": "Detach 238144 young daughter",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 26,
+   "group": "156866 based on short story",
+   "recommendation": "Detach 268132 based on short (197 works)",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 27,
+   "group": "4595 us army",
+   "recommendation": "Detach 185454 us military",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 28,
+   "group": "10039 racing",
+   "recommendation": "Detach 890 races",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 29,
+   "group": "278235 cannibalism",
+   "recommendation": "Detach 162521 flesh eating",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 30,
+   "group": "164186 character study",
+   "recommendation": "Detach 336633 figure study",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 31,
+   "group": "3979 hidden camera",
+   "recommendation": "Detach 169079 candid camera",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 32,
+   "group": "188991 drunkenness",
+   "recommendation": "Detach 155718 intoxication",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 33,
+   "group": "275311 plot twist",
+   "recommendation": "Detach 3874 twist",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 34,
+   "group": "192311 social class",
+   "recommendation": "Detach 6069 class",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 35,
+   "group": "10360 prejudice",
+   "recommendation": "Detach 6324 bias",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 36,
+   "group": "4433 conversation",
+   "recommendation": "Detach 814 talking",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 37,
+   "group": "192471 orchestra conductor",
+   "recommendation": "Detach 2317 conductor",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 38,
+   "group": "295694 drug addict",
+   "recommendation": "Detach 164296 addict",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 39,
+   "group": "270346 meta",
+   "recommendation": "Detach 270346 meta",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 40,
+   "group": "178873 skateboarder",
+   "recommendation": "Detach 228192 skater",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 41,
+   "group": "189443 new wave",
+   "recommendation": "Detach 384590 new wave music",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 42,
+   "group": "178364 child custody",
+   "recommendation": "Detach 15164 custody",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 43,
+   "group": "2072 chauffeur",
+   "recommendation": "Detach 215656 car driver",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 44,
+   "group": "180491 cycling",
+   "recommendation": "Detach 194268 biking",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 45,
+   "group": "182414 traffic",
+   "recommendation": "Detach 182414 traffic (road traffic 3793 keeps its own topic)",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 46,
+   "group": "10075 boot camp",
+   "recommendation": "Detach 3777 training camp",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 47,
+   "group": "8468 crew",
+   "recommendation": "Detach 199732 ship's crew",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 48,
+   "group": "199236 mad dog",
+   "recommendation": "Detach 199236 mad dog",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 49,
+   "group": "161267 misadventure",
+   "recommendation": "Detach 12011 hijinks",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 50,
+   "group": "8406 street artist",
+   "recommendation": "Detach 217807 street performer",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 51,
+   "group": "171831 running away",
+   "recommendation": "Detach 215061 fleeing",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 52,
+   "group": "312677 existential crisis",
+   "recommendation": "Detach 275950 life crisis",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 53,
+   "group": "2149 drug trafficking",
+   "recommendation": "Keep drug dealing, drug deal in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 54,
+   "group": "263548 short film",
+   "recommendation": "Keep 357154 short in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 55,
+   "group": "3070 mercenary",
+   "recommendation": "Keep 188296 hired gun in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 56,
+   "group": "8708 sketch",
+   "recommendation": "Keep (main) in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 57,
+   "group": "1459 marriage proposal",
+   "recommendation": "Keep 14983 proposal in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 58,
+   "group": "159558 snow skiing",
+   "recommendation": "Keep 242898 alpine skiing in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 59,
+   "group": "291004 kidnapped",
+   "recommendation": "Keep 234574 abducted in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 60,
+   "group": "6362 turtle",
+   "recommendation": "Keep 188460 tortoise in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 61,
+   "group": "179568 archaeological dig",
+   "recommendation": "Keep 9032 excavation in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 62,
+   "group": "3797 bicycle",
+   "recommendation": "Keep 18185 bike in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 63,
+   "group": "220546 touring",
+   "recommendation": "Keep 313704 tour in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 64,
+   "group": "5708 gospel",
+   "recommendation": "Keep 210421 gospel music in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 65,
+   "group": "209506 college freshman",
+   "recommendation": "Keep 10519 freshman in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 66,
+   "group": "6780 medical examiner",
+   "recommendation": "Keep 162716 pathologist in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 67,
+   "group": "163795 recreational vehicle",
+   "recommendation": "Keep 170124 camper in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 68,
+   "group": "195506 gags",
+   "recommendation": "Keep 159812 gag in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 69,
+   "group": "14914 swinging",
+   "recommendation": "Keep 244648 wife swapping in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 70,
+   "group": "162724 scout",
+   "recommendation": "Keep 7314 scouts in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 71,
+   "group": "10237 aerial combat",
+   "recommendation": "Keep 10399 dogfight in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 72,
+   "group": "10992 executioner",
+   "recommendation": "Keep 7150 hangman in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 73,
+   "group": "191223 freaks",
+   "recommendation": "Keep 174174 circus freak in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 74,
+   "group": "193887 residential school",
+   "recommendation": "Keep 337695 indian residential school system in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 75,
+   "group": "7617 drop-out",
+   "recommendation": "Keep 249832 high school drop out in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 76,
+   "group": "15233 arsonist",
+   "recommendation": "Keep 159319 pyromaniac in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 77,
+   "group": "208692 mountain man",
+   "recommendation": "Keep 275983 fur trapper in the group",
+   "answer": "yes",
+   "comment": null
+  },
+  {
+   "n": 78,
+   "group": "330280 road runner",
+   "recommendation": "Keep 291545 cartoon roadrunner in the group",
+   "answer": "yes",
+   "comment": null
+  }
+ ]
+}
