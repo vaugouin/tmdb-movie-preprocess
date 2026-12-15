@@ -1,0 +1,207 @@
+-- fix-082-twin-review-20261215.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-15 19:45:52 +0100
+--
++--------------+-------------------------+--------------+---------------------+---------+----------------+
+| ID_KEYWORD_A | NAME_A                  | ID_KEYWORD_B | NAME_B              | VERDICT | VERDICT_SOURCE |
++--------------+-------------------------+--------------+---------------------+---------+----------------+
+|          282 | video game              |       173374 | gaming              | same    | 84             |
+|          332 | insect                  |       208736 | bugs                | same    | 84             |
+|          642 | robbery                 |        10261 | stealing            | same    | 84             |
+|          726 | drug abuse              |       185974 | substance abuse     | same    | 84             |
+|          814 | talking                 |         4433 | conversation        | same    | 84             |
+|          890 | races                   |        10039 | racing              | same    | 84             |
+|         1004 | commercial              |       216791 | advertisement       | same    | 84             |
+|         1621 | robber                  |       298892 | thieves             | same    | 84             |
+|         1803 | drug addiction          |       185974 | substance abuse     | same    | 84             |
+|         2072 | chauffeur               |       215656 | car driver          | same    | 84             |
+|         2317 | conductor               |       192471 | orchestra conductor | same    | 84             |
+|         2416 | publicity               |       216791 | advertisement       | same    | 84             |
+|         3202 | con man                 |         8207 | crook               | same    | 84             |
+|         3202 | con man                 |        10454 | swindler            | same    | 84             |
+|         3202 | con man                 |       316076 | fraudster           | same    | 84             |
+|         3777 | training camp           |        10075 | boot camp           | same    | 84             |
+|         3793 | road traffic            |       182414 | traffic             | same    | 84             |
+|         3874 | twist                   |       275311 | plot twist          | same    | 84             |
+|         3979 | hidden camera           |       169079 | candid camera       | same    | 84             |
+|         4595 | us army                 |       185454 | us military         | same    | 84             |
+|         6069 | class                   |       192311 | social class        | same    | 84             |
+|         6324 | bias                    |        10360 | prejudice           | same    | 84             |
+|         6956 | treasure hunt           |         8783 | scavenger hunt      | same    | 84             |
+|         8207 | crook                   |        10453 | con artist          | same    | 84             |
+|         8207 | crook                   |        10454 | swindler            | same    | 84             |
+|         8207 | crook                   |       159607 | grifter             | same    | 84             |
+|         8207 | crook                   |       284794 | conman              | same    | 84             |
+|         8207 | crook                   |       294008 | con artists         | same    | 84             |
+|         8207 | crook                   |       316076 | fraudster           | same    | 84             |
+|         8406 | street artist           |       217807 | street performer    | same    | 84             |
+|         8468 | crew                    |       199732 | ship's crew         | same    | 84             |
+|         9743 | stranded                |        10792 | marooned            | same    | 84             |
+|        10176 | gun battle              |       180199 | gun shooting        | same    | 84             |
+|        10176 | gun battle              |       209242 | gunplay             | same    | 84             |
+|        10202 | treason                 |        44042 | treachery           | same    | 84             |
+|        10453 | con artist              |        10454 | swindler            | same    | 84             |
+|        10453 | con artist              |       316076 | fraudster           | same    | 84             |
+|        10454 | swindler                |       159607 | grifter             | same    | 84             |
+|        10454 | swindler                |       201388 | confidence artist   | same    | 84             |
+|        10454 | swindler                |       284794 | conman              | same    | 84             |
+|        10454 | swindler                |       294008 | con artists         | same    | 84             |
+|        10915 | last will and testament |        41351 | will                | same    | 84             |
+|        10950 | shootout                |       180199 | gun shooting        | same    | 84             |
+|        10950 | shootout                |       209242 | gunplay             | same    | 84             |
+|        10978 | bad cop                 |        11723 | rogue cop           | same    | 84             |
+|        11719 | dirty cop               |        11723 | rogue cop           | same    | 84             |
+|        11723 | rogue cop               |       166491 | crooked cop         | same    | 84             |
+|        12011 | hijinks                 |       161267 | misadventure        | same    | 84             |
+|        12371 | gunfight                |       180199 | gun shooting        | same    | 84             |
+|        12371 | gunfight                |       209242 | gunplay             | same    | 84             |
+|        15079 | record                  |       160339 | vinyl record        | same    | 84             |
+|        15124 | framed                  |       162275 | set up              | same    | 84             |
+|        15137 | union                   |       190638 | workers union       | same    | 84             |
+|        15164 | custody                 |       178364 | child custody       | same    | 84             |
+|        18133 | computer game           |       173374 | gaming              | same    | 84             |
+|       155718 | intoxication            |       188991 | drunkenness         | same    | 84             |
+|       156866 | based on short story    |       268132 | based on short      | same    | 84             |
+|       157908 | psychedelics            |       184392 | psychedelic         | same    | 84             |
+|       158307 | rabid dog               |       199236 | mad dog             | same    | 84             |
+|       161257 | medieval                |       326020 | middle age          | same    | 84             |
+|       162521 | flesh eating            |       278235 | cannibalism         | same    | 84             |
+|       164186 | character study         |       336633 | figure study        | same    | 84             |
+|       164296 | addict                  |       295694 | drug addict         | same    | 84             |
+|       171831 | running away            |       215061 | fleeing             | same    | 84             |
+|       173374 | gaming                  |       294546 | video games         | same    | 84             |
+|       173374 | gaming                  |       373418 | video games         | same    | 84             |
+|       178873 | skateboarder            |       228192 | skater              | same    | 84             |
+|       180199 | gun shooting            |       208009 | gun fight           | same    | 84             |
+|       180199 | gun shooting            |       209242 | gunplay             | same    | 84             |
+|       180199 | gun shooting            |       283874 | shooting            | same    | 84             |
+|       180199 | gun shooting            |       290757 | gunfights           | same    | 84             |
+|       180199 | gun shooting            |       373568 | shootouts           | same    | 84             |
+|       180491 | cycling                 |       194268 | biking              | same    | 84             |
+|       181240 | voyage                  |       189092 | journey             | same    | 84             |
+|       184392 | psychedelic             |       215130 | psychadelics        | same    | 84             |
+|       189119 | ancient                 |       221554 | ancient times       | same    | 84             |
+|       189138 | reformation             |       191318 | reform              | same    | 84             |
+|       189443 | new wave                |       384590 | new wave music      | same    | 84             |
+|       195729 | stage play              |       294265 | play                | same    | 84             |
+|       197715 | talk                    |       274424 | talkshow            | same    | 84             |
+|       201388 | confidence artist       |       316076 | fraudster           | same    | 84             |
+|       208009 | gun fight               |       209242 | gunplay             | same    | 84             |
+|       208736 | bugs                    |       316372 | insects             | same    | 84             |
+|       209242 | gunplay                 |       290757 | gunfights           | same    | 84             |
+|       209242 | gunplay                 |       373568 | shootouts           | same    | 84             |
+|       211057 | trippy                  |       215130 | psychadelics        | same    | 84             |
+|       222334 | confinement             |       309487 | sequestro           | same    | 84             |
+|       238144 | young daughter          |       295124 | young girl          | same    | 84             |
+|       264670 | metafiction             |       270346 | meta                | same    | 84             |
+|       275950 | life crisis             |       312677 | existential crisis  | same    | 84             |
+|       283874 | shooting                |       373568 | shootouts           | same    | 84             |
+|       284794 | conman                  |       316076 | fraudster           | same    | 84             |
+|       294008 | con artists             |       316076 | fraudster           | same    | 84             |
+|       326020 | middle age              |       355987 | middle ages         | same    | 84             |
++--------------+-------------------------+--------------+---------------------+---------+----------------+
++----------+----------------+-------+
+| VERDICT  | VERDICT_SOURCE | PAIRS |
++----------+----------------+-------+
+| distinct | 84             |   414 |
+| distinct | human          |    94 |
+| same     | 84             |  1629 |
+| unsure   | 84             |   191 |
++----------+----------------+-------+
++--------------+-------------------------+--------------+---------------------+----------+---------------------------------------------------+
+| ID_KEYWORD_A | NAME_A                  | ID_KEYWORD_B | NAME_B              | VERDICT  | REASON                                            |
++--------------+-------------------------+--------------+---------------------+----------+---------------------------------------------------+
+|          282 | video game              |       173374 | gaming              | distinct | Philippe, review of 2026-12-15, case 6: detached  |
+|          332 | insect                  |       208736 | bugs                | distinct | Philippe, review of 2026-12-15, case 22: detached |
+|          642 | robbery                 |        10261 | stealing            | distinct | Philippe, review of 2026-12-15, case 9: detached  |
+|          726 | drug abuse              |       185974 | substance abuse     | distinct | Philippe, review of 2026-12-15, case 18: detached |
+|          814 | talking                 |         4433 | conversation        | distinct | Philippe, review of 2026-12-15, case 36: detached |
+|          890 | races                   |        10039 | racing              | distinct | Philippe, review of 2026-12-15, case 28: detached |
+|         1004 | commercial              |       216791 | advertisement       | distinct | Philippe, review of 2026-12-15, case 11: detached |
+|         1621 | robber                  |       298892 | thieves             | distinct | Philippe, review of 2026-12-15, case 8: detached  |
+|         1803 | drug addiction          |       185974 | substance abuse     | distinct | Philippe, review of 2026-12-15, case 18: detached |
+|         2072 | chauffeur               |       215656 | car driver          | distinct | Philippe, review of 2026-12-15, case 43: detached |
+|         2317 | conductor               |       192471 | orchestra conductor | distinct | Philippe, review of 2026-12-15, case 37: detached |
+|         2416 | publicity               |       216791 | advertisement       | distinct | Philippe, review of 2026-12-15, case 11: detached |
+|         3202 | con man                 |         8207 | crook               | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|         3202 | con man                 |        10454 | swindler            | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|         3202 | con man                 |       316076 | fraudster           | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|         3777 | training camp           |        10075 | boot camp           | distinct | Philippe, review of 2026-12-15, case 46: detached |
+|         3793 | road traffic            |       182414 | traffic             | distinct | Philippe, review of 2026-12-15, case 45: detached |
+|         3874 | twist                   |       275311 | plot twist          | distinct | Philippe, review of 2026-12-15, case 33: detached |
+|         3979 | hidden camera           |       169079 | candid camera       | distinct | Philippe, review of 2026-12-15, case 31: detached |
+|         4595 | us army                 |       185454 | us military         | distinct | Philippe, review of 2026-12-15, case 27: detached |
+|         6069 | class                   |       192311 | social class        | distinct | Philippe, review of 2026-12-15, case 34: detached |
+|         6324 | bias                    |        10360 | prejudice           | distinct | Philippe, review of 2026-12-15, case 35: detached |
+|         6956 | treasure hunt           |         8783 | scavenger hunt      | distinct | Philippe, review of 2026-12-15, case 21: detached |
+|         8207 | crook                   |        10453 | con artist          | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|         8207 | crook                   |        10454 | swindler            | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|         8207 | crook                   |       159607 | grifter             | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|         8207 | crook                   |       284794 | conman              | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|         8207 | crook                   |       294008 | con artists         | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|         8207 | crook                   |       316076 | fraudster           | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|         8406 | street artist           |       217807 | street performer    | distinct | Philippe, review of 2026-12-15, case 50: detached |
+|         8468 | crew                    |       199732 | ship's crew         | distinct | Philippe, review of 2026-12-15, case 47: detached |
+|         9743 | stranded                |        10792 | marooned            | distinct | Philippe, review of 2026-12-15, case 12: detached |
+|        10176 | gun battle              |       180199 | gun shooting        | distinct | Philippe, review of 2026-12-15, case 4: detached  |
+|        10176 | gun battle              |       209242 | gunplay             | distinct | Philippe, review of 2026-12-15, case 4: detached  |
+|        10202 | treason                 |        44042 | treachery           | distinct | Philippe, review of 2026-12-15, case 17: detached |
+|        10453 | con artist              |        10454 | swindler            | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|        10453 | con artist              |       316076 | fraudster           | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|        10454 | swindler                |       159607 | grifter             | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|        10454 | swindler                |       201388 | confidence artist   | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|        10454 | swindler                |       284794 | conman              | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|        10454 | swindler                |       294008 | con artists         | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|        10915 | last will and testament |        41351 | will                | distinct | Philippe, review of 2026-12-15, case 24: detached |
+|        10950 | shootout                |       180199 | gun shooting        | distinct | Philippe, review of 2026-12-15, case 4: detached  |
+|        10950 | shootout                |       209242 | gunplay             | distinct | Philippe, review of 2026-12-15, case 4: detached  |
+|        10978 | bad cop                 |        11723 | rogue cop           | distinct | Philippe, review of 2026-12-15, case 14: detached |
+|        11719 | dirty cop               |        11723 | rogue cop           | distinct | Philippe, review of 2026-12-15, case 14: detached |
+|        11723 | rogue cop               |       166491 | crooked cop         | distinct | Philippe, review of 2026-12-15, case 14: detached |
+|        12011 | hijinks                 |       161267 | misadventure        | distinct | Philippe, review of 2026-12-15, case 49: detached |
+|        12371 | gunfight                |       180199 | gun shooting        | distinct | Philippe, review of 2026-12-15, case 4: detached  |
+|        12371 | gunfight                |       209242 | gunplay             | distinct | Philippe, review of 2026-12-15, case 4: detached  |
+|        15079 | record                  |       160339 | vinyl record        | distinct | Philippe, review of 2026-12-15, case 3: detached  |
+|        15124 | framed                  |       162275 | set up              | distinct | Philippe, review of 2026-12-15, case 23: detached |
+|        15137 | union                   |       190638 | workers union       | distinct | Philippe, review of 2026-12-15, case 13: detached |
+|        15164 | custody                 |       178364 | child custody       | distinct | Philippe, review of 2026-12-15, case 42: detached |
+|        18133 | computer game           |       173374 | gaming              | distinct | Philippe, review of 2026-12-15, case 6: detached  |
+|       155718 | intoxication            |       188991 | drunkenness         | distinct | Philippe, review of 2026-12-15, case 32: detached |
+|       156866 | based on short story    |       268132 | based on short      | distinct | Philippe, review of 2026-12-15, case 26: detached |
+|       157908 | psychedelics            |       184392 | psychedelic         | distinct | Philippe, review of 2026-12-15, case 10: detached |
+|       158307 | rabid dog               |       199236 | mad dog             | distinct | Philippe, review of 2026-12-15, case 48: detached |
+|       161257 | medieval                |       326020 | middle age          | distinct | Philippe, review of 2026-12-15, case 1: detached  |
+|       162521 | flesh eating            |       278235 | cannibalism         | distinct | Philippe, review of 2026-12-15, case 29: detached |
+|       164186 | character study         |       336633 | figure study        | distinct | Philippe, review of 2026-12-15, case 30: detached |
+|       164296 | addict                  |       295694 | drug addict         | distinct | Philippe, review of 2026-12-15, case 38: detached |
+|       171831 | running away            |       215061 | fleeing             | distinct | Philippe, review of 2026-12-15, case 51: detached |
+|       173374 | gaming                  |       294546 | video games         | distinct | Philippe, review of 2026-12-15, case 6: detached  |
+|       173374 | gaming                  |       373418 | video games         | distinct | Philippe, review of 2026-12-15, case 6: detached  |
+|       178873 | skateboarder            |       228192 | skater              | distinct | Philippe, review of 2026-12-15, case 40: detached |
+|       180199 | gun shooting            |       208009 | gun fight           | distinct | Philippe, review of 2026-12-15, case 4: detached  |
+|       180199 | gun shooting            |       209242 | gunplay             | distinct | Philippe, review of 2026-12-15, case 4: detached  |
+|       180199 | gun shooting            |       283874 | shooting            | distinct | Philippe, review of 2026-12-15, case 4: detached  |
+|       180199 | gun shooting            |       290757 | gunfights           | distinct | Philippe, review of 2026-12-15, case 4: detached  |
+|       180199 | gun shooting            |       373568 | shootouts           | distinct | Philippe, review of 2026-12-15, case 4: detached  |
+|       180491 | cycling                 |       194268 | biking              | distinct | Philippe, review of 2026-12-15, case 44: detached |
+|       181240 | voyage                  |       189092 | journey             | distinct | Philippe, review of 2026-12-15, case 7: detached  |
+|       184392 | psychedelic             |       215130 | psychadelics        | distinct | Philippe, review of 2026-12-15, case 10: detached |
+|       189119 | ancient                 |       221554 | ancient times       | distinct | Philippe, review of 2026-12-15, case 16: detached |
+|       189138 | reformation             |       191318 | reform              | distinct | Philippe, review of 2026-12-15, case 2: detached  |
+|       189443 | new wave                |       384590 | new wave music      | distinct | Philippe, review of 2026-12-15, case 41: detached |
+|       195729 | stage play              |       294265 | play                | distinct | Philippe, review of 2026-12-15, case 19: detached |
+|       197715 | talk                    |       274424 | talkshow            | distinct | Philippe, review of 2026-12-15, case 20: detached |
+|       201388 | confidence artist       |       316076 | fraudster           | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|       208009 | gun fight               |       209242 | gunplay             | distinct | Philippe, review of 2026-12-15, case 4: detached  |
+|       208736 | bugs                    |       316372 | insects             | distinct | Philippe, review of 2026-12-15, case 22: detached |
+|       209242 | gunplay                 |       290757 | gunfights           | distinct | Philippe, review of 2026-12-15, case 4: detached  |
+|       209242 | gunplay                 |       373568 | shootouts           | distinct | Philippe, review of 2026-12-15, case 4: detached  |
+|       211057 | trippy                  |       215130 | psychadelics        | distinct | Philippe, review of 2026-12-15, case 10: detached |
+|       222334 | confinement             |       309487 | sequestro           | distinct | Philippe, review of 2026-12-15, case 15: detached |
+|       238144 | young daughter          |       295124 | young girl          | distinct | Philippe, review of 2026-12-15, case 25: detached |
+|       264670 | metafiction             |       270346 | meta                | distinct | Philippe, review of 2026-12-15, case 39: detached |
+|       275950 | life crisis             |       312677 | existential crisis  | distinct | Philippe, review of 2026-12-15, case 52: detached |
+|       283874 | shooting                |       373568 | shootouts           | distinct | Philippe, review of 2026-12-15, case 4: detached  |
+|       284794 | conman                  |       316076 | fraudster           | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|       294008 | con artists             |       316076 | fraudster           | distinct | Philippe, review of 2026-12-15, case 5: detached  |
+|       326020 | middle age              |       355987 | middle ages         | distinct | Philippe, review of 2026-12-15, case 1: detached  |
++--------------+-------------------------+--------------+---------------------+----------+---------------------------------------------------+
