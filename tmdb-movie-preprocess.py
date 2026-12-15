@@ -55,6 +55,7 @@ from tmdb_preprocess_helpers import (
     f_keywordtopicrun,
     f_topicnamefrcopy,
     f_topictwinready,
+    f_topictwinmerge,
     f_topictwinrun,
     INT_TOPIC_TWIN_DEFAULT_CAP,
     STR_CLAUDE_DEFAULT_MODEL,
@@ -1194,6 +1195,11 @@ WHERE WIKIPEDIA_FORMAT_LINE IS NOT NULL """
                     # rows are rebuilt together and stay mutually consistent.
                     # ------------------------------------------------------------------
                     lngrefreshcycledays = 30
+                    # Near-twin merge (TMDB-MOVIE-PREPROCESS-082): when process 84 has pointed a
+                    # keyword to the main keyword of its group (TOPIC_MAIN_ID_KEYWORD), the main's
+                    # topic lists the works of every keyword of the group, each work once, and the
+                    # twin's own topic is deleted below. Without the migration, nothing changes.
+                    booltopictwin = f_topictwinready(cursor2)
                     cp.f_setservervariable("strtmdbmoviepreprocesscurrentsubprocess","Select keyword refresh batch","Current sub process in the TMDb database movie preprocess",0)
                     cursor.execute("SELECT COUNT(*) AS N FROM T_WC_TMDB_KEYWORD WHERE USED_FOR_T2S_TOPIC > 0 OR USE_FOR_TAGGING > 0")
                     lngqualifying = cursor.fetchone()['N']
@@ -1330,6 +1336,7 @@ ORDER BY COMPTE DESC """
                             if inttopic == 5:
                                 strcurrentprocess = f"{inttopic}: Copying from TMDB_KEYWORD to T2S_TOPIC"
                                 strsql += "SELECT 'keyword' AS TOPIC_SOURCE, 'keyword' AS TOPIC_TYPE, T_WC_TMDB_KEYWORD.ID_KEYWORD AS ID_RECORD, T_WC_TMDB_KEYWORD.NAME, '' AS OVERVIEW, 'en' AS LANG, '' AS POSTER_PATH, T_WC_TMDB_KEYWORD.ID_WIKIDATA "
+                                strsql += (", T_WC_TMDB_KEYWORD.TOPIC_MAIN_ID_KEYWORD " if booltopictwin else ", NULL AS TOPIC_MAIN_ID_KEYWORD ")
                                 strsql += "FROM T_WC_TMDB_KEYWORD "
                                 strsql += "WHERE T_WC_TMDB_KEYWORD.ID_KEYWORD IN " + strkeywordinclause + " "
                                 strsql += "ORDER BY ID_RECORD ASC "
@@ -1354,6 +1361,20 @@ ORDER BY COMPTE DESC """
                                     # this keyword errors out below and we `continue`, it has rotated
                                     # out of the batch and will not be retried until the next cycle.
                                     cp.f_sqlupdatearray("T_WC_TMDB_KEYWORD", {"TIM_T2S_TOPIC_REFRESH": datetime.now(cp.paris_tz).strftime("%Y-%m-%d %H:%M:%S")}, "ID_KEYWORD = " + str(lngrecordid), 0)
+                                    if row['TOPIC_MAIN_ID_KEYWORD'] is not None:
+                                        # A twin: its works go to the main keyword's topic, and its
+                                        # own topic is deleted by the cleanup after this loop.
+                                        print(f"Keyword {lngrecordid} is a twin of {row['TOPIC_MAIN_ID_KEYWORD']}: no topic of its own")
+                                        continue
+                                    # The keywords whose works this topic lists: itself, plus its
+                                    # twins still flagged as topics.
+                                    arrgroupids = [int(lngrecordid)]
+                                    if booltopictwin:
+                                        cursor3.execute("SELECT ID_KEYWORD FROM T_WC_TMDB_KEYWORD WHERE TOPIC_MAIN_ID_KEYWORD = %s AND COALESCE(DELETED, 0) = 0 AND (USED_FOR_T2S_TOPIC > 0 OR USE_FOR_TAGGING > 0)", (lngrecordid,))
+                                        arrgroupids += [int(rowtwin['ID_KEYWORD']) for rowtwin in cursor3.fetchall()]
+                                    strgroupinclause = "(" + ",".join(str(lngid) for lngid in arrgroupids) + ")"
+                                    if len(arrgroupids) > 1:
+                                        print(f"Keyword {lngrecordid} is the main of {len(arrgroupids)} twin keywords: {strgroupinclause}")
                                     strrecordname = row['NAME']
                                     strrecordoverview = row['OVERVIEW']
                                     strrecordlang = row['LANG']
@@ -1393,20 +1414,24 @@ ORDER BY COMPTE DESC """
                                     strsqlseries = ""
                                     if inttopic == 5:
                                         # Retrieving movies for this keyword by excluding adult movies and movies without Wikidata ID
+                                        # GROUP BY: a work tagged with two keywords of a merged
+                                        # group is listed once.
                                         strsqlmovies += "SELECT T_WC_TMDB_MOVIE_KEYWORD.ID_MOVIE, T_WC_T2S_MOVIE.IMDB_RATING_WEIGHTED "
                                         strsqlmovies += "FROM T_WC_TMDB_MOVIE_KEYWORD "
                                         strsqlmovies += "INNER JOIN T_WC_T2S_MOVIE ON T_WC_TMDB_MOVIE_KEYWORD.ID_MOVIE = T_WC_T2S_MOVIE.ID_MOVIE "
-                                        strsqlmovies += "WHERE ID_KEYWORD = " + str(lngrecordid) + " "
+                                        strsqlmovies += "WHERE ID_KEYWORD IN " + strgroupinclause + " "
                                         strsqlmovies += "AND T_WC_TMDB_MOVIE_KEYWORD.DELETED = 0 "
                                         strsqlmovies += "AND T_WC_TMDB_MOVIE_KEYWORD.ID_MOVIE IN (SELECT ID_MOVIE FROM T_WC_TMDB_MOVIE WHERE ADULT = 0 AND ID_WIKIDATA IS NOT NULL AND ID_WIKIDATA <> '') "
+                                        strsqlmovies += "GROUP BY T_WC_TMDB_MOVIE_KEYWORD.ID_MOVIE, T_WC_T2S_MOVIE.IMDB_RATING_WEIGHTED "
                                         strsqlmovies += "ORDER BY CASE WHEN T_WC_T2S_MOVIE.IMDB_RATING_WEIGHTED IS NULL THEN 1 ELSE 0 END, T_WC_T2S_MOVIE.IMDB_RATING_WEIGHTED DESC, T_WC_TMDB_MOVIE_KEYWORD.ID_MOVIE ASC "
                                         # Retrieving series for this keyword by excluding adult series and series without Wikidata ID
                                         strsqlseries += "SELECT T_WC_TMDB_SERIE_KEYWORD.ID_SERIE, T_WC_T2S_SERIE.IMDB_RATING_WEIGHTED "
                                         strsqlseries += "FROM T_WC_TMDB_SERIE_KEYWORD "
                                         strsqlseries += "INNER JOIN T_WC_T2S_SERIE ON T_WC_TMDB_SERIE_KEYWORD.ID_SERIE = T_WC_T2S_SERIE.ID_SERIE "
-                                        strsqlseries += "WHERE ID_KEYWORD = " + str(lngrecordid) + " "
+                                        strsqlseries += "WHERE ID_KEYWORD IN " + strgroupinclause + " "
                                         strsqlseries += "AND T_WC_TMDB_SERIE_KEYWORD.DELETED = 0 "
                                         strsqlseries += "AND T_WC_TMDB_SERIE_KEYWORD.ID_SERIE IN (SELECT ID_SERIE FROM T_WC_TMDB_SERIE WHERE ADULT = 0 AND ID_WIKIDATA IS NOT NULL AND ID_WIKIDATA <> '') "
+                                        strsqlseries += "GROUP BY T_WC_TMDB_SERIE_KEYWORD.ID_SERIE, T_WC_T2S_SERIE.IMDB_RATING_WEIGHTED "
                                         strsqlseries += "ORDER BY CASE WHEN T_WC_T2S_SERIE.IMDB_RATING_WEIGHTED IS NULL THEN 1 ELSE 0 END, T_WC_T2S_SERIE.IMDB_RATING_WEIGHTED DESC, T_WC_TMDB_SERIE_KEYWORD.ID_SERIE ASC "
                                     if strsqlmovies != "":
                                         # Retrieving elements for this topic (list/collection/keyword)
@@ -1529,6 +1554,24 @@ ORDER BY COMPTE DESC """
                         print(strsqldelete)
                         cursor2.execute(strsqldelete)
                         teltopic.deleted(cursor2.rowcount)
+
+                        if booltopictwin:
+                            # Twin topics of a merged group (TMDB-MOVIE-PREPROCESS-082), links
+                            # first. Only once the main's topic has been rebuilt with the group's
+                            # works (its TIM_T2S_TOPIC_REFRESH, reset by process 84, is set again):
+                            # until then the twin's topic still serves its works.
+                            strtwinrecords = ("SELECT tw.ID_KEYWORD FROM T_WC_TMDB_KEYWORD tw "
+                                              "INNER JOIN T_WC_TMDB_KEYWORD mk ON mk.ID_KEYWORD = tw.TOPIC_MAIN_ID_KEYWORD "
+                                              "WHERE mk.TIM_T2S_TOPIC_REFRESH IS NOT NULL")
+                            cursor2.execute("SELECT t.ID_TOPIC FROM T_WC_T2S_TOPIC t WHERE t.TOPIC_SOURCE = 'keyword' AND t.ID_RECORD IN (" + strtwinrecords + ")")
+                            arrtwintopicids = [int(rowtwin['ID_TOPIC']) for rowtwin in cursor2.fetchall()]
+                            if arrtwintopicids:
+                                strtwintopicin = "(" + ",".join(str(lngid) for lngid in arrtwintopicids) + ")"
+                                cursor2.execute("DELETE FROM T_WC_T2S_MOVIE_TOPIC WHERE ID_TOPIC IN " + strtwintopicin)
+                                cursor2.execute("DELETE FROM T_WC_T2S_SERIE_TOPIC WHERE ID_TOPIC IN " + strtwintopicin)
+                                cursor2.execute("DELETE FROM T_WC_T2S_TOPIC WHERE ID_TOPIC IN " + strtwintopicin)
+                                teltopic.deleted(cursor2.rowcount)
+                            print(f"Twin topics of merged groups deleted: {len(arrtwintopicids)}")
                         
                         # Update T_WC_T2S_TOPIC ratings and popularity from movies
                         strsql = """UPDATE T_WC_T2S_TOPIC t
@@ -1901,10 +1944,13 @@ SET
                     # that may be twins (same French name, singular and plural, a name equal to
                     # the other's French name) and asks Claude whether each pair names one
                     # subject, with sample titles of both. Verdicts go to T_WC_T2S_TOPIC_TWIN;
-                    # a pair is judged once, again only after a TMDb rename. Judging only: no
-                    # topic changes until the merge step is written and turned on, after
-                    # Philippe has reviewed the verdicts. Runs after 80, whose French names it
-                    # compares, and before 3, which will apply the merges.
+                    # a pair is judged once, again only after a TMDb rename. Then, only with
+                    # TOPIC_TWIN_MERGE=1 in the env (set once Philippe has reviewed the doubtful
+                    # verdicts), the "same" verdicts become merge groups: each twin keyword points
+                    # to its group's main keyword (TOPIC_MAIN_ID_KEYWORD), and process 3 builds one
+                    # topic from the works of the whole group and deletes the twins' topics. The
+                    # merge needs no API key and runs even when judging is skipped. Runs after 80,
+                    # whose French names it compares, and before 3, which applies the merges.
                     # Needs doc/sql/migration-082-topic-twins.sql; never breaks the nightly run.
                     print("T2S_TOPIC_TWIN_JUDGE processing")
                     teltopictwin = EntityTelemetry("topictwin", 84, "near-twin topic judgment")
@@ -1939,6 +1985,21 @@ SET
                             pass
                     if strtopictwinskip:
                         print(f"84: {strtopictwinskip}")
+                    if os.getenv("TOPIC_TWIN_MERGE", "").strip() == "1":
+                        try:
+                            if f_topictwinready(cursor2):
+                                cp.f_setservervariable("strtmdbmoviepreprocesscurrentsubprocess","Merge near-twin topics","Current sub process in the TMDb database preprocess",0)
+                                arrmergestats = f_topictwinmerge(cursor2, cp.connectioncp)
+                                strtopictwinsummary = (strtopictwinsummary + "; " if strtopictwinsummary else "") + f"merge: groups {arrmergestats['groups']}, twins {arrmergestats['twins']}, changed {arrmergestats['set']}, cleared {arrmergestats['cleared']}, too large {arrmergestats['too_large']}"
+                        except Exception as excmerge:
+                            strtopictwinskip = (strtopictwinskip + "; " if strtopictwinskip else "") + f"merge stopped on error: {excmerge}"
+                            print(f"84: merge stopped on error: {excmerge}")
+                            try:
+                                cp.connectioncp.rollback()
+                            except Exception:
+                                pass
+                    else:
+                        strtopictwinsummary = (strtopictwinsummary + "; " if strtopictwinsummary else "") + "merge off (TOPIC_TWIN_MERGE is not 1)"
                     print(f"T2S_TOPIC_TWIN_JUDGE complete: {strtopictwinsummary}")
                     cp.f_setservervariable("strtmdbmoviepreprocesstopictwinsummary", strtopictwinsummary[:250], "Last run of the near-twin topic judgment by Claude (process 84)", 0)
                     cp.f_setservervariable("strtmdbmoviepreprocesstopictwinskipreason", strtopictwinskip[:250], "Why process 84 skipped or stopped in its last run, empty when it ran in full", 0)

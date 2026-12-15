@@ -6247,9 +6247,9 @@ LIMIT {int(lngcap)} """)
 # killer") and process 3 builds one topic per keyword, so the works of the subject are split
 # between topics. Process 84 proposes pairs of topic keywords that may name one subject and
 # asks Claude to judge each pair; the verdicts go to T_WC_T2S_TOPIC_TWIN
-# (doc/sql/migration-082-topic-twins.sql). Judging only for now: nothing reads the verdicts
-# yet, and no topic changes until the merge step is written and turned on, after Philippe has
-# reviewed the first verdicts.
+# (doc/sql/migration-082-topic-twins.sql). The merge (f_topictwinmerge, then process 3) only
+# runs with TOPIC_TWIN_MERGE=1 in the env, set once Philippe has reviewed the doubtful
+# verdicts: until then the verdicts are only recorded.
 INT_TOPIC_TWIN_DEFAULT_CAP = 3000
 INT_TOPIC_TWIN_CHUNK = 20
 # A French name shared by more keywords than this is a tag too general to be one subject
@@ -6501,6 +6501,103 @@ WHERE COALESCE(k.DELETED, 0) = 0 AND k.NAME IS NOT NULL AND k.NAME <> ''
     return len(arrcandidates), lngsent, arrcounts, lngskipped, arrusage
 
 
+# A merge group larger than this is not merged: "same" verdicts chain (A same as B, B same as
+# C), and a long chain is where one wrong verdict joins two subjects. Such a group is printed
+# and left for a person to split with 'human' verdicts.
+INT_TOPIC_TWIN_MAX_MERGE_GROUP = 6
+
+
+def f_topictwinmerge(cursor, connection):
+    """Process 84, merge step (TOPIC_TWIN_MERGE=1 in the env): turn the "same" verdicts of
+    T_WC_T2S_TOPIC_TWIN into T_WC_TMDB_KEYWORD.TOPIC_MAIN_ID_KEYWORD, which process 3 reads.
+
+    Keywords joined by "same" verdicts form a group (a 'human' verdict counts like the model's,
+    and a 'human' "distinct" removes the pair). Only keywords still flagged as topics and not
+    deleted take part. Each group has one main keyword: the one already main if it is still in
+    the group, so a merged topic keeps its id and name from night to night; else the most used
+    (MOVIE_COUNT + SERIE_COUNT of the keyword), then the lowest id. Every other member, a twin,
+    points to the main. A keyword that leaves every group is cleared.
+
+    When a group changes, the main's TIM_T2S_TOPIC_REFRESH is set to NULL so process 3
+    rebuilds its topic first, the same night, from the works of the whole group; process 3
+    then deletes the twins' topics. A cleared keyword is reset the same way, so its own topic
+    comes back. Returns a dict of counts."""
+    cursor.execute("""
+SELECT v.ID_KEYWORD_A, v.ID_KEYWORD_B
+FROM T_WC_T2S_TOPIC_TWIN v
+INNER JOIN T_WC_TMDB_KEYWORD a ON a.ID_KEYWORD = v.ID_KEYWORD_A
+INNER JOIN T_WC_TMDB_KEYWORD b ON b.ID_KEYWORD = v.ID_KEYWORD_B
+WHERE v.VERDICT = 'same' AND COALESCE(v.DELETED, 0) = 0
+  AND COALESCE(a.DELETED, 0) = 0 AND (a.USED_FOR_T2S_TOPIC > 0 OR a.USE_FOR_TAGGING > 0)
+  AND COALESCE(b.DELETED, 0) = 0 AND (b.USED_FOR_T2S_TOPIC > 0 OR b.USE_FOR_TAGGING > 0) """)
+    arrparent = {}
+
+    def f_find(lngid):
+        while arrparent.setdefault(lngid, lngid) != lngid:
+            arrparent[lngid] = arrparent[arrparent[lngid]]
+            lngid = arrparent[lngid]
+        return lngid
+
+    for row in cursor.fetchall():
+        lngra, lngrb = f_find(row['ID_KEYWORD_A']), f_find(row['ID_KEYWORD_B'])
+        if lngra != lngrb:
+            arrparent[max(lngra, lngrb)] = min(lngra, lngrb)
+    arrgroups = {}
+    for lngid in list(arrparent):
+        arrgroups.setdefault(f_find(lngid), []).append(lngid)
+    # Current state: every keyword that is a twin now, and the members' usage.
+    cursor.execute("SELECT ID_KEYWORD, TOPIC_MAIN_ID_KEYWORD FROM T_WC_TMDB_KEYWORD WHERE TOPIC_MAIN_ID_KEYWORD IS NOT NULL")
+    arrcurrentmain = {row['ID_KEYWORD']: row['TOPIC_MAIN_ID_KEYWORD'] for row in cursor.fetchall()}
+    arrworks = {}
+    arrmembers = sorted(arrparent)
+    for intstart in range(0, len(arrmembers), 1000):
+        strids = ",".join(str(int(lngid)) for lngid in arrmembers[intstart:intstart + 1000])
+        cursor.execute(f"SELECT ID_KEYWORD, NAME, COALESCE(MOVIE_COUNT, 0) + COALESCE(SERIE_COUNT, 0) AS WORKS FROM T_WC_TMDB_KEYWORD WHERE ID_KEYWORD IN ({strids})")
+        for row in cursor.fetchall():
+            arrworks[row['ID_KEYWORD']] = (int(row['WORKS'] or 0), row['NAME'])
+    arrtarget = {}
+    arrmainsreset = set()
+    lngtoolarge = 0
+    for arrids in arrgroups.values():
+        if len(arrids) > INT_TOPIC_TWIN_MAX_MERGE_GROUP:
+            lngtoolarge += 1
+            print(f"84 merge: group of {len(arrids)} not merged, to split by hand: " + ", ".join(f"{lngid} {arrworks.get(lngid, (0, ''))[1]!r}" for lngid in sorted(arrids)))
+            continue
+        setids = set(arrids)
+        setoldmains = {arrcurrentmain[lngid] for lngid in arrids if lngid in arrcurrentmain} & setids
+        if len(setoldmains) == 1:
+            lngmain = next(iter(setoldmains))
+        else:
+            lngmain = min(arrids, key=lambda lngid: (-arrworks.get(lngid, (0, ''))[0], lngid))
+        for lngid in arrids:
+            if lngid != lngmain:
+                arrtarget[lngid] = lngmain
+    lngset = 0
+    lngcleared = 0
+    strnow = datetime.now(cp.paris_tz).strftime("%Y-%m-%d %H:%M:%S")
+    for lngid, lngmain in arrtarget.items():
+        if arrcurrentmain.get(lngid) != lngmain:
+            cursor.execute("UPDATE T_WC_TMDB_KEYWORD SET TOPIC_MAIN_ID_KEYWORD = %s WHERE ID_KEYWORD = %s", (lngmain, lngid))
+            lngset += 1
+            arrmainsreset.add(lngmain)
+            if lngid in arrcurrentmain:
+                arrmainsreset.add(arrcurrentmain[lngid])
+    for lngid, lngoldmain in arrcurrentmain.items():
+        if lngid not in arrtarget:
+            # No longer a twin (verdict changed, keyword unflagged, group too large): its own
+            # topic is rebuilt, and its former main is rebuilt without its works.
+            cursor.execute("UPDATE T_WC_TMDB_KEYWORD SET TOPIC_MAIN_ID_KEYWORD = NULL, TIM_T2S_TOPIC_REFRESH = NULL WHERE ID_KEYWORD = %s", (lngid,))
+            lngcleared += 1
+            arrmainsreset.add(lngoldmain)
+    for lngmain in arrmainsreset:
+        cursor.execute("UPDATE T_WC_TMDB_KEYWORD SET TIM_T2S_TOPIC_REFRESH = NULL WHERE ID_KEYWORD = %s", (lngmain,))
+    connection.commit()
+    arrstats = {"groups": len(arrgroups) - lngtoolarge, "twins": len(arrtarget), "set": lngset,
+                "cleared": lngcleared, "mains_rebuilt": len(arrmainsreset), "too_large": lngtoolarge}
+    print(f"84 merge: {arrstats} ({strnow})")
+    return arrstats
+
+
 def f_topicnamefrcopy(cursor, connection):
     """Process 78: copy T_WC_TMDB_KEYWORD.NAME_FR into T_WC_T2S_TOPIC.TOPIC_NAME_FR for
     every keyword topic whose French name is missing or differs. Only a French name made
@@ -6591,7 +6688,9 @@ def f_screenplaytopicsteps(strnow, strlinktable="T_WC_T2S_MOVIE_TOPIC", strtopic
       1. the links the facts give: theme of confidence 'high' on a living keyword topic, script
          still matched to its movie (MATCH_STATUS 'matched': a script later judged uncertain or
          an early draft must stop speaking for the movie), movie present in T2S and passing the
-         filter of process 3 (not adult, with a Wikidata id). The text of the script is NOT
+         filter of process 3 (not adult, with a Wikidata id). A theme matched on a twin keyword
+         of a merged group (TOPIC_MAIN_ID_KEYWORD, TMDB-MOVIE-PREPROCESS-082) links to the
+         topic of the group's main keyword, the only one left. The text of the script is NOT
          compared with the one that was read: a theme is a fact of the story, and it holds for
          a corrected copy of the same screenplay;
       2. a 'screenplay' row the facts no longer give is deleted (new reading of the script,
@@ -6617,7 +6716,8 @@ def f_screenplaytopicsteps(strnow, strlinktable="T_WC_T2S_MOVIE_TOPIC", strtopic
             "SELECT s.ID_MOVIE, t.ID_TOPIC\n"
             "FROM T_WC_IMSDB_SCRIPT_TOPIC x\n"
             "INNER JOIN T_WC_IMSDB_SCRIPT s ON s.ID_IMSDB_SCRIPT = x.ID_IMSDB_SCRIPT\n"
-            f"INNER JOIN {strtopictable} t ON t.ID_RECORD = x.ID_KEYWORD AND t.TOPIC_SOURCE = 'keyword'\n"
+            "LEFT JOIN T_WC_TMDB_KEYWORD kx ON kx.ID_KEYWORD = x.ID_KEYWORD\n"
+            f"INNER JOIN {strtopictable} t ON t.ID_RECORD = COALESCE(kx.TOPIC_MAIN_ID_KEYWORD, x.ID_KEYWORD) AND t.TOPIC_SOURCE = 'keyword'\n"
             "INNER JOIN T_WC_T2S_MOVIE m ON m.ID_MOVIE = s.ID_MOVIE\n"
             "INNER JOIN T_WC_TMDB_MOVIE tm ON tm.ID_MOVIE = s.ID_MOVIE\n"
             "WHERE x.CONFIDENCE = 'high' AND x.ID_KEYWORD > 0\n"

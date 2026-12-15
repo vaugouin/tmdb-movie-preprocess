@@ -1,0 +1,121 @@
+-- check-082-twin-verdicts-review.sql: the verdicts of process 84 on near-twin topics, laid out
+-- for review before the merge is turned on (TMDB-MOVIE-PREPROCESS-082). Read-only: route 1,
+-- the agent runs it through the gate.
+--
+-- What the merge would do with these verdicts (f_topictwinmerge, TOPIC_TWIN_MERGE=1): keywords
+-- joined by "same" form a group; the most used keyword of the group is its main and keeps its
+-- topic, which then lists the works of the whole group; the other topics are deleted. A group
+-- of more than 6 keywords is not merged. A pair recorded with VERDICT_SOURCE 'human' is never
+-- judged again, so a "distinct" written by hand removes a wrong pair for good.
+--
+-- Only keywords still flagged as topics count, as in the merge.
+SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED;
+
+-- 1. Verdicts by kind and source.
+SELECT VERDICT, VERDICT_SOURCE, COUNT(*) AS PAIRS, MIN(TIM_UPDATED) AS FIRST_AT, MAX(TIM_UPDATED) AS LAST_AT
+FROM T_WC_T2S_TOPIC_TWIN
+WHERE COALESCE(DELETED, 0) = 0
+GROUP BY VERDICT, VERDICT_SOURCE
+ORDER BY VERDICT, VERDICT_SOURCE;
+
+-- 2. Verdicts by candidate signal (fr, fr_plural, en_plural, cross, comma-joined).
+SELECT SIGNALS, SUM(VERDICT = 'same') AS SAME, SUM(VERDICT = 'distinct') AS DISTINCT_, SUM(VERDICT = 'unsure') AS UNSURE
+FROM T_WC_T2S_TOPIC_TWIN
+WHERE COALESCE(DELETED, 0) = 0
+GROUP BY SIGNALS
+ORDER BY COUNT(*) DESC;
+
+-- 3. The groups the merge would build: one row per keyword, its group (the lowest id reached
+-- through "same" verdicts), the group size, and MAIN = 1 on the keyword that would keep its
+-- topic (most used, then lowest id). Largest groups first.
+WITH RECURSIVE
+edge0 AS (
+    SELECT v.ID_KEYWORD_A AS A, v.ID_KEYWORD_B AS B
+    FROM T_WC_T2S_TOPIC_TWIN v
+    INNER JOIN T_WC_TMDB_KEYWORD a ON a.ID_KEYWORD = v.ID_KEYWORD_A
+    INNER JOIN T_WC_TMDB_KEYWORD b ON b.ID_KEYWORD = v.ID_KEYWORD_B
+    WHERE v.VERDICT = 'same' AND COALESCE(v.DELETED, 0) = 0
+      AND COALESCE(a.DELETED, 0) = 0 AND (a.USED_FOR_T2S_TOPIC > 0 OR a.USE_FOR_TAGGING > 0)
+      AND COALESCE(b.DELETED, 0) = 0 AND (b.USED_FOR_T2S_TOPIC > 0 OR b.USE_FOR_TAGGING > 0)
+),
+edge AS (SELECT A, B FROM edge0 UNION SELECT B, A FROM edge0),
+reach (START, NODE) AS (
+    SELECT DISTINCT A, A FROM edge
+    UNION
+    SELECT r.START, e.B FROM reach r INNER JOIN edge e ON e.A = r.NODE
+),
+grp AS (SELECT NODE AS ID_KEYWORD, MIN(START) AS GRP FROM reach GROUP BY NODE),
+member AS (
+    SELECT g.GRP, g.ID_KEYWORD, k.NAME, k.NAME_FR,
+           COALESCE(k.MOVIE_COUNT, 0) + COALESCE(k.SERIE_COUNT, 0) AS WORKS,
+           COUNT(*) OVER (PARTITION BY g.GRP) AS GROUP_SIZE,
+           SUM(COALESCE(k.MOVIE_COUNT, 0) + COALESCE(k.SERIE_COUNT, 0)) OVER (PARTITION BY g.GRP) AS GROUP_WORKS,
+           ROW_NUMBER() OVER (PARTITION BY g.GRP ORDER BY COALESCE(k.MOVIE_COUNT, 0) + COALESCE(k.SERIE_COUNT, 0) DESC, g.ID_KEYWORD) AS RANK_IN_GROUP
+    FROM grp g
+    INNER JOIN T_WC_TMDB_KEYWORD k ON k.ID_KEYWORD = g.ID_KEYWORD
+)
+SELECT COUNT(DISTINCT GRP) AS GROUPS_, SUM(RANK_IN_GROUP > 1) AS TOPICS_DELETED_BY_MERGE,
+       COUNT(DISTINCT CASE WHEN GROUP_SIZE > 6 THEN GRP END) AS GROUPS_TOO_LARGE,
+       COUNT(DISTINCT CASE WHEN GROUP_SIZE > 2 THEN GRP END) AS GROUPS_OF_3_PLUS
+FROM member;
+
+WITH RECURSIVE
+edge0 AS (
+    SELECT v.ID_KEYWORD_A AS A, v.ID_KEYWORD_B AS B
+    FROM T_WC_T2S_TOPIC_TWIN v
+    INNER JOIN T_WC_TMDB_KEYWORD a ON a.ID_KEYWORD = v.ID_KEYWORD_A
+    INNER JOIN T_WC_TMDB_KEYWORD b ON b.ID_KEYWORD = v.ID_KEYWORD_B
+    WHERE v.VERDICT = 'same' AND COALESCE(v.DELETED, 0) = 0
+      AND COALESCE(a.DELETED, 0) = 0 AND (a.USED_FOR_T2S_TOPIC > 0 OR a.USE_FOR_TAGGING > 0)
+      AND COALESCE(b.DELETED, 0) = 0 AND (b.USED_FOR_T2S_TOPIC > 0 OR b.USE_FOR_TAGGING > 0)
+),
+edge AS (SELECT A, B FROM edge0 UNION SELECT B, A FROM edge0),
+reach (START, NODE) AS (
+    SELECT DISTINCT A, A FROM edge
+    UNION
+    SELECT r.START, e.B FROM reach r INNER JOIN edge e ON e.A = r.NODE
+),
+grp AS (SELECT NODE AS ID_KEYWORD, MIN(START) AS GRP FROM reach GROUP BY NODE),
+member AS (
+    SELECT g.GRP, g.ID_KEYWORD, k.NAME, k.NAME_FR,
+           COALESCE(k.MOVIE_COUNT, 0) + COALESCE(k.SERIE_COUNT, 0) AS WORKS,
+           COUNT(*) OVER (PARTITION BY g.GRP) AS GROUP_SIZE,
+           SUM(COALESCE(k.MOVIE_COUNT, 0) + COALESCE(k.SERIE_COUNT, 0)) OVER (PARTITION BY g.GRP) AS GROUP_WORKS,
+           ROW_NUMBER() OVER (PARTITION BY g.GRP ORDER BY COALESCE(k.MOVIE_COUNT, 0) + COALESCE(k.SERIE_COUNT, 0) DESC, g.ID_KEYWORD) AS RANK_IN_GROUP
+    FROM grp g
+    INNER JOIN T_WC_TMDB_KEYWORD k ON k.ID_KEYWORD = g.ID_KEYWORD
+)
+SELECT GRP, GROUP_SIZE, GROUP_WORKS, IF(RANK_IN_GROUP = 1, 1, 0) AS MAIN, ID_KEYWORD, NAME, NAME_FR, WORKS
+FROM member
+ORDER BY GROUP_SIZE DESC, GROUP_WORKS DESC, GRP, RANK_IN_GROUP;
+
+-- 4. Every "same" pair with the model's reason, the most used first.
+SELECT v.ID_KEYWORD_A, v.NAME_A, a.NAME_FR AS FR_A, COALESCE(a.MOVIE_COUNT, 0) + COALESCE(a.SERIE_COUNT, 0) AS WORKS_A,
+       v.ID_KEYWORD_B, v.NAME_B, b.NAME_FR AS FR_B, COALESCE(b.MOVIE_COUNT, 0) + COALESCE(b.SERIE_COUNT, 0) AS WORKS_B,
+       v.SIGNALS, v.VERDICT_SOURCE, v.REASON
+FROM T_WC_T2S_TOPIC_TWIN v
+INNER JOIN T_WC_TMDB_KEYWORD a ON a.ID_KEYWORD = v.ID_KEYWORD_A
+INNER JOIN T_WC_TMDB_KEYWORD b ON b.ID_KEYWORD = v.ID_KEYWORD_B
+WHERE v.VERDICT = 'same' AND COALESCE(v.DELETED, 0) = 0
+ORDER BY COALESCE(a.MOVIE_COUNT, 0) + COALESCE(a.SERIE_COUNT, 0) + COALESCE(b.MOVIE_COUNT, 0) + COALESCE(b.SERIE_COUNT, 0) DESC,
+         v.ID_KEYWORD_A, v.ID_KEYWORD_B;
+
+-- 5. The "unsure" pairs (never merged), the most used first.
+SELECT v.ID_KEYWORD_A, v.NAME_A, a.NAME_FR AS FR_A, COALESCE(a.MOVIE_COUNT, 0) + COALESCE(a.SERIE_COUNT, 0) AS WORKS_A,
+       v.ID_KEYWORD_B, v.NAME_B, b.NAME_FR AS FR_B, COALESCE(b.MOVIE_COUNT, 0) + COALESCE(b.SERIE_COUNT, 0) AS WORKS_B,
+       v.SIGNALS, v.REASON
+FROM T_WC_T2S_TOPIC_TWIN v
+INNER JOIN T_WC_TMDB_KEYWORD a ON a.ID_KEYWORD = v.ID_KEYWORD_A
+INNER JOIN T_WC_TMDB_KEYWORD b ON b.ID_KEYWORD = v.ID_KEYWORD_B
+WHERE v.VERDICT = 'unsure' AND COALESCE(v.DELETED, 0) = 0
+ORDER BY COALESCE(a.MOVIE_COUNT, 0) + COALESCE(a.SERIE_COUNT, 0) + COALESCE(b.MOVIE_COUNT, 0) + COALESCE(b.SERIE_COUNT, 0) DESC,
+         v.ID_KEYWORD_A, v.ID_KEYWORD_B;
+
+-- 6. A sample of "distinct" pairs among the most used, to see what the model refused.
+SELECT v.ID_KEYWORD_A, v.NAME_A, v.ID_KEYWORD_B, v.NAME_B, v.SIGNALS, v.REASON
+FROM T_WC_T2S_TOPIC_TWIN v
+INNER JOIN T_WC_TMDB_KEYWORD a ON a.ID_KEYWORD = v.ID_KEYWORD_A
+INNER JOIN T_WC_TMDB_KEYWORD b ON b.ID_KEYWORD = v.ID_KEYWORD_B
+WHERE v.VERDICT = 'distinct' AND COALESCE(v.DELETED, 0) = 0
+ORDER BY COALESCE(a.MOVIE_COUNT, 0) + COALESCE(a.SERIE_COUNT, 0) + COALESCE(b.MOVIE_COUNT, 0) + COALESCE(b.SERIE_COUNT, 0) DESC
+LIMIT 60;
