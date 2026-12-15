@@ -17,6 +17,10 @@ T_WC_T2S_MOVIE_CHARACTER and T_WC_T2S_SERIE_CHARACTER with where it comes from (
             the character: the actor comes from TMDb;
   spelling  a TMDb cast credit, in a work Wikidata does not name, under a spelling that
             belongs to this character alone (see IS_SAFE below);
+  actor     a TMDb cast credit, in any work, of an actor Wikidata already names in a role
+            of the character, spelled as a label of it once the leading article is dropped:
+            Chaplin is the Tramp in two films for Wikidata, and his credits "Tramp", "A Tramp"
+            and "The Tramp" elsewhere are the same character (FASTAPI-TEXT2SQL-403);
   work      Wikidata names the work and no actor could be found (ID_PERSON = 0).
   model     a TMDb cast credit Claude judged to be the character (process 83), applied once
             ARR_CHARACTER_VERDICT_APPLIED lists "spread".
@@ -183,6 +187,7 @@ ARR_CHARACTER_TMP_TABLES = (
     "tmp_chr_tiecredit", "tmp_chr_spelllinked", "tmp_chr_orphan", "tmp_chr_orphan2", "tmp_chr_matchkey", "tmp_chr_workfact",
     "tmp_chr_charwork", "tmp_chr_count", "tmp_chr_personcount", "tmp_chr_aliaslinked", "tmp_chr_aliasrank",
     "tmp_chr_aliastop", "tmp_chr_labelrank", "tmp_chr_labeltop",
+    "tmp_chr_actorpair", "tmp_chr_actorname", "tmp_chr_actorcredit",
 )
 
 
@@ -196,6 +201,12 @@ def _f_charkey(strexpr):
     """SQL of the key of a name: the normalised form without spaces. Same rule as
     CAST_CHARACTER_KEY of T_WC_T2S_PERSON_MOVIE, so that the two compare through its index."""
     return f"REPLACE({_f_charnorm(strexpr)}, ' ', '')"
+
+
+def _f_charbare(strexpr):
+    """SQL of the normalised form of a name without its leading article (the, a, an, le, la,
+    les, l'): "The Tramp", "A Tramp" and "Tramp" all give "tramp"."""
+    return f"REGEXP_REPLACE({_f_charnorm(strexpr)}, '^(the|a|an|le|la|les|l) ', '')"
 
 
 def _f_charclean(strexpr):
@@ -943,6 +954,50 @@ def f_charactersteps(arrtables=None, strold=None, arrverdicts=()):
             f"STRAIGHT_JOIN {strtable} pc ON pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0 AND pc.CAST_CHARACTER_KEY = s.RAW_KEY\n"
             "WHERE s.IS_SAFE = 1\n"
             f"GROUP BY pc.{strid}, s.ID_CHARACTER, pc.ID_PERSON"))
+    # The other credits of an actor Wikidata names in a role of the character, when the
+    # whole credit, parentheses and leading article apart, is a label of the character (or a
+    # one-role spelling learnt for it). The counts of IS_SAFE judge a spelling against every
+    # credit spelled so, whoever plays it; here the actor is the evidence, so a common name
+    # is safe for him: Chaplin's "Tramp" (4 films), "A Tramp" (4), "The Tramp" (3) were left
+    # out, and with them the French label "Charlot" could not resolve (2 works against 23
+    # unrelated credits, 2026-12-15). Labels only, never the Wikidata aliases (an alias can be
+    # another identity, see 9k); a bare name under three letters is skipped; a credit whose
+    # bare name is a label of two characters of the same actor is skipped as ambiguous.
+    add(None, "12c-a. CREATE tmp_chr_actorpair", (
+        "CREATE TEMPORARY TABLE tmp_chr_actorpair (\n"
+        "  ID_PERSON INT NOT NULL, ID_CHARACTER INT NOT NULL, PRIMARY KEY (ID_PERSON, ID_CHARACTER)\n" + STR_CHR_TMP))
+    add(None, "12c-b. INSERT the (actor, character) pairs Wikidata names in a role", (
+        "INSERT IGNORE INTO tmp_chr_actorpair (ID_PERSON, ID_CHARACTER)\n"
+        "SELECT DISTINCT ID_PERSON, ID_CHARACTER FROM tmp_chr_link WHERE LINK_SOURCE = 'role' AND ID_PERSON > 0"))
+    add(None, "12c-c. CREATE tmp_chr_actorname", (
+        "CREATE TEMPORARY TABLE tmp_chr_actorname (\n"
+        "  ID_CHARACTER INT NOT NULL, NAME_BARE VARCHAR(255) NOT NULL, PRIMARY KEY (ID_CHARACTER, NAME_BARE)\n" + STR_CHR_TMP))
+    add(None, "12c-d. INSERT the bare labels and one-role spellings of the characters of those pairs", (
+        "INSERT IGNORE INTO tmp_chr_actorname (ID_CHARACTER, NAME_BARE)\n"
+        "SELECT n.ID_CHARACTER, LEFT(REGEXP_REPLACE(n.NAME_NORM, '^(the|a|an|le|la|les|l) ', ''), 255)\n"
+        "FROM tmp_chr_namenorm n\n"
+        "WHERE n.ID_CHARACTER IN (SELECT ID_CHARACTER FROM tmp_chr_actorpair)\n"
+        "  AND CHAR_LENGTH(REGEXP_REPLACE(n.NAME_NORM, '^(the|a|an|le|la|les|l) ', '')) >= 3"))
+    add(None, "12c-e. CREATE tmp_chr_actorcredit", (
+        "CREATE TEMPORARY TABLE tmp_chr_actorcredit (\n"
+        "  KIND VARCHAR(5) NOT NULL, ID_WORK INT NOT NULL, ID_PERSON INT NOT NULL,\n"
+        "  CAST_CHARACTER VARCHAR(600) NULL, NAME_BARE VARCHAR(255) NULL,\n"
+        "  KEY IDX_PERSON (ID_PERSON, NAME_BARE)\n" + STR_CHR_TMP))
+    for strkind, strtable, strid in (("movie", "T_WC_T2S_PERSON_MOVIE", "ID_MOVIE"), ("serie", "T_WC_T2S_PERSON_SERIE", "ID_SERIE")):
+        add(None, f"12c-f. INSERT the bare credits of those actors ({strkind})", (
+            "INSERT INTO tmp_chr_actorcredit (KIND, ID_WORK, ID_PERSON, CAST_CHARACTER, NAME_BARE)\n"
+            f"SELECT '{strkind}', pc.{strid}, pc.ID_PERSON, pc.CAST_CHARACTER, LEFT(" + _f_charbare(_f_charclean("pc.CAST_CHARACTER")) + ", 255)\n"
+            f"FROM (SELECT DISTINCT ID_PERSON FROM tmp_chr_actorpair) ap\n"
+            f"INNER JOIN {strtable} pc ON pc.ID_PERSON = ap.ID_PERSON\n"
+            "WHERE pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0 AND pc.CAST_CHARACTER IS NOT NULL AND pc.CAST_CHARACTER <> ''"))
+    add("links_actor", "12c-g. INSERT the actor links (an actor's other credits spelled as a label of his character)", (
+        "INSERT IGNORE INTO tmp_chr_link (KIND, ID_WORK, ID_CHARACTER, ID_PERSON, LINK_SOURCE, IS_VOICE, CAST_CHARACTER)\n"
+        "SELECT ac.KIND, ac.ID_WORK, MIN(ap.ID_CHARACTER), ac.ID_PERSON, 'actor', MAX(ac.CAST_CHARACTER LIKE '%(voice%'), MIN(ac.CAST_CHARACTER)\n"
+        "FROM tmp_chr_actorcredit ac\n"
+        "INNER JOIN tmp_chr_actorpair ap ON ap.ID_PERSON = ac.ID_PERSON\n"
+        "INNER JOIN tmp_chr_actorname n ON n.ID_CHARACTER = ap.ID_CHARACTER AND n.NAME_BARE = ac.NAME_BARE\n"
+        "GROUP BY ac.KIND, ac.ID_WORK, ac.ID_PERSON\n"
+        "HAVING COUNT(DISTINCT ap.ID_CHARACTER) = 1"))
     # The credits Claude judged to be the character (process 83, verdict 'yes'): a spelling
     # the counts above leave alone ("Napoléon Ier" in Kolberg, 1945; any one-word name).
     if "spread" in arrverdicts:

@@ -1,0 +1,169 @@
+-- check-079-charlot-and-bond.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-15 20:27:56 +0100
+--
++-------------+-----------+------------------------------------------------------------------------------------------------------+--------------+-------------------------------------+
+| ID_WIKIDATA | LABEL_EN  | DESCRIPTION_EN                                                                                       | LABEL_FR     | ALIASES                             |
++-------------+-----------+------------------------------------------------------------------------------------------------------+--------------+-------------------------------------+
+| Q55056847   | NULL      | operatic character in the opera Angélique                                                            | NULL         | {}                                  |
+| Q765880     | The Tramp | character played by Charlie Chaplin                                                                  | Charlot      | {}                                  |
+| Q42309679   | Charlie   | character from 1999 film 'Smart House'                                                               | NULL         | {}                                  |
+| Q126763108  | Charlot   | fictional character from Fire Emblem: Genealogy of the Holy War                                      | Charlot      | {"en":["Sharlow"],"fr":["Sharlow"]} |
+| Q24542429   | Charlie   | character from Finding Dory                                                                          | NULL         | {}                                  |
+| Q42414927   | Charlie   | character from 2001 film 'The Poof Point'                                                            | NULL         | {}                                  |
+| Q42529545   | Charlie   | character from 2008 film 'Minutemen'                                                                 | NULL         | {}                                  |
+| Q63887860   | Charlie   | musical character in the musical Body of Water                                                       | NULL         | {}                                  |
+| Q25935773   | Charlie   | character from Lemonade Mouth                                                                        | NULL         | {}                                  |
+| Q42571223   | Charlie   | character from 2014 film 'Zapped'                                                                    | NULL         | {}                                  |
+| Q63893980   | Charlie   | musical character in the musical Like Me                                                             | NULL         | {}                                  |
+| Q127587836  | Charlie   | fictional character from The Whale                                                                   | NULL         | {}                                  |
+| Q63537297   | Charlie   | operatic character in the opera Three Decembers; Madeline's son                                      | NULL         | {}                                  |
+| Q121356020  | Charlie   | character from the Pikmin video game series                                                          | NULL         | {"en":["Captain Charlie"]}          |
+| Q136631771  | Charlie   | fictional character in SpongeBob SquarePants                                                         | NULL         | {"en":["Incidental 23"]}            |
+| Q63887807   | Charlie   | musical character in the musical A Class Act by Edward Kleban; a friend from the workshop, member of | NULL         | {}                                  |
+| Q63887416   | Charlie   | musical character in the musical Sweet Charity by Cy Coleman; Charity's boyfriend in the opening of  | NULL         | {}                                  |
+| Q91348025   | Charlie   | fictional character from the television series Legends of Tomorrow                                   | NULL         | {"en":["Clotho"]}                   |
+| Q135219508  | Charlie   | The Simpsons character                                                                               | NULL         | {}                                  |
+| Q135291337  | Charlie   | character on The Simpsons                                                                            | NULL         | {}                                  |
+| Q3268116    | Charlie   | video game character from Capcom's Street Fighter                                                    | Charlie Nash | {"en":["Nash","Charlie Nash"]}      |
+| Q27116381   | Tramp     | fictional dog from Lady and the Tramp                                                                | Clochard     | {"en":["Tramp (Disney)"]}           |
+| Q115940945  | Charlie   | fictional human from The Silver Brumby                                                               | NULL         | {}                                  |
+| Q133265461  | Charlie   | fictional character from the Bert Diaries                                                            | NULL         | {}                                  |
+| Q137828099  | Charlie   | protagonist of the 2023 web browser game Pathways                                                    | NULL         | {}                                  |
+| Q140479395  | Charlie   | fictional character from the 2025 video game Look Outside                                            | NULL         | {}                                  |
+| Q142336702  | Charlie   | character in the Super Mario franchise                                                               | NULL         | {}                                  |
++-------------+-----------+------------------------------------------------------------------------------------------------------+--------------+-------------------------------------+
++--------------+---------------+-----------------+-------------------+----------------+-------------+------------+----------------+--------------+---------------+-------------------+-------------------+----------------------+
+| ID_CHARACTER | CHARACTER_UID | CHARACTER_NAME  | CHARACTER_NAME_FR | CHR_RESOLVABLE | MOVIE_COUNT | ALIAS_NAME | ALIAS_LANGUAGE | ALIAS_SOURCE | IS_RESOLVABLE | CREDIT_WORK_COUNT | LINKED_WORK_COUNT | CHARACTER_WORK_COUNT |
++--------------+---------------+-----------------+-------------------+----------------+-------------+------------+----------------+--------------+---------------+-------------------+-------------------+----------------------+
+|        54762 | wd:Q765880    | The Tramp       | Charlot           |              0 |           2 | Charlot    | fr             | label        |             0 |                23 |                 0 |                    2 |
+|        56524 | wd:Q882       | Charlie Chaplin | Charlie Chaplin   |              1 |          13 | The Tramp  | en             | alias        |             0 |                33 |                 0 |                   14 |
+|        54762 | wd:Q765880    | The Tramp       | Charlot           |              0 |           2 | The Tramp  | en             | label        |             0 |                33 |                 0 |                    2 |
+|        29109 | wd:Q27116381  | Tramp           | Clochard          |              1 |           3 | Tramp      | en             | label        |             0 |               128 |                 0 |                    3 |
++--------------+---------------+-----------------+-------------------+----------------+-------------+------------+----------------+--------------+---------------+-------------------+-------------------+----------------------+
++-------------------------------------------------------+--------+------------+-----------+
+| CAST_CHARACTER                                        | MOVIES | FIRST_YEAR | LAST_YEAR |
++-------------------------------------------------------+--------+------------+-----------+
+| Self (archive footage)                                |     59 |       1931 |      2028 |
+| (archive footage)                                     |     10 |       1932 |      2016 |
+| Self                                                  |      8 |       1922 |      2023 |
+| A Tramp                                               |      4 |       1917 |      1931 |
+| Tramp                                                 |      4 |       1914 |      1922 |
+| Charlie                                               |      4 |       1914 |      1918 |
+| The Tramp                                             |      3 |       1914 |      1915 |
+| (archive footage) (uncredited)                        |      3 |       1933 |      2009 |
+| Self (archive footage) (uncredited)                   |      3 |       1933 |      2002 |
+|                                                       |      3 |       1920 |      1995 |
+| Various Roles (archive footage)                       |      3 |       1938 |      1941 |
+| Archive Footage                                       |      3 |       1955 |      2026 |
+| The Janitor                                           |      2 |       1914 |      1918 |
+| Self - Filmmaker (archive footage)                    |      2 |       2017 |      2018 |
+| The Tramp (archive footage)                           |      2 |       1916 |      1947 |
+| Adenoid Hynkel, Dictator of Tomania / A Jewish Barber |      1 |       1940 |      1940 |
+| The Lone Prospector                                   |      1 |       1925 |      1925 |
+| A Waiter                                              |      1 |       1916 |      1916 |
+| Pawnbroker's Assistant                                |      1 |       1916 |      1916 |
+| Tailor's Apprentice                                   |      1 |       1916 |      1916 |
+| An Old Steward                                        |      1 |       1967 |      1967 |
+| The Tramp (A Factory Worker)                          |      1 |       1936 |      1936 |
+| Henri Verdoux                                         |      1 |       1947 |      1947 |
+| The Tramp, a Second Gallant                           |      1 |       1914 |      1914 |
+| Mr. Dovey                                             |      1 |       1914 |      1914 |
+| Pierre                                                |      1 |       1914 |      1914 |
+| Dentist's assistant                                   |      1 |       1914 |      1914 |
+| Tipsy Nuisance                                        |      1 |       1914 |      1914 |
+| Suitor aka The Tramp (uncredited)                     |      1 |       1914 |      1914 |
+| Film actor                                            |      1 |       1914 |      1914 |
+| The City Guy                                          |      1 |       1914 |      1914 |
+| The Eel / Commodore Slick                             |      1 |       1917 |      1917 |
+| Waiter                                                |      1 |       1914 |      1914 |
+| The Saloon Violinist                                  |      1 |       1916 |      1916 |
+| Calvero                                               |      1 |       1952 |      1952 |
+| King Shahdov                                          |      1 |       1957 |      1957 |
+| Tramp / Husband                                       |      1 |       1921 |      1921 |
+| Challenger                                            |      1 |       1915 |      1915 |
+| The Derelict                                          |      1 |       1917 |      1917 |
+| Immigrant                                             |      1 |       1917 |      1917 |
++-------------------------------------------------------+--------+------------+-----------+
++--------------+----------------+---------------+-------------------+-------------+-------------+
+| ID_CHARACTER | CHARACTER_NAME | CHARACTER_UID | CHARACTER_NAME_FR | MOVIE_COUNT | SERIE_COUNT |
++--------------+----------------+---------------+-------------------+-------------+-------------+
+|        54762 | The Tramp      | wd:Q765880    | Charlot           |           2 |           0 |
+|        57699 | Adenoid Hynkel | wd:Q9582830   | Adenoïd Hynkel    |           1 |           0 |
++--------------+----------------+---------------+-------------------+-------------+-------------+
++--------------+---------------+----------------+------------------+-------------------+------------+-------------+-------------+--------------+---------------+
+| ID_CHARACTER | CHARACTER_UID | CHARACTER_NAME | CHARACTER_SOURCE | ID_T2S_COLLECTION | ITEM_COUNT | MOVIE_COUNT | SERIE_COUNT | PERSON_COUNT | IS_RESOLVABLE |
++--------------+---------------+----------------+------------------+-------------------+------------+-------------+-------------+--------------+---------------+
+|        23599 | wd:Q2009573   | James Bond     | wikidata         |              NULL |          2 |          36 |           2 |           16 |             1 |
++--------------+---------------+----------------+------------------+-------------------+------------+-------------+-------------+--------------+---------------+
++--------------+-------------+---------+------------+------------+
+| ID_CHARACTER | ID_WIKIDATA | IS_MAIN | ITEM_NAME  | WORK_COUNT |
++--------------+-------------+---------+------------+------------+
+|        23599 | Q2009573    |       1 | James Bond |         31 |
+|        23599 | Q120109031  |       0 | James Bond |          5 |
++--------------+-------------+---------+------------+------------+
++-----------+---------------------+-------------------+------------------------+
+| ID_PERSON | PERSON_NAME         | BRANCHES          | BOND_COLLECTION_MOVIES |
++-----------+---------------------+-------------------+------------------------+
+|   1166842 | Bob Simmons         | link              |                      7 |
+|     10222 | Roger Moore         | link,movie credit |                      7 |
+|       738 | Sean Connery        | link,movie credit |                      7 |
+|      8784 | Daniel Craig        | link,movie credit |                      5 |
+|       517 | Pierce Brosnan      | link,movie credit |                      4 |
+|     10669 | Timothy Dalton      | link,movie credit |                      2 |
+|     10167 | George Lazenby      | link,movie credit |                      1 |
+|     11288 | Robert Pattinson    | link,movie credit |                      1 |
+|     10411 | Barry Nelson        | link,movie credit |                      0 |
+|     87720 | Charlie Higson      | link,serie credit |                      0 |
+|     14261 | David Niven         | link,movie credit |                      0 |
+|     26724 | Eric Tsang Chi-wai  | link,movie credit |                      0 |
+|   1354001 | Frederick Truesdell | link,movie credit |                      0 |
+|     21264 | Garvin Cross        | link,movie credit |                      0 |
+|     21142 | Gregory Itzin       | link,movie credit |                      0 |
+|   1456725 | Lloyd Ahlquist      | link              |                      0 |
++-----------+---------------------+-------------------+------------------------+
++-----------+---------------------+----------+-------------------------------------------------------+--------------+----------------+-------------+-----------------------------------------------+---------------------------+
+| ID_PERSON | PERSON_NAME         | ID_MOVIE | MOVIE_TITLE                                           | RELEASE_YEAR | IS_DOCUMENTARY | LINK_SOURCE | CAST_CHARACTER                                | COLLECTIONS               |
++-----------+---------------------+----------+-------------------------------------------------------+--------------+----------------+-------------+-----------------------------------------------+---------------------------+
+|     10411 | Barry Nelson        |   281661 | Casino Royale                                         |         1954 |              0 | role        | James Bond                                    | NULL                      |
+|   1166842 | Bob Simmons         |      646 | Dr. No                                                |         1962 |              0 | role        | James Bond in Gunbarrel Sequence (uncredited) | James Bond Collection     |
+|      8784 | Daniel Craig        |    36557 | Casino Royale                                         |         2006 |              0 | role        | James Bond                                    | James Bond Collection     |
+|      8784 | Daniel Craig        |    10764 | Quantum of Solace                                     |         2008 |              0 | role        | James Bond                                    | James Bond Collection     |
+|      8784 | Daniel Craig        |    37724 | Skyfall                                               |         2012 |              0 | role        | James Bond                                    | James Bond Collection     |
+|      8784 | Daniel Craig        |   123024 | London 2012 Olympic Opening Ceremony: Isles of Wonder |         2012 |              1 | spelling    | James Bond                                    | NULL                      |
+|      8784 | Daniel Craig        |   188454 | Happy and Glorious                                    |         2012 |              0 | role        | James Bond                                    | NULL                      |
+|      8784 | Daniel Craig        |   206647 | Spectre                                               |         2015 |              0 | role        | James Bond                                    | James Bond Collection     |
+|      8784 | Daniel Craig        |   370172 | No Time to Die                                        |         2021 |              0 | role        | James Bond                                    | James Bond Collection     |
+|     14261 | David Niven         |    12208 | Casino Royale                                         |         1967 |              0 | role        | James Bond                                    | NULL                      |
+|     26724 | Eric Tsang Chi-wai  |    52730 | Golden Chicken                                        |         2002 |              0 | spelling    | James Bond                                    | Golden Chicken Collection |
+|   1354001 | Frederick Truesdell |  1420682 | Outwitted                                             |         1917 |              0 | spelling    | James Bond                                    | NULL                      |
+|     21264 | Garvin Cross        |   502453 | Agent Mr. Chan                                        |         2018 |              0 | spelling    | James Bond                                    | NULL                      |
+|     10167 | George Lazenby      |      668 | On Her Majesty's Secret Service                       |         1969 |              0 | role        | James Bond                                    | James Bond Collection     |
+|     21142 | Gregory Itzin       |   874538 | The Other Fellow                                      |         2023 |              1 | spelling    | James Bond                                    | NULL                      |
+|       517 | Pierce Brosnan      |      710 | GoldenEye                                             |         1995 |              0 | role        | James Bond                                    | James Bond Collection     |
+|       517 | Pierce Brosnan      |      714 | Tomorrow Never Dies                                   |         1997 |              0 | role        | James Bond                                    | James Bond Collection     |
+|       517 | Pierce Brosnan      |    36643 | The World Is Not Enough                               |         1999 |              0 | role        | James Bond                                    | James Bond Collection     |
+|       517 | Pierce Brosnan      |    36669 | Die Another Day                                       |         2002 |              0 | role        | James Bond                                    | James Bond Collection     |
+|     11288 | Robert Pattinson    |  1184696 | Untitled James Bond Film                              |         NULL |              0 | spelling    | James Bond                                    | James Bond Collection     |
+|     10222 | Roger Moore         |      253 | Live and Let Die                                      |         1973 |              0 | role        | James Bond                                    | James Bond Collection     |
+|     10222 | Roger Moore         |      682 | The Man with the Golden Gun                           |         1974 |              0 | role        | James Bond                                    | James Bond Collection     |
+|     10222 | Roger Moore         |      691 | The Spy Who Loved Me                                  |         1977 |              0 | role        | James Bond                                    | James Bond Collection     |
+|     10222 | Roger Moore         |      698 | Moonraker                                             |         1979 |              0 | role        | James Bond                                    | James Bond Collection     |
+|     10222 | Roger Moore         |      699 | For Your Eyes Only                                    |         1981 |              0 | role        | James Bond                                    | James Bond Collection     |
+|     10222 | Roger Moore         |      700 | Octopussy                                             |         1983 |              0 | role        | James Bond                                    | James Bond Collection     |
+|     10222 | Roger Moore         |      707 | A View to a Kill                                      |         1985 |              0 | role        | James Bond                                    | James Bond Collection     |
+|       738 | Sean Connery        |      646 | Dr. No                                                |         1962 |              0 | role        | James Bond                                    | James Bond Collection     |
+|       738 | Sean Connery        |      657 | From Russia with Love                                 |         1963 |              0 | role        | James Bond                                    | James Bond Collection     |
+|       738 | Sean Connery        |      658 | Goldfinger                                            |         1964 |              0 | role        | James Bond                                    | James Bond Collection     |
+|       738 | Sean Connery        |      660 | Thunderball                                           |         1965 |              0 | role        | James Bond                                    | James Bond Collection     |
+|       738 | Sean Connery        |      667 | You Only Live Twice                                   |         1967 |              0 | role        | James Bond                                    | James Bond Collection     |
+|       738 | Sean Connery        |      681 | Diamonds Are Forever                                  |         1971 |              0 | role        | James Bond                                    | James Bond Collection     |
+|       738 | Sean Connery        |    36670 | Never Say Never Again                                 |         1983 |              0 | role        | James Bond                                    | James Bond Collection     |
+|       738 | Sean Connery        |      640 | Catch Me If You Can                                   |         2002 |              0 | role        | NULL                                          | NULL                      |
+|     10669 | Timothy Dalton      |      708 | The Living Daylights                                  |         1987 |              0 | role        | James Bond                                    | James Bond Collection     |
+|     10669 | Timothy Dalton      |      709 | Licence to Kill                                       |         1989 |              0 | role        | James Bond                                    | James Bond Collection     |
++-----------+---------------------+----------+-------------------------------------------------------+--------------+----------------+-------------+-----------------------------------------------+---------------------------+
++-------------------+-----------------------+-----------------------+-------------------+-----------------+--------+
+| ID_T2S_COLLECTION | COLLECTION_NAME       | COLLECTION_NAME_FR    | COLLECTION_SOURCE | COLLECTION_TYPE | MOVIES |
++-------------------+-----------------------+-----------------------+-------------------+-----------------+--------+
+|                84 | James Bond Collection | James Bond 007 - Saga | collection        | collection      |     27 |
++-------------------+-----------------------+-----------------------+-------------------+-----------------+--------+

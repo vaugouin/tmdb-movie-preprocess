@@ -87,7 +87,7 @@ SELECT 'A2' AS PART, VERDICT_KIND, SUBJECT_KEY, VERDICT FROM T_WC_T2S_CHARACTER_
 
 -- ===== B. Process 82 =====
 -- 0. DROP of the working tables
-DROP TEMPORARY TABLE IF EXISTS tmp_chr_work, tmp_chr_person, tmp_chr_role, tmp_chr_tie, tmp_chr_item, tmp_chr_cls, tmp_chr_p279, tmp_chr_item2, tmp_chr_pair, tmp_chr_block, tmp_chr_edge1, tmp_chr_edge, tmp_chr_best, tmp_chr_best2, tmp_chr_groupkey, tmp_chr_main, tmp_chr_char, tmp_chr_worktie, tmp_chr_link, tmp_chr_credit, tmp_chr_pairstat, tmp_chr_spell, tmp_chr_alias, tmp_chr_namekey, tmp_chr_labelkey, tmp_chr_namenorm, tmp_chr_keylist, tmp_chr_keystat, tmp_chr_keychars, tmp_chr_tiecount, tmp_chr_namerank, tmp_chr_nameowner, tmp_chr_tiecredit, tmp_chr_spelllinked, tmp_chr_orphan, tmp_chr_orphan2, tmp_chr_matchkey, tmp_chr_workfact, tmp_chr_charwork, tmp_chr_count, tmp_chr_personcount, tmp_chr_aliaslinked, tmp_chr_aliasrank, tmp_chr_aliastop, tmp_chr_labelrank, tmp_chr_labeltop;
+DROP TEMPORARY TABLE IF EXISTS tmp_chr_work, tmp_chr_person, tmp_chr_role, tmp_chr_tie, tmp_chr_item, tmp_chr_cls, tmp_chr_p279, tmp_chr_item2, tmp_chr_pair, tmp_chr_block, tmp_chr_edge1, tmp_chr_edge, tmp_chr_best, tmp_chr_best2, tmp_chr_groupkey, tmp_chr_main, tmp_chr_char, tmp_chr_worktie, tmp_chr_link, tmp_chr_credit, tmp_chr_pairstat, tmp_chr_spell, tmp_chr_alias, tmp_chr_namekey, tmp_chr_labelkey, tmp_chr_namenorm, tmp_chr_keylist, tmp_chr_keystat, tmp_chr_keychars, tmp_chr_tiecount, tmp_chr_namerank, tmp_chr_nameowner, tmp_chr_tiecredit, tmp_chr_spelllinked, tmp_chr_orphan, tmp_chr_orphan2, tmp_chr_matchkey, tmp_chr_workfact, tmp_chr_charwork, tmp_chr_count, tmp_chr_personcount, tmp_chr_aliaslinked, tmp_chr_aliasrank, tmp_chr_aliastop, tmp_chr_labelrank, tmp_chr_labeltop, tmp_chr_actorpair, tmp_chr_actorname, tmp_chr_actorcredit;
 -- 1a. CREATE tmp_chr_work
 CREATE TEMPORARY TABLE tmp_chr_work (
   ID_WIKIDATA VARCHAR(50) NOT NULL, KIND VARCHAR(5) NOT NULL, ID_WORK INT NOT NULL,
@@ -948,6 +948,50 @@ STRAIGHT_JOIN T_WC_T2S_PERSON_SERIE pc ON pc.CREDIT_TYPE = 'cast' AND pc.DELETED
 WHERE s.IS_SAFE = 1
 GROUP BY pc.ID_SERIE, s.ID_CHARACTER, pc.ID_PERSON;
 SELECT 'links_spelling_serie' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
+-- 12c-a. CREATE tmp_chr_actorpair
+CREATE TEMPORARY TABLE tmp_chr_actorpair (
+  ID_PERSON INT NOT NULL, ID_CHARACTER INT NOT NULL, PRIMARY KEY (ID_PERSON, ID_CHARACTER)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- 12c-b. INSERT the (actor, character) pairs Wikidata names in a role
+INSERT IGNORE INTO tmp_chr_actorpair (ID_PERSON, ID_CHARACTER)
+SELECT DISTINCT ID_PERSON, ID_CHARACTER FROM tmp_chr_link WHERE LINK_SOURCE = 'role' AND ID_PERSON > 0;
+-- 12c-c. CREATE tmp_chr_actorname
+CREATE TEMPORARY TABLE tmp_chr_actorname (
+  ID_CHARACTER INT NOT NULL, NAME_BARE VARCHAR(255) NOT NULL, PRIMARY KEY (ID_CHARACTER, NAME_BARE)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- 12c-d. INSERT the bare labels and one-role spellings of the characters of those pairs
+INSERT IGNORE INTO tmp_chr_actorname (ID_CHARACTER, NAME_BARE)
+SELECT n.ID_CHARACTER, LEFT(REGEXP_REPLACE(n.NAME_NORM, '^(the|a|an|le|la|les|l) ', ''), 255)
+FROM tmp_chr_namenorm n
+WHERE n.ID_CHARACTER IN (SELECT ID_CHARACTER FROM tmp_chr_actorpair)
+  AND CHAR_LENGTH(REGEXP_REPLACE(n.NAME_NORM, '^(the|a|an|le|la|les|l) ', '')) >= 3;
+-- 12c-e. CREATE tmp_chr_actorcredit
+CREATE TEMPORARY TABLE tmp_chr_actorcredit (
+  KIND VARCHAR(5) NOT NULL, ID_WORK INT NOT NULL, ID_PERSON INT NOT NULL,
+  CAST_CHARACTER VARCHAR(600) NULL, NAME_BARE VARCHAR(255) NULL,
+  KEY IDX_PERSON (ID_PERSON, NAME_BARE)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- 12c-f. INSERT the bare credits of those actors (movie)
+INSERT INTO tmp_chr_actorcredit (KIND, ID_WORK, ID_PERSON, CAST_CHARACTER, NAME_BARE)
+SELECT 'movie', pc.ID_MOVIE, pc.ID_PERSON, pc.CAST_CHARACTER, LEFT(REGEXP_REPLACE(TRIM(REGEXP_REPLACE(LCASE(REGEXP_REPLACE(TRIM(REGEXP_REPLACE(pc.CAST_CHARACTER, '[[:space:]]*[(][^)]*[)]', '')), '[^[:alnum:] ]', ' ')), ' +', ' ')), '^(the|a|an|le|la|les|l) ', ''), 255)
+FROM (SELECT DISTINCT ID_PERSON FROM tmp_chr_actorpair) ap
+INNER JOIN T_WC_T2S_PERSON_MOVIE pc ON pc.ID_PERSON = ap.ID_PERSON
+WHERE pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0 AND pc.CAST_CHARACTER IS NOT NULL AND pc.CAST_CHARACTER <> '';
+-- 12c-f. INSERT the bare credits of those actors (serie)
+INSERT INTO tmp_chr_actorcredit (KIND, ID_WORK, ID_PERSON, CAST_CHARACTER, NAME_BARE)
+SELECT 'serie', pc.ID_SERIE, pc.ID_PERSON, pc.CAST_CHARACTER, LEFT(REGEXP_REPLACE(TRIM(REGEXP_REPLACE(LCASE(REGEXP_REPLACE(TRIM(REGEXP_REPLACE(pc.CAST_CHARACTER, '[[:space:]]*[(][^)]*[)]', '')), '[^[:alnum:] ]', ' ')), ' +', ' ')), '^(the|a|an|le|la|les|l) ', ''), 255)
+FROM (SELECT DISTINCT ID_PERSON FROM tmp_chr_actorpair) ap
+INNER JOIN T_WC_T2S_PERSON_SERIE pc ON pc.ID_PERSON = ap.ID_PERSON
+WHERE pc.CREDIT_TYPE = 'cast' AND pc.DELETED = 0 AND pc.CAST_CHARACTER IS NOT NULL AND pc.CAST_CHARACTER <> '';
+-- 12c-g. INSERT the actor links (an actor's other credits spelled as a label of his character)
+INSERT IGNORE INTO tmp_chr_link (KIND, ID_WORK, ID_CHARACTER, ID_PERSON, LINK_SOURCE, IS_VOICE, CAST_CHARACTER)
+SELECT ac.KIND, ac.ID_WORK, MIN(ap.ID_CHARACTER), ac.ID_PERSON, 'actor', MAX(ac.CAST_CHARACTER LIKE '%(voice%'), MIN(ac.CAST_CHARACTER)
+FROM tmp_chr_actorcredit ac
+INNER JOIN tmp_chr_actorpair ap ON ap.ID_PERSON = ac.ID_PERSON
+INNER JOIN tmp_chr_actorname n ON n.ID_CHARACTER = ap.ID_CHARACTER AND n.NAME_BARE = ac.NAME_BARE
+GROUP BY ac.KIND, ac.ID_WORK, ac.ID_PERSON
+HAVING COUNT(DISTINCT ap.ID_CHARACTER) = 1;
+SELECT 'links_actor' AS STEP_KEY, ROW_COUNT() AS ROWS_AFFECTED, NOW() AS AT_TIME;
 -- 12b. INSERT the links Claude judged (movie, process 83)
 INSERT IGNORE INTO tmp_chr_link (KIND, ID_WORK, ID_CHARACTER, ID_PERSON, LINK_SOURCE, IS_VOICE, CAST_CHARACTER)
 SELECT 'movie', pc.ID_MOVIE, c.ID_CHARACTER, pc.ID_PERSON, 'model', MAX(pc.CAST_CHARACTER LIKE '%(voice%'), MIN(pc.CAST_CHARACTER)
@@ -1270,6 +1314,8 @@ INSERT INTO TMP_DRY_EVALNAME (EVAL, NAME) VALUES
   (2821, 'the Web-Slinger'),
   (2822, 'Hannibal the Cannibal'),
   (2817, 'the Little Tramp'),
+  (28170, 'Charlot'),
+  (28171, 'The Tramp'),
   (900000, 'Philippe'),
   (900001, 'Anna'),
   (900002, 'Frank'),
@@ -1515,7 +1561,10 @@ INSERT INTO TMP_DRY_EVAL (EVAL, KIND, ID, MUST) VALUES
   (2821, 'PERSON', 37625, 1),
   (2821, 'PERSON', 1136406, 1),
   (2822, 'PERSON', 4173, 1),
-  (2817, 'PERSON', 13848, 1);
+  (2817, 'PERSON', 13848, 1),
+  (28170, 'PERSON', 13848, 1),
+  (28171, 'MOVIE', 3082, 1),
+  (28171, 'MOVIE', 901, 1);
 CREATE TEMPORARY TABLE TMP_DRY_RESOLVED (EVAL INT NOT NULL, ID_CHARACTER INT NOT NULL, PRIMARY KEY (EVAL, ID_CHARACTER)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT IGNORE INTO TMP_DRY_RESOLVED (EVAL, ID_CHARACTER)
 SELECT n.EVAL, a.ID_CHARACTER FROM TMP_DRY_EVALNAME n
@@ -1590,6 +1639,31 @@ WHERE a.IS_RESOLVABLE = 1 ORDER BY a.CREDIT_WORK_COUNT - a.LINKED_WORK_COUNT DES
 SELECT 'END' AS PART, NOW() AS AT_TIME;
 
 
+-- C7. The actor links (step 12c): how many, the characters that gain the most, and the Tramp.
+SELECT 'C7a' AS PART, 'movie' AS KIND, COUNT(*) AS LINKS, COUNT(DISTINCT ID_CHARACTER) AS CHARACTERS, COUNT(DISTINCT ID_PERSON) AS ACTORS
+FROM TMP_DRY_MOVIE_CHARACTER WHERE LINK_SOURCE = 'actor'
+UNION ALL
+SELECT 'C7a', 'serie', COUNT(*), COUNT(DISTINCT ID_CHARACTER), COUNT(DISTINCT ID_PERSON)
+FROM TMP_DRY_SERIE_CHARACTER WHERE LINK_SOURCE = 'actor';
+SELECT 'C7b' AS PART, c.CHARACTER_NAME, c.ID_WIKIDATA, COUNT(*) AS ACTOR_LINKS, c.MOVIE_COUNT, c.SERIE_COUNT,
+       MIN(l.CAST_CHARACTER) AS A_CREDIT, MAX(l.CAST_CHARACTER) AS ANOTHER_CREDIT
+FROM TMP_DRY_MOVIE_CHARACTER l INNER JOIN TMP_DRY_CHARACTER c ON c.ID_CHARACTER = l.ID_CHARACTER
+WHERE l.LINK_SOURCE = 'actor' GROUP BY c.ID_CHARACTER ORDER BY ACTOR_LINKS DESC LIMIT 40;
+-- One-word labels: where a common word could carry an actor to a wrong character.
+SELECT 'C7c' AS PART, c.CHARACTER_NAME, p.PERSON_NAME, m.MOVIE_TITLE, m.RELEASE_YEAR, l.CAST_CHARACTER
+FROM TMP_DRY_MOVIE_CHARACTER l INNER JOIN TMP_DRY_CHARACTER c ON c.ID_CHARACTER = l.ID_CHARACTER
+INNER JOIN T_WC_T2S_MOVIE m ON m.ID_MOVIE = l.ID_MOVIE LEFT JOIN T_WC_T2S_PERSON p ON p.ID_PERSON = l.ID_PERSON
+WHERE l.LINK_SOURCE = 'actor' AND c.CHARACTER_NAME NOT LIKE '% %'
+ORDER BY RAND(79) LIMIT 60;
+SELECT 'C7d' AS PART, c.CHARACTER_NAME, c.MOVIE_COUNT, c.IS_RESOLVABLE, l.LINK_SOURCE, m.MOVIE_TITLE, m.RELEASE_YEAR, l.CAST_CHARACTER
+FROM TMP_DRY_CHARACTER c INNER JOIN TMP_DRY_MOVIE_CHARACTER l ON l.ID_CHARACTER = c.ID_CHARACTER
+INNER JOIN T_WC_T2S_MOVIE m ON m.ID_MOVIE = l.ID_MOVIE
+WHERE c.ID_WIKIDATA = 'Q765880' ORDER BY m.RELEASE_YEAR;
+SELECT 'C7e' AS PART, c.CHARACTER_NAME, a.ALIAS_NAME, a.ALIAS_SOURCE, a.CREDIT_WORK_COUNT, a.LINKED_WORK_COUNT, a.CHARACTER_WORK_COUNT, a.IS_RESOLVABLE
+FROM TMP_DRY_CHARACTER c INNER JOIN TMP_DRY_CHARACTER_ALIAS a ON a.ID_CHARACTER = c.ID_CHARACTER
+WHERE c.ID_WIKIDATA = 'Q765880';
+-- Resolvable characters, to compare with 51,905 on 2026-12-14.
+SELECT 'C7f' AS PART, SUM(IS_RESOLVABLE) AS RESOLVABLE FROM TMP_DRY_CHARACTER WHERE DELETED = 0;
 -- C6. The verdicts applied: Brainiac 5 on its own, and the links written from a verdict.
 SELECT 'C6a' AS PART, ID_CHARACTER, CHARACTER_NAME, ID_WIKIDATA, ITEM_COUNT, MOVIE_COUNT, SERIE_COUNT
 FROM TMP_DRY_CHARACTER WHERE CHARACTER_NAME IN ('Brainiac', 'Brainiac 5') AND DELETED = 0;
