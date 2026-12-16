@@ -2587,6 +2587,15 @@ def f_buildlocationclasstable():
 # connait et que TMDb ignore, 1 636 par des episodes, et seulement 102 par des romans,
 # jeux ou bandes dessinees. Ce n'est donc PAS une affaire de nature d'oeuvre, c'est le
 # defaut de rapprochement que selenium-tmdb ferme un CSV a la fois.
+#
+# Seconde source depuis le 2026-12-16 (LLM-TASKS-017) : le lieu principal d'un film lu dans son
+# scenario (T_WC_IMSDB_SCRIPT_PLACE, PLACE_SCOPE 'main'). 298 de ces lieux n'avaient pas de lieu
+# T2S, parce qu'aucun film de Wikidata ne les cite (Christchurch pour Heavenly Creatures, Narnia,
+# l'Overlook Hotel) ; un juge leur a choisi un element Wikidata, que Philippe a valide (110). La
+# branche ne garde que les scenarios rattaches a un film T2S, comme f_screenplaylocationsql(), et
+# un element deja present dans T_WC_WIKIDATA_ITEM (mis en cache par wikidata-crawler, graine de
+# build_v1_backfill_seed.py) : sans libelle, le lieu n'aurait pas de nom. Les lieux principaux
+# rattaches par nom sont deja dans le perimetre ; l'union les laisse sans effet.
 STR_LOCATION_DRIVING = (
     "  SELECT DISTINCT iv.ID_ITEM AS ID_WIKIDATA\n"
     "  FROM T_WC_WIKIDATA_STATEMENT st\n"
@@ -2595,6 +2604,14 @@ STR_LOCATION_DRIVING = (
     "    AND (st.`RANK` IS NULL OR st.`RANK` <> 'deprecated')\n"
     "    AND ( EXISTS (SELECT 1 FROM T_WC_T2S_MOVIE m WHERE m.ID_WIKIDATA = st.ID_WIKIDATA)\n"
     "       OR EXISTS (SELECT 1 FROM T_WC_T2S_SERIE s WHERE s.ID_WIKIDATA = st.ID_WIKIDATA) )\n"
+    "  UNION\n"
+    "  SELECT DISTINCT x.LOCATION_ID_WIKIDATA\n"
+    "  FROM T_WC_IMSDB_SCRIPT_PLACE x\n"
+    "  INNER JOIN T_WC_IMSDB_SCRIPT sc ON sc.ID_IMSDB_SCRIPT = x.ID_IMSDB_SCRIPT\n"
+    "  INNER JOIN T_WC_T2S_MOVIE mv ON mv.ID_MOVIE = sc.ID_MOVIE\n"
+    "  WHERE x.PLACE_SCOPE = 'main' AND x.LOCATION_ID_WIKIDATA LIKE 'Q%'\n"
+    "    AND COALESCE(x.DELETED, 0) = 0 AND COALESCE(sc.DELETED, 0) = 0 AND sc.MATCH_STATUS = 'matched'\n"
+    "    AND EXISTS (SELECT 1 FROM T_WC_WIKIDATA_ITEM wi WHERE wi.ID_WIKIDATA = x.LOCATION_ID_WIKIDATA)\n"
 )
 
 # Le meme perimetre, episodes compris (TMDB-MOVIE-PREPROCESS-062, 2026-10-17). Mesure du
@@ -2610,6 +2627,14 @@ STR_LOCATION_DRIVING_WITH_EPISODES = (
     "    AND ( EXISTS (SELECT 1 FROM T_WC_T2S_MOVIE m WHERE m.ID_WIKIDATA = st.ID_WIKIDATA)\n"
     "       OR EXISTS (SELECT 1 FROM T_WC_T2S_SERIE s WHERE s.ID_WIKIDATA = st.ID_WIKIDATA)\n"
     "       OR EXISTS (SELECT 1 FROM T_WC_T2S_EPISODE e WHERE e.ID_WIKIDATA = st.ID_WIKIDATA) )\n"
+    "  UNION\n"
+    "  SELECT DISTINCT x.LOCATION_ID_WIKIDATA\n"
+    "  FROM T_WC_IMSDB_SCRIPT_PLACE x\n"
+    "  INNER JOIN T_WC_IMSDB_SCRIPT sc ON sc.ID_IMSDB_SCRIPT = x.ID_IMSDB_SCRIPT\n"
+    "  INNER JOIN T_WC_T2S_MOVIE mv ON mv.ID_MOVIE = sc.ID_MOVIE\n"
+    "  WHERE x.PLACE_SCOPE = 'main' AND x.LOCATION_ID_WIKIDATA LIKE 'Q%'\n"
+    "    AND COALESCE(x.DELETED, 0) = 0 AND COALESCE(sc.DELETED, 0) = 0 AND sc.MATCH_STATUS = 'matched'\n"
+    "    AND EXISTS (SELECT 1 FROM T_WC_WIKIDATA_ITEM wi WHERE wi.ID_WIKIDATA = x.LOCATION_ID_WIKIDATA)\n"
 )
 
 
@@ -6850,8 +6875,10 @@ def f_screenplaylocationsql(strlinktable="T_WC_T2S_MOVIE_LOCATION_BUILD", strloc
 
     INSERT IGNORE on the unique key (ID_MOVIE, ID_LOCATION, LOCATION_ROLE): where Wikidata
     already says the movie is set in that place, its row stays, with SOURCE 'wikidata'.
-    The place must be a living row of the location table: a setting never brings a place into
-    T2S, it only links a movie to a place the Wikidata perimeter already holds. The script must
+    The place must be a living row of the location table. Since 2026-12-16 (LLM-TASKS-017) a main
+    setting can bring its place into T2S: STR_LOCATION_DRIVING takes the Wikidata item of every
+    main setting into the perimeter, once wikidata-crawler has cached it, so this INSERT then finds
+    it like any other place. The script must
     still be matched to its movie (MATCH_STATUS 'matched'), as for the themes.
     Timestamps follow the sibling INSERT of f_locationassociationsql() (database clock).
 
