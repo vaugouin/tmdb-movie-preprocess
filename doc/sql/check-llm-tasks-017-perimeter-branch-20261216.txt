@@ -1,0 +1,8 @@
+-- check-llm-tasks-017-perimeter-branch.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-16 18:44:54 +0100
+--
++--------------+--------------------+------------+
+| BRANCH_ITEMS | ALREADY_T2S_PLACES | NEW_PLACES |
++--------------+--------------------+------------+
+|          307 |                307 |          0 |
++--------------+--------------------+------------+
