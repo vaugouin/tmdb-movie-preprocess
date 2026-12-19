@@ -95,6 +95,7 @@ from tmdb_preprocess_helpers import (
 )
 # Process 82 (characters as an entity) has its own module: its statements are also read by
 # test-079-character-build.py, which writes their dry run.
+from tmdb_preprocess_movie_like import f_movielikebuild
 from tmdb_preprocess_characters import (
     f_buildcharactertables,
     f_characterschemamissing,
@@ -181,7 +182,7 @@ try:
             # Process 3 (T2S_TOPIC) only reads the ID_WIKIDATA that 60 stamps on
             # T_WC_TMDB_KEYWORD and is itself a rolling idempotent batch, so the two need not
             # run in the same invocation. The default scope ("main") excludes Process 60.
-            arrprocessscopemain = {0: 'T_WC_CUSTOM_LIST_UNESCAPE', 1: 'WIKIPEDIA_FORMAT_LINE', 64: 'WIKIDATA_COLOR', 2: 'T2S_MOVIE_TECHNICAL', 62: 'Link Wikidata items to T2S technical', 81: 'TMDB_KEYWORD_TOPIC_CLASSIFY', 80: 'TMDB_KEYWORD_NAME_FR', 84: 'T2S_TOPIC_TWIN_JUDGE', 3: 'T2S_TOPIC', 78: 'T2S_TOPIC_NAME_FR', 79: 'T2S_SCREENPLAY_TOPIC', 41: 'T2S_COLLECTION', 61: 'Link Wikidata items to collections', 42: 'T2S_LIST', 43: 'T2S_GROUP', 44: 'T2S_AWARD', 47: 'T2S_NOMINATION', 45: 'T2S_MOVEMENT', 46: 'T2S_DEATH', 4: 'T2S_MOVIE', 5: 'T2S_SERIE', 52: 'T2S_TITLE_ALIAS', 6: 'T2S_PERSON', 51: 'T2S_PERSON_ALSO_KNOWN_AS', 7: 'T2S_COMPANY', 8: 'T2S_NETWORK', 9: 'T2S_PERSON_MOVIE', 10: 'T2S_PERSON_SERIE', 50: 'T2S_GENRE', 11: 'T2S_MOVIE_GENRE', 12: 'T2S_SERIE_GENRE', 36: 'T2S_MOVIE_SIMILAR', 37: 'T2S_MOVIE_RECOMMENDATION', 38: 'T2S_SERIE_SIMILAR', 39: 'T2S_SERIE_RECOMMENDATION', 13: 'T2S_MOVIE_COMPANY', 14: 'T2S_SERIE_COMPANY', 15: 'T2S_SERIE_NETWORK', 16: 'T2S_MOVIE_PRODUCTION_COUNTRY', 17: 'T2S_SERIE_PRODUCTION_COUNTRY', 85: 'T2S_MOVIE_ORIGIN_COUNTRY', 86: 'T2S_SERIE_ORIGIN_COUNTRY', 18: 'T2S_MOVIE_SPOKEN_LANGUAGE', 19: 'T2S_SERIE_SPOKEN_LANGUAGE', 20: 'T2S_COMPANY_IMAGE', 21: 'T2S_MOVIE_IMAGE', 22: 'T2S_NETWORK_IMAGE', 23: 'T2S_PERSON_IMAGE', 24: 'T2S_SERIE_IMAGE', 25: 'T2S_MOVIE_VIDEO', 26: 'T2S_SERIE_VIDEO', 27: 'T2S_SEASON', 28: 'T2S_EPISODE', 29: 'T2S_PERSON_SEASON', 31: 'T2S_PERSON_EPISODE', 32: 'T2S_SEASON_IMAGE', 33: 'T2S_EPISODE_IMAGE', 34: 'T2S_SEASON_VIDEO', 35: 'T2S_EPISODE_VIDEO', 40: 'T2S_ITEM', 72: 'T2S_LOCATION', 73: 'T2S_SOURCE_WORK', 83: 'T2S_CHARACTER_JUDGE', 82: 'T2S_CHARACTER', 74: 'T2S_GROUP_WORK', 75: 'T2S_WORK_FINANCE', 77: 'T2S_SONG', 76: 'T2S_PAGE_DETAILS', 70: 'T2S_EVALUATION_ASSERTION_REFRESH', 71: 'T2S_WIKIPEDIA_MAIN_IMAGE'}
+            arrprocessscopemain = {0: 'T_WC_CUSTOM_LIST_UNESCAPE', 1: 'WIKIPEDIA_FORMAT_LINE', 64: 'WIKIDATA_COLOR', 2: 'T2S_MOVIE_TECHNICAL', 62: 'Link Wikidata items to T2S technical', 81: 'TMDB_KEYWORD_TOPIC_CLASSIFY', 80: 'TMDB_KEYWORD_NAME_FR', 84: 'T2S_TOPIC_TWIN_JUDGE', 3: 'T2S_TOPIC', 78: 'T2S_TOPIC_NAME_FR', 79: 'T2S_SCREENPLAY_TOPIC', 41: 'T2S_COLLECTION', 61: 'Link Wikidata items to collections', 42: 'T2S_LIST', 43: 'T2S_GROUP', 44: 'T2S_AWARD', 47: 'T2S_NOMINATION', 45: 'T2S_MOVEMENT', 46: 'T2S_DEATH', 4: 'T2S_MOVIE', 5: 'T2S_SERIE', 52: 'T2S_TITLE_ALIAS', 6: 'T2S_PERSON', 51: 'T2S_PERSON_ALSO_KNOWN_AS', 7: 'T2S_COMPANY', 8: 'T2S_NETWORK', 9: 'T2S_PERSON_MOVIE', 10: 'T2S_PERSON_SERIE', 50: 'T2S_GENRE', 11: 'T2S_MOVIE_GENRE', 12: 'T2S_SERIE_GENRE', 36: 'T2S_MOVIE_SIMILAR', 37: 'T2S_MOVIE_RECOMMENDATION', 87: 'T2S_MOVIE_LIKE', 38: 'T2S_SERIE_SIMILAR', 39: 'T2S_SERIE_RECOMMENDATION', 13: 'T2S_MOVIE_COMPANY', 14: 'T2S_SERIE_COMPANY', 15: 'T2S_SERIE_NETWORK', 16: 'T2S_MOVIE_PRODUCTION_COUNTRY', 17: 'T2S_SERIE_PRODUCTION_COUNTRY', 85: 'T2S_MOVIE_ORIGIN_COUNTRY', 86: 'T2S_SERIE_ORIGIN_COUNTRY', 18: 'T2S_MOVIE_SPOKEN_LANGUAGE', 19: 'T2S_SERIE_SPOKEN_LANGUAGE', 20: 'T2S_COMPANY_IMAGE', 21: 'T2S_MOVIE_IMAGE', 22: 'T2S_NETWORK_IMAGE', 23: 'T2S_PERSON_IMAGE', 24: 'T2S_SERIE_IMAGE', 25: 'T2S_MOVIE_VIDEO', 26: 'T2S_SERIE_VIDEO', 27: 'T2S_SEASON', 28: 'T2S_EPISODE', 29: 'T2S_PERSON_SEASON', 31: 'T2S_PERSON_EPISODE', 32: 'T2S_SEASON_IMAGE', 33: 'T2S_EPISODE_IMAGE', 34: 'T2S_SEASON_VIDEO', 35: 'T2S_EPISODE_VIDEO', 40: 'T2S_ITEM', 72: 'T2S_LOCATION', 73: 'T2S_SOURCE_WORK', 83: 'T2S_CHARACTER_JUDGE', 82: 'T2S_CHARACTER', 74: 'T2S_GROUP_WORK', 75: 'T2S_WORK_FINANCE', 77: 'T2S_SONG', 76: 'T2S_PAGE_DETAILS', 70: 'T2S_EVALUATION_ASSERTION_REFRESH', 71: 'T2S_WIKIPEDIA_MAIN_IMAGE'}
             arrprocessscopewikidatatopics = {60: 'Link Wikidata items to topics'}
             # Pilot: the same decoupled, rate-limited pattern as Process 60, for
             # companies (Process 63). Run with TMDB_PREPROCESS_SCOPE=wikidata-companies.
@@ -218,6 +219,11 @@ try:
             # Run with TMDB_PREPROCESS_SCOPE=neighbours. Order matters: T2S_MOVIE/SERIE (4/5) must
             # already exist, which they do in a normal DB (this scope only rebuilds the neighbour twins).
             arrprocessscopeneighbours = {36: 'T2S_MOVIE_SIMILAR', 37: 'T2S_MOVIE_RECOMMENDATION', 38: 'T2S_SERIE_SIMILAR', 39: 'T2S_SERIE_RECOMMENDATION'}
+            # "Movies like X" only (Process 87, TMDB-MOVIE-PREPROCESS-085): rebuild
+            # T_WC_T2S_MOVIE_LIKE from the topics of the T2S movies, on demand. In main it runs
+            # after 37, hence after 3 and 79 (topics), 41 (collections) and 4 (movies).
+            # Run with TMDB_PREPROCESS_SCOPE=movie-like.
+            arrprocessscopemovielike = {87: 'T2S_MOVIE_LIKE'}
             # Locations only (Process 72): rebuild T2S_LOCATION and its two association
             # tables from the V2 statements, on demand. Utile pour la recette de
             # TMDB-MOVIE-PREPROCESS-014 sans rejouer les 45 processus du scope principal.
@@ -309,6 +315,8 @@ try:
                 arrprocessscope = arrprocessscopewikipediamainimage
             elif strprocessscope in ("neighbours", "neighbors", "similar-recommendations"):
                 arrprocessscope = arrprocessscopeneighbours
+            elif strprocessscope in ("movie-like", "movies-like", "like"):
+                arrprocessscope = arrprocessscopemovielike
             elif strprocessscope in ("locations", "location"):
                 arrprocessscope = arrprocessscopelocations
             elif strprocessscope in ("source-works", "source-work", "based-on"):
@@ -348,7 +356,7 @@ try:
             # il restait un piege pour le prochain lecteur et un precedent a ne pas suivre.
             # Un forcage ponctuel se fait par la variable d'environnement, jamais par une
             # date en dur qui survit a son jour.
-            cp.f_setservervariable("strtmdbmoviepreprocessscope", strprocessscope, "Selected process scope for this run (main | wikidata-topics | wikidata-companies | wikidata-all | assertion-refresh | wikipedia-main-image | neighbours | locations | source-works | group-works | finance | page-details | songs | wikidata-colour | genre-alias | title-alias | awards | keywords | screenplay-topics | characters)", 0)
+            cp.f_setservervariable("strtmdbmoviepreprocessscope", strprocessscope, "Selected process scope for this run (main | wikidata-topics | wikidata-companies | wikidata-all | assertion-refresh | wikipedia-main-image | neighbours | movie-like | locations | source-works | group-works | finance | page-details | songs | wikidata-colour | genre-alias | title-alias | awards | keywords | screenplay-topics | characters)", 0)
             # Resume after a crash (2026-10-31): TMDB_PREPROCESS_FROM=<process number> keeps
             # the chosen scope but drops every process BEFORE that one in execution order
             # (dict insertion order, not numeric order). Empty or unset runs the whole
@@ -6050,6 +6058,16 @@ RENAME TABLE
                             cp.connectioncp.commit()
                             cursor2.execute("DROP TABLE IF EXISTS T_WC_T2S_SERIE_ORIGIN_COUNTRY_OLD")
                             cp.connectioncp.commit()
+
+                elif intindex == 87:
+                    #----------------------------------------------------
+                    # TMDB-MOVIE-PREPROCESS-085: "movies like X", the 50 films most like each
+                    # film with 10,000 IMDb votes or more, from the topics they share, each
+                    # topic weighted by its rarity among the films with 5,000 votes or more.
+                    # The reasons for each choice are in tmdb_preprocess_movie_like.py.
+                    print("T2S_MOVIE_LIKE processing")
+                    dictmovielikestats = f_movielikebuild(conn, cp.paris_tz)
+                    cp.f_setservervariable("strtmdbmoviepreprocessmovielikestats", json.dumps(dictmovielikestats, separators=(",", ":"))[:255], "Process 87 (T2S_MOVIE_LIKE): pool, sources, topics weighted and skipped, rows, seconds of the last run", 0)
 
                 elif intindex == 18:
                     #----------------------------------------------------
