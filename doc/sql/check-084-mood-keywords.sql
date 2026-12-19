@@ -8,8 +8,9 @@
 -- 2. that share per classifier category and topic decision;
 -- 3. the refused "adjective" keywords (the reference set): top 60 by use;
 -- 4. where the reference set sits in the TMDb id space (a batch added at once?);
--- 5. candidates: one-word keywords kept as topics whose share is high;
--- 6. what removing the candidates of 5 would cost: topics, links, pool films left with few topics.
+-- 5. candidates: one-word keywords kept as topics whose share is 0.4 or more (first run: 0.8 found 5, none a mood);
+-- 6. what removing the candidates of 5 would cost: topics, links, pool films left with few topics;
+-- 7. the TMDb tone batch, ids 325700 to 325899.
 
 SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -57,15 +58,15 @@ GROUP BY ID_FROM
 HAVING ADJECTIVES > 0 OR TOPIC_1WORD_SHARE80 > 0
 ORDER BY ID_FROM;
 
-SELECT '5. Candidates: one-word topics on 20 films or more, share 0.8 or more' AS SECTION;
+SELECT '5. Candidates: one-word topics on 20 films or more, share 0.4 or more (2.5 times the baseline; the refused adjectives sit at 0.45 to 0.68)' AS SECTION;
 SELECT k.ID_KEYWORD, k.NAME, k.CLASSIFIER_CATEGORY AS CATEGORY, k.TOPIC_DECISION_SOURCE AS SRC,
        k.USE_FOR_TAGGING AS TAGGING, s.N, ROUND(s.N_KNOWN / s.N, 2) AS SHARE
 FROM T_WC_TMDB_KEYWORD k
 JOIN tmp_kw_stats s ON s.ID_KEYWORD = k.ID_KEYWORD
 WHERE (k.USED_FOR_T2S_TOPIC > 0 OR k.USE_FOR_TAGGING > 0)
-  AND k.NAME_WORD_COUNT = 1 AND s.N >= 20 AND s.N_KNOWN / s.N >= 0.8
+  AND k.NAME_WORD_COUNT = 1 AND s.N >= 20 AND s.N_KNOWN / s.N >= 0.4
 ORDER BY s.N_KNOWN / s.N DESC, s.N DESC
-LIMIT 400;
+LIMIT 600;
 
 SELECT '6. Cost of removing the candidates of section 5' AS SECTION;
 CREATE TEMPORARY TABLE tmp_candidate_topic (ID_TOPIC int NOT NULL PRIMARY KEY);
@@ -75,7 +76,7 @@ FROM T_WC_TMDB_KEYWORD k
 JOIN tmp_kw_stats s ON s.ID_KEYWORD = k.ID_KEYWORD
 JOIN T_WC_T2S_TOPIC t ON t.ID_RECORD = k.ID_KEYWORD AND t.TOPIC_SOURCE = 'keyword'
 WHERE (k.USED_FOR_T2S_TOPIC > 0 OR k.USE_FOR_TAGGING > 0)
-  AND k.NAME_WORD_COUNT = 1 AND s.N >= 20 AND s.N_KNOWN / s.N >= 0.8;
+  AND k.NAME_WORD_COUNT = 1 AND s.N >= 20 AND s.N_KNOWN / s.N >= 0.4;
 SELECT (SELECT COUNT(*) FROM tmp_candidate_topic) AS TOPICS_REMOVED,
        (SELECT COUNT(*) FROM T_WC_T2S_TOPIC WHERE COALESCE(DELETED, 0) = 0) AS TOPICS_TOTAL,
        (SELECT COUNT(*) FROM T_WC_T2S_MOVIE_TOPIC mt JOIN tmp_candidate_topic c ON c.ID_TOPIC = mt.ID_TOPIC
@@ -95,3 +96,11 @@ FROM (
     WHERE m.IMDB_VOTES >= 5000 AND COALESCE(m.DELETED, 0) = 0
     GROUP BY m.ID_MOVIE
 ) x;
+
+SELECT '7. The TMDb tone batch (ids 325700 to 325899): every keyword, its decision and share' AS SECTION;
+SELECT k.ID_KEYWORD, k.NAME, k.CLASSIFIER_CATEGORY AS CATEGORY, k.USED_FOR_T2S_TOPIC AS TOPIC,
+       k.USE_FOR_TAGGING AS TAGGING, s.N, ROUND(s.N_KNOWN / s.N, 2) AS SHARE
+FROM T_WC_TMDB_KEYWORD k
+LEFT JOIN tmp_kw_stats s ON s.ID_KEYWORD = k.ID_KEYWORD
+WHERE k.ID_KEYWORD BETWEEN 325700 AND 325899
+ORDER BY k.ID_KEYWORD;
