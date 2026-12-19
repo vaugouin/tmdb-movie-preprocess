@@ -1,0 +1,119 @@
+-- check-085-movie-like.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-19 17:15:11 +0100
+--
++-------------------------+
+| SECTION                 |
++-------------------------+
+| 1. Run stats and counts |
++-------------------------+
++--------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------+
+| VAR_NAME                             | VAR_VALUE                                                                                                                                                                                                          | TIM_UPDATED         |
++--------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------+
+| strtmdbmoviepreprocessmovielikestats | {"pool":20623,"sources":13253,"sources_ranked":11750,"topics":11780,"topics_weighted":10150,"topics_skipped_broad":4,"topic_cap":1031,"rows":444164,"seconds_load":2.3,"seconds_compute":5.8,"seconds_write":13.3} | 2026-12-19 17:11:19 |
++--------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------+
++------------+--------------+----------------+------------+----------------------+-----------+-----------+
+| ROWS_TOTAL | SOURCE_FILMS | DISTINCT_LIKES | AVG_SHARED | SAME_COLLECTION_ROWS | MIN_SCORE | MAX_SCORE |
++------------+--------------+----------------+------------+----------------------+-----------+-----------+
+|     444164 |        11750 |          16605 |        2.7 |                 4724 |     0.037 |     1.000 |
++------------+--------------+----------------+------------+----------------------+-----------+-----------+
++---------------------+
+| SECTION             |
++---------------------+
+| 2. Inception top 20 |
++---------------------+
++------+--------------------------------------------+--------------+-------------+------------+-------+------+--------+------+---------------------------------------+
+| RNK  | MOVIE_TITLE                                | RELEASE_YEAR | IMDB_RATING | IMDB_VOTES | SCORE | RAW  | SHARED | SAGA | TOP_TOPICS                            |
++------+--------------------------------------------+--------------+-------------+------------+-------+------+--------+------+---------------------------------------+
+|    1 | Brainstorm                                 |         1983 |         6.4 |      14729 | 0.268 | 12.0 |      2 |    0 | virtual reality, memory               |
+|    2 | Play Dirty                                 |         2025 |         5.9 |      30676 | 0.250 | 20.2 |      4 |    0 | insecure, wonder, heist               |
+|    3 | The Matrix                                 |         1999 |         8.7 |    2300692 | 0.229 | 45.6 |      8 |    0 | dream world, allegory, philosophy     |
+|    4 | Heart of Glass                             |         1976 |         6.8 |       7510 | 0.214 | 11.6 |      2 |    0 | allegory, dreams                      |
+|    5 | How to Train Your Dragon: The Hidden World |         2019 |         7.4 |     185778 | 0.211 | 39.9 |      8 |    0 | insecure, speculative, introspective  |
+|    6 | The Science of Sleep                       |         2006 |         7.2 |      72600 | 0.194 | 22.8 |      4 |    0 | subconscious, insecure, dreams        |
+|    7 | The Matrix Revolutions                     |         2003 |         6.8 |     583928 | 0.194 | 39.2 |      7 |    0 | allegory, philosophy, virtual reality |
+|    8 | Unicorn Store                              |         2017 |         5.6 |      21748 | 0.179 | 11.6 |      2 |    0 | allegory, dreams                      |
+|    9 | Crime Story                                |         1993 |         6.7 |       8637 | 0.178 |  9.7 |      2 |    0 | serious, kidnapping                   |
+|   10 | The Myth                                   |         2005 |         6.1 |      17548 | 0.178 | 17.7 |      3 |    0 | insecure, speculative, curious        |
+|   11 | The Man Who Copied                         |         2003 |         7.6 |      13081 | 0.177 | 10.4 |      2 |    0 | curious, wonder                       |
+|   12 | Pushpa 2 - The Rule                        |         2024 |           6 |      69693 | 0.176 |  9.6 |      2 |    0 | wonder, powerful                      |
+|   13 | Memento                                    |         2000 |         8.4 |    1471294 | 0.167 | 33.6 |      7 |    0 | manipulation, memory, introspective   |
+|   14 | The Accountant²                            |         2025 |         6.6 |     139764 | 0.166 | 20.2 |      4 |    0 | insecure, introspective, complicated  |
+|   15 | From the Life of the Marionettes           |         1980 |         7.2 |       5345 | 0.165 |  9.2 |      2 |    0 | dreams, death                         |
+|   16 | Interstellar                               |         2014 |         8.7 |    2647068 | 0.165 | 37.5 |      8 |    0 | curious, rescue, introspective        |
+|   17 | The Matrix Reloaded                        |         2003 |         7.2 |     681327 | 0.164 | 32.5 |      6 |    0 | allegory, virtual reality, mission    |
+|   18 | Causeway                                   |         2022 |         6.6 |      27907 | 0.164 | 19.9 |      4 |    0 | serious, wonder, car accident         |
+|   19 | In Dreams                                  |         1999 |         5.5 |      14339 | 0.163 |  9.0 |      2 |    0 | dreams, kidnapping                    |
+|   20 | Red One                                    |         2024 |         6.2 |     165665 | 0.162 | 22.8 |      5 |    0 | curious, rescue, awestruck            |
++------+--------------------------------------------+--------------+-------------+------------+-------+------+--------+------+---------------------------------------+
++---------------------------------------------+
+| SECTION                                     |
++---------------------------------------------+
+| 3. The 2026-12-17 noise films for Inception |
++---------------------------------------------+
++----------+--------------------------------------------+--------------+------+-------+
+| ID_MOVIE | MOVIE_TITLE                                | RELEASE_YEAR | RNK  | SCORE |
++----------+--------------------------------------------+--------------+------+-------+
+|      238 | The Godfather                              |         1972 | NULL |  NULL |
+|      630 | The Wizard of Oz                           |         1939 |   36 | 0.143 |
+|   166428 | How to Train Your Dragon: The Hidden World |         2019 |    5 | 0.211 |
+|   402431 | Wicked                                     |         2024 | NULL |  NULL |
++----------+--------------------------------------------+--------------+------+-------+
++--------------------------------+
+| SECTION                        |
++--------------------------------+
+| 4. Top 10 for five other films |
++--------------------------------+
++---------------+------+------------------------------------------------------------------------+--------------+-------+--------+------+--------------------------------------------------------+
+| SOURCE_FILM   | RNK  | MOVIE_TITLE                                                            | RELEASE_YEAR | SCORE | SHARED | SAGA | TOP_TOPICS                                             |
++---------------+------+------------------------------------------------------------------------+--------------+-------+--------+------+--------------------------------------------------------+
+| Alien         |    1 | Star Trek: Insurrection                                                |         1998 | 0.341 |      5 |    0 | cosmos, space opera, spacecraft                        |
+| Alien         |    2 | Star Trek: Generations                                                 |         1994 | 0.334 |      5 |    0 | cosmos, space opera, android                           |
+| Alien         |    3 | It! The Terror from Beyond Space                                       |         1958 | 0.332 |      5 |    0 | space suit, space travel, spacecraft                   |
+| Alien         |    4 | Planet of the Apes                                                     |         2001 | 0.329 |      5 |    0 | space suit, space marine, space travel                 |
+| Alien         |    5 | Star Wars: The Clone Wars                                              |         2008 | 0.298 |      2 |    0 | space opera, android                                   |
+| Alien         |    6 | Stargate: The Ark of Truth                                             |         2008 | 0.292 |      3 |    0 | space travel, spacecraft, alien                        |
+| Alien         |    7 | Rebel Moon - Part Two: The Scargiver                                   |         2024 | 0.265 |      4 |    0 | space opera, spacecraft, space                         |
+| Alien         |    8 | Gayniggers from Outer Space                                            |         1993 | 0.265 |      3 |    0 | space travel, spacecraft, alien                        |
+| Alien         |    9 | Star Wars: The Force Awakens                                           |         2015 | 0.262 |      4 |    0 | space opera, android, spacecraft                       |
+| Alien         |   10 | Stargate: Continuum                                                    |         2008 | 0.260 |      3 |    0 | space travel, spacecraft, alien                        |
+| Amélie        |    1 | I Hate Luv Storys                                                      |         2010 | 0.237 |      2 |    0 | love triangle, romcom                                  |
+| Amélie        |    2 | Design for Living                                                      |         1933 | 0.212 |      3 |    0 | wonder, love triangle, paris, france                   |
+| Amélie        |    3 | The Gilded Cage                                                        |         2013 | 0.189 |      3 |    0 | neighbor neighbor relationship, romance, paris, france |
+| Amélie        |    4 | Beating Hearts                                                         |         2024 | 0.187 |      2 |    0 | loving, romcom                                         |
+| Amélie        |    5 | Fingernails                                                            |         2023 | 0.177 |      2 |    0 | love triangle, romance                                 |
+| Amélie        |    6 | Send Me No Flowers                                                     |         1964 | 0.176 |      2 |    0 | hypochondriac, romcom                                  |
+| Amélie        |    7 | Lisbela and the Prisoner                                               |         2003 | 0.175 |      2 |    0 | loving, romance                                        |
+| Amélie        |    8 | Nicholas Nickleby                                                      |         2002 | 0.164 |      2 |    0 | childhood memory, kindness                             |
+| Amélie        |    9 | In Good Company                                                        |         2004 | 0.150 |      2 |    0 | daughter, romcom                                       |
+| Amélie        |   10 | A Lot Like Love                                                        |         2005 | 0.148 |      2 |    0 | shyness, romcom                                        |
+| Heat          |    1 | Players                                                                |         2012 | 0.312 |      3 |    0 | betrayal, heist, remake                                |
+| Heat          |    2 | Aankhen                                                                |         2002 | 0.271 |      2 |    0 | bank robbery, heist                                    |
+| Heat          |    3 | Gangster Squad                                                         |         2013 | 0.262 |      3 |    0 | tense, gangster, los angeles, california               |
+| Heat          |    4 | Vabank                                                                 |         1981 | 0.232 |      3 |    0 | ex-con, thief, heist                                   |
+| Heat          |    5 | Cradle 2 the Grave                                                     |         2003 | 0.227 |      4 |    0 | thief, bank robbery, robbery                           |
+| Heat          |    6 | Black Moon Rising                                                      |         1986 | 0.220 |      4 |    0 | thief, chase, robbery                                  |
+| Heat          |    7 | The Wild Bunch                                                         |         1969 | 0.220 |      4 |    0 | honor, gang, betrayal                                  |
+| Heat          |    8 | No Good Deed                                                           |         2002 | 0.218 |      5 |    0 | thief, bank robbery, robbery                           |
+| Heat          |    9 | The Getaway                                                            |         1972 | 0.216 |      4 |    0 | bank robbery, robbery, heist                           |
+| Heat          |   10 | Detective Byomkesh Bakshy!                                             |         2015 | 0.212 |      2 |    0 | criminal mastermind, detective                         |
+| Spirited Away |    1 | A Letter to Momo                                                       |         2012 | 0.368 |      3 |    0 | youkai, anime, parent child relationship               |
+| Spirited Away |    2 | Mary and The Witch's Flower                                            |         2017 | 0.294 |      3 |    0 | witch, anime, magic                                    |
+| Spirited Away |    3 | Earwig and the Witch                                                   |         2021 | 0.293 |      3 |    0 | witch, anime, magic                                    |
+| Spirited Away |    4 | Pom Poko                                                               |         1994 | 0.281 |      2 |    0 | japanese mythology, anime                              |
+| Spirited Away |    5 | Twitches                                                               |         2005 | 0.279 |      4 |    0 | darkness, witch, magic                                 |
+| Spirited Away |    6 | Hotarubi no Mori e                                                     |         2011 | 0.261 |      3 |    0 | japanese mythology, spirit, anime                      |
+| Spirited Away |    7 | Royal Space Force - The Wings of Honneamise                            |         1987 | 0.243 |      2 |    0 | parallel world, anime                                  |
+| Spirited Away |    8 | KONOSUBA – God's blessing on this wonderful world! Legend of Crimson   |         2019 | 0.235 |      3 |    0 | parallel world, anime, magic                           |
+| Spirited Away |    9 | Halloweentown High                                                     |         2004 | 0.232 |      2 |    0 | witch, magic                                           |
+| Spirited Away |   10 | The Chumscrubber                                                       |         2005 | 0.222 |      2 |    0 | parallel world, parent child relationship              |
+| Parasite      |    1 | Bad Apples                                                             |         2026 | 0.256 |      6 |    0 | social commentary, thoughtful, critical                |
+| Parasite      |    2 | Tin & Tina                                                             |         2023 | 0.246 |      3 |    0 | mysterious, critical, cautionary                       |
+| Parasite      |    3 | Death of a Unicorn                                                     |         2025 | 0.233 |      9 |    0 | psychotic, curious, satirical                          |
+| Parasite      |    4 | No Other Choice                                                        |         2025 | 0.232 |      6 |    0 | unemployed, south korea, social commentary             |
+| Parasite      |    5 | Masquerade                                                             |         1988 | 0.232 |      4 |    0 | psychotic, disheartening, cautionary                   |
+| Parasite      |    6 | Greener Grass                                                          |         2019 | 0.222 |      4 |    0 | biting, satirical, dark comedy                         |
+| Parasite      |    7 | 13 Hours: The Secret Soldiers of Benghazi                              |         2016 | 0.217 |     10 |    0 | disapproving, disheartening, biting                    |
+| Parasite      |    8 | Breathe                                                                |         2024 | 0.215 |      3 |    0 | critical, tense, cautionary                            |
+| Parasite      |    9 | The Marsh King's Daughter                                              |         2023 | 0.211 |      3 |    0 | disapproving, angry, baffled                           |
+| Parasite      |   10 | 29                                                                     |         2026 | 0.206 |      2 |    0 | introspective, thoughtful                              |
++---------------+------+------------------------------------------------------------------------+--------------+-------+--------+------+--------------------------------------------------------+
