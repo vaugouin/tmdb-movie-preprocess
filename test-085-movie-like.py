@@ -22,16 +22,17 @@ def check(blnok, strlabel):
 
 # Pool of 100 films. Topic 900 ("bold") sits on 5 films, the 5 % cap (weighted, but common
 # in the pool); 901 ("death") on 60 films, above the 5 % cap, so it must be ignored.
+# A candidate needs 3 shared topics.
 # Film 1 (the source) holds dreams (10), heist (11), subconscious (12), bold (900), death (901).
 dictmovietopics = {i: set() for i in range(1, 101)}
 dictmovietopics[1] = {10, 11, 12, 900, 901}
 dictmovietopics[2] = {10, 11, 12}          # shares three rare topics: must rank first
-dictmovietopics[3] = {10, 11}              # shares two
+dictmovietopics[3] = {10, 11, 900}         # shares three, one of them less rare
 dictmovietopics[4] = {900, 901}            # shares bold + death only: death is skipped, so 1 shared: out
-dictmovietopics[5] = {10}                  # one shared topic: out
+dictmovietopics[5] = {12}                  # one shared topic: out
 dictmovietopics[6] = {10, 11, 12, 900} | set(range(200, 280))   # many topics: normalisation pulls it down
-dictmovietopics[7] = {11, 12}              # sequel of 1 (same saga)
-for i in range(8, 10):
+dictmovietopics[7] = {10, 11, 12}          # sequel of 1 (same saga)
+for i in range(8, 9):
     dictmovietopics[i] |= {900}
 for i in range(20, 80):
     dictmovietopics[i] |= {901}
@@ -56,13 +57,31 @@ check(row2[4] == 3 and row2[5].count(",") == 2, f"film 2: 3 shared topics, 3 top
 check(set(int(t) for t in row2[5].split(",")) == {10, 11, 12}, "the top topics of film 2 are dreams, heist, subconscious")
 check([r[7] for r in lstsource1] == list(range(1, len(lstsource1) + 1)), "DISPLAY_ORDER runs 1..n")
 check(all(r[0] != 999 for r in lstrows), "a source outside the pool is ignored")
-check(all(0 < r[2] <= 1.000001 for r in lstrows), "SCORE lies in (0, 1]")
+check(all(r[2] > 0 for r in lstrows), "SCORE is positive")
+
+# Two shared topics are not enough, three are.
+dictmin = {i: set() for i in range(1, 101)}
+dictmin[1] = {1, 2, 3}
+dictmin[2] = {1, 2}
+dictmin[3] = {1, 2, 3}
+lstmin, _ = f_movielikecompute(dictmin, {1})
+check([r[1] for r in lstmin] == [3], f"two shared topics: out; three: in: {lstmin}")
+
+# The fourth root: a candidate with few topics no longer beats one that shares more weight.
+dictnorm = {i: set() for i in range(1, 201)}
+dictnorm[1] = set(range(1, 11))
+dictnorm[2] = {1, 2, 3}                    # 3 shared topics, nothing else
+dictnorm[3] = set(range(1, 9)) | set(range(100, 120))   # 8 shared topics among 28
+for t in range(100, 120):
+    dictnorm[4] |= {t}
+lstnorm, _ = f_movielikecompute(dictnorm, {1})
+check([r[1] for r in lstnorm][:2] == [3, 2], f"8 shared topics among 28 rank above 3 among 3: {lstnorm}")
 
 lstrowsagain, _ = f_movielikecompute(dictmovietopics, {1, 2, 999}, {1: {7000}, 7: {7000}})
 check(lstrowsagain == lstrows, "two runs give the same rows")
 
 # Top N cut, with a fixed tie order.
-dicttie = {i: {1, 2} for i in range(1, 80)}
+dicttie = {i: {1, 2, 3} for i in range(1, 80)}
 dicttie.update({i: set() for i in range(80, 2000)})
 lstrows, _ = f_movielikecompute(dicttie, {1}, inttopn=50)
 check(len(lstrows) == 50 and [r[1] for r in lstrows] == list(range(2, 52)),

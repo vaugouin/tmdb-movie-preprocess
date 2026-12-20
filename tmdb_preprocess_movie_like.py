@@ -22,10 +22,15 @@ The choices below, and why (Philippe, 2026-12-17 and 2026-12-19):
   fall. Do not switch the denominator back to the catalogue.
 - Topics held by more than 5 % of the pool are skipped: they say nothing about likeness,
   and they are the long posting lists that make the computation expensive.
-- SCORE = sum of the weights of the shared topics / SQRT(weight sum of A x weight sum of
-  B): a film with 80 topics would otherwise match everything. TOPIC_SCORE keeps the raw
-  sum, to compare the two orders on the evaluation questions.
-- At least 2 shared topics. TMDb's recommendations stay out of the score: they are the
+- SCORE = sum of the weights of the shared topics / (weight sum of the candidate) ^ 0.25:
+  a film with 80 topics would otherwise match everything. The source's own weight sum is
+  left out: it is the same for every candidate of one source, so it never changes the
+  order. The first run (2026-12-19) divided by SQRT(weight sum of A x weight sum of B):
+  that favoured films with very few topics, Brainstorm (2 shared topics, raw 12) ranked
+  first for Inception ahead of The Matrix (raw 45.6). Do not go back to the square root.
+  TOPIC_SCORE keeps the raw sum, to compare the two orders on the evaluation questions.
+- At least 3 shared topics: with 2, two rare words in common were enough to rank a film
+  that has nothing else to do with the source. TMDb's recommendations stay out of the score: they are the
   API's fallback, not an input.
 - IS_SAME_COLLECTION flags a sequel or prequel (collections with COLLECTION_SOURCE =
   'collection' only, the TMDb sagas; curated lists such as Criterion are not sagas), so the
@@ -45,7 +50,8 @@ import pymysql.cursors
 LNGSOURCEMINVOTES = 10000
 LNGCANDIDATEMINVOTES = 5000
 DBLTOPICMAXSHARE = 0.05
-INTMINSHAREDTOPICS = 2
+INTMINSHAREDTOPICS = 3
+DBLCANDIDATENORMEXP = 0.25
 INTTOPN = 50
 INTTOPTOPICS = 3
 INTINSERTBATCH = 5000
@@ -59,7 +65,7 @@ CREATE TABLE {table} (
   `ID_ROW` int(11) NOT NULL AUTO_INCREMENT,
   `ID_MOVIE` int(11) NOT NULL COMMENT 'The film asked about (10,000 IMDb votes or more)',
   `ID_MOVIE_LIKE` int(11) NOT NULL COMMENT 'A film like it (5,000 IMDb votes or more)',
-  `SCORE` double NOT NULL COMMENT 'Shared topic weights / SQRT(weight sum of each film); order of the answer',
+  `SCORE` double NOT NULL COMMENT 'Shared topic weights / (weight sum of the candidate) ^ 0.25; order of the answer',
   `TOPIC_SCORE` double NOT NULL COMMENT 'Raw sum of the weights of the shared topics',
   `SHARED_TOPIC_COUNT` smallint(6) NOT NULL,
   `TOP_TOPIC_IDS` varchar(100) DEFAULT NULL COMMENT 'ID_TOPIC of the 3 shared topics that weigh most, comma separated',
@@ -81,7 +87,7 @@ CREATE TABLE {table} (
 
 def f_movielikecompute(dictmovietopics, setsource, dictmoviecollections=None,
                        dbltopicmaxshare=DBLTOPICMAXSHARE, intminshared=INTMINSHAREDTOPICS,
-                       inttopn=INTTOPN, inttoptopics=INTTOPTOPICS):
+                       dblnormexp=DBLCANDIDATENORMEXP, inttopn=INTTOPN, inttoptopics=INTTOPTOPICS):
     """Rank, for each source film, the candidate films that share the most weight of topics.
 
     dictmovietopics: ID_MOVIE -> set of ID_TOPIC, for every film of the candidate pool.
@@ -143,7 +149,7 @@ def f_movielikecompute(dictmovietopics, setsource, dictmoviecollections=None,
         arrcand = np.nonzero(arrcount >= intminshared)[0]
         if arrcand.size == 0:
             continue
-        arrscore = arrraw[arrcand] / np.sqrt(arrweightsum[intself] * arrweightsum[arrcand])
+        arrscore = arrraw[arrcand] / np.power(arrweightsum[arrcand], dblnormexp)
         if arrcand.size > inttopn:
             arrtop = np.argpartition(-arrscore, inttopn - 1)[:inttopn]
             arrcand = arrcand[arrtop]

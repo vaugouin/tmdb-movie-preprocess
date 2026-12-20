@@ -566,7 +566,7 @@ Same as Process 36 for the behaviour-based **recommended-movie** neighbours. Bac
 
 **Operations:**
 - A topic weighs `LN(pool size / films of the pool holding it)`, counted among the 5,000-vote pool, not the catalogue: mood keywords are common among well-known films, so they weigh little. Topics on more than 5 % of the pool are skipped.
-- `SCORE` = weights of the shared topics / `SQRT(weight sum of each film)`; `TOPIC_SCORE` keeps the raw sum. At least 2 shared topics. TMDb recommendations are not part of the score.
+- `SCORE` = weights of the shared topics / (weight sum of the candidate)^0.25; `TOPIC_SCORE` keeps the raw sum. At least 3 shared topics. The first run divided by `SQRT(weight sum of each film)`, which ranked films with very few topics first (Brainstorm ahead of The Matrix for Inception). TMDb recommendations are not part of the score.
 - `TOP_TOPIC_IDS`: the three shared topics that weigh most (the "because" of an answer). `IS_SAME_COLLECTION`: the two films are in the same TMDb saga.
 - Computed in memory with numpy, written to `T_WC_T2S_MOVIE_LIKE_BUILD`, row count checked, then swapped in with `RENAME TABLE`.
 
