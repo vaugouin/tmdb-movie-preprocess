@@ -6529,8 +6529,10 @@ WHERE COALESCE(k.DELETED, 0) = 0 AND k.NAME IS NOT NULL AND k.NAME <> ''
 
 # A merge group larger than this is not merged: "same" verdicts chain (A same as B, B same as
 # C), and a long chain is where one wrong verdict joins two subjects. Such a group is printed
-# and left for a person to split with 'human' verdicts.
-INT_TOPIC_TWIN_MAX_MERGE_GROUP = 6
+# and left for a person to split with 'human' verdicts. Raised from 6 to 8 on 2026-12-20: after
+# Philippe's review, the only groups over 6 were two true ones of 7 ("world war ii" with six
+# spellings and translations, "teenager" with teen, teens and teenagers).
+INT_TOPIC_TWIN_MAX_MERGE_GROUP = 8
 
 
 def f_topictwinmerge(cursor, connection):

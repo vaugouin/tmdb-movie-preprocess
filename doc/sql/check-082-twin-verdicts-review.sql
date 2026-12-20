@@ -5,7 +5,7 @@
 -- What the merge would do with these verdicts (f_topictwinmerge, TOPIC_TWIN_MERGE=1): keywords
 -- joined by "same" form a group; the most used keyword of the group is its main and keeps its
 -- topic, which then lists the works of the whole group; the other topics are deleted. A group
--- of more than 6 keywords is not merged. A pair recorded with VERDICT_SOURCE 'human' is never
+-- of more than 8 keywords (6 until 2026-12-20) is not merged. A pair recorded with VERDICT_SOURCE 'human' is never
 -- judged again, so a "distinct" written by hand removes a wrong pair for good.
 --
 -- Only keywords still flagged as topics count, as in the merge.
@@ -55,7 +55,7 @@ member AS (
     INNER JOIN T_WC_TMDB_KEYWORD k ON k.ID_KEYWORD = g.ID_KEYWORD
 )
 SELECT COUNT(DISTINCT GRP) AS GROUPS_, SUM(RANK_IN_GROUP > 1) AS TOPICS_DELETED_BY_MERGE,
-       COUNT(DISTINCT CASE WHEN GROUP_SIZE > 6 THEN GRP END) AS GROUPS_TOO_LARGE,
+       COUNT(DISTINCT CASE WHEN GROUP_SIZE > 8 THEN GRP END) AS GROUPS_TOO_LARGE,
        COUNT(DISTINCT CASE WHEN GROUP_SIZE > 2 THEN GRP END) AS GROUPS_OF_3_PLUS
 FROM member;
 
