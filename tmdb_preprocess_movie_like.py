@@ -29,9 +29,15 @@ The choices below, and why (Philippe, 2026-12-17 and 2026-12-19):
   that favoured films with very few topics, Brainstorm (2 shared topics, raw 12) ranked
   first for Inception ahead of The Matrix (raw 45.6). Do not go back to the square root.
   TOPIC_SCORE keeps the raw sum, to compare the two orders on the evaluation questions.
-- At least 3 shared topics: with 2, two rare words in common were enough to rank a film
-  that has nothing else to do with the source. TMDb's recommendations stay out of the score: they are the
-  API's fallback, not an input.
+- At least 3 shared topics come first: with 2, two rare words in common were enough to
+  rank a film that has nothing else to do with the source. When a source has fewer than
+  50 such films, films sharing 2 topics fill the list BELOW all of them, whatever their
+  score. Without that back-fill, on 2026-12-22, 4,500 of the 13,262 source films got no
+  list at all and Parasite got 5 films. SHARED_TOPIC_COUNT tells the two tiers apart.
+- Place topics (keywords classified "location": "paris, france", "los angeles,
+  california") weigh half: a setting is not what a film is about, and at full weight they
+  filled the tail of Inception's list (Taken, The Spy Who Dumped Me) and Amelie's.
+- TMDb's recommendations stay out of the score: they are the API's fallback, not an input.
 - IS_SAME_COLLECTION flags a sequel or prequel (collections with COLLECTION_SOURCE =
   'collection' only, the TMDb sagas; curated lists such as Criterion are not sagas), so the
   API leaves them out unless the question asks for the saga.
@@ -51,6 +57,8 @@ LNGSOURCEMINVOTES = 10000
 LNGCANDIDATEMINVOTES = 5000
 DBLTOPICMAXSHARE = 0.05
 INTMINSHAREDTOPICS = 3
+INTBACKFILLSHAREDTOPICS = 2
+DBLPLACEWEIGHT = 0.5
 DBLCANDIDATENORMEXP = 0.25
 INTTOPN = 50
 INTTOPTOPICS = 3
@@ -67,11 +75,11 @@ CREATE TABLE {table} (
   `ID_MOVIE_LIKE` int(11) NOT NULL COMMENT 'A film like it (5,000 IMDb votes or more)',
   `SCORE` double NOT NULL COMMENT 'Shared topic weights / (weight sum of the candidate) ^ 0.25; order of the answer',
   `TOPIC_SCORE` double NOT NULL COMMENT 'Raw sum of the weights of the shared topics',
-  `SHARED_TOPIC_COUNT` smallint(6) NOT NULL,
+  `SHARED_TOPIC_COUNT` smallint(6) NOT NULL COMMENT '3 or more first; 2 only to fill the list below them',
   `TOP_TOPIC_IDS` varchar(100) DEFAULT NULL COMMENT 'ID_TOPIC of the 3 shared topics that weigh most, comma separated',
   `IS_SAME_COLLECTION` tinyint(4) NOT NULL DEFAULT 0 COMMENT '1: same TMDb saga (sequel, prequel)',
   `DELETED` int(5) DEFAULT NULL,
-  `DISPLAY_ORDER` int(5) DEFAULT NULL COMMENT 'Rank 1 to 50 by SCORE',
+  `DISPLAY_ORDER` int(5) DEFAULT NULL COMMENT 'Rank 1 to 50: films sharing 3 topics or more by SCORE, then those sharing 2 by SCORE',
   `ID_CREATOR` int(5) DEFAULT NULL,
   `DAT_CREAT` date DEFAULT NULL,
   `ID_OWNER` int(5) DEFAULT NULL,
@@ -86,17 +94,20 @@ CREATE TABLE {table} (
 
 
 def f_movielikecompute(dictmovietopics, setsource, dictmoviecollections=None,
-                       dbltopicmaxshare=DBLTOPICMAXSHARE, intminshared=INTMINSHAREDTOPICS,
-                       dblnormexp=DBLCANDIDATENORMEXP, inttopn=INTTOPN, inttoptopics=INTTOPTOPICS):
+                       setplacetopics=None, dbltopicmaxshare=DBLTOPICMAXSHARE,
+                       intminshared=INTMINSHAREDTOPICS, intbackfill=INTBACKFILLSHAREDTOPICS,
+                       dblplaceweight=DBLPLACEWEIGHT, dblnormexp=DBLCANDIDATENORMEXP, inttopn=INTTOPN, inttoptopics=INTTOPTOPICS):
     """Rank, for each source film, the candidate films that share the most weight of topics.
 
     dictmovietopics: ID_MOVIE -> set of ID_TOPIC, for every film of the candidate pool.
     setsource: the ID_MOVIE that get a ranking (a subset of the pool).
     dictmoviecollections: ID_MOVIE -> set of saga ids, for IS_SAME_COLLECTION.
+    setplacetopics: ID_TOPIC of the place topics, weighted dblplaceweight times their rarity.
     Returns (rows, stats); a row is (ID_MOVIE, ID_MOVIE_LIKE, SCORE, TOPIC_SCORE,
     SHARED_TOPIC_COUNT, TOP_TOPIC_IDS, IS_SAME_COLLECTION, DISPLAY_ORDER).
     """
     dictmoviecollections = dictmoviecollections or {}
+    setplacetopics = setplacetopics or set()
     lstmovies = sorted(dictmovietopics)
     lngpool = len(lstmovies)
     dictindex = {lngid: i for i, lngid in enumerate(lstmovies)}
@@ -119,6 +130,8 @@ def f_movielikecompute(dictmovietopics, setsource, dictmoviecollections=None,
         if lngcount < 2:
             continue
         dictweight[lngtopic] = math.log(lngpool / lngcount)
+        if lngtopic in setplacetopics:
+            dictweight[lngtopic] *= dblplaceweight
         dictposting[lngtopic] = np.asarray(lstidx, dtype=np.int32)
 
     arrweightsum = np.zeros(lngpool, dtype=np.float64)
@@ -130,11 +143,12 @@ def f_movielikecompute(dictmovietopics, setsource, dictmoviecollections=None,
 
     lstrows = []
     lngsourcesranked = 0
+    lngrowsbackfill = 0
     for lngid in sorted(setsource):
         if lngid not in dictindex:
             continue
         setkept = dictkepttopics[lngid]
-        if len(setkept) < intminshared:
+        if len(setkept) < intbackfill:
             continue
         lsttopics = sorted(setkept)
         lstpostings = [dictposting[t] for t in lsttopics]
@@ -146,17 +160,32 @@ def f_movielikecompute(dictmovietopics, setsource, dictmoviecollections=None,
         arrcount = np.bincount(arridx, minlength=lngpool)
         intself = dictindex[lngid]
         arrcount[intself] = 0
-        arrcand = np.nonzero(arrcount >= intminshared)[0]
-        if arrcand.size == 0:
+        # Tier 1: intminshared topics or more. Tier 2 (back-fill): intbackfill topics, only
+        # for the places tier 1 leaves free, and always ranked below tier 1.
+        lstcand = []
+        lstscore = []
+        intfree = inttopn
+        for arrtier in (np.nonzero(arrcount >= intminshared)[0],
+                        np.nonzero((arrcount >= intbackfill) & (arrcount < intminshared))[0]):
+            if intfree <= 0 or arrtier.size == 0:
+                continue
+            arrtierscore = arrraw[arrtier] / np.power(arrweightsum[arrtier], dblnormexp)
+            if arrtier.size > intfree:
+                arrtop = np.argpartition(-arrtierscore, intfree - 1)[:intfree]
+                arrtier = arrtier[arrtop]
+                arrtierscore = arrtierscore[arrtop]
+            lstcand.append(arrtier)
+            lstscore.append(arrtierscore)
+            intfree -= arrtier.size
+        if not lstcand:
             continue
-        arrscore = arrraw[arrcand] / np.power(arrweightsum[arrcand], dblnormexp)
-        if arrcand.size > inttopn:
-            arrtop = np.argpartition(-arrscore, inttopn - 1)[:inttopn]
-            arrcand = arrcand[arrtop]
-            arrscore = arrscore[arrtop]
-        # Highest score first; ties by ID_MOVIE so that two runs give the same order.
+        arrcand = np.concatenate(lstcand)
+        arrscore = np.concatenate(lstscore)
+        arrtier1 = arrcount[arrcand] >= intminshared
+        # Tier 1 first, then highest score; ties by ID_MOVIE so that two runs give the same order.
         arrcandid = np.asarray([lstmovies[i] for i in arrcand], dtype=np.int64)
-        arrorder = np.lexsort((arrcandid, -arrscore))
+        arrorder = np.lexsort((arrcandid, -arrscore, ~arrtier1))
+        lngrowsbackfill += int(np.count_nonzero(~arrtier1))
         setcollections = dictmoviecollections.get(lngid, set())
         lngsourcesranked += 1
         for intrank, intpos in enumerate(arrorder, start=1):
@@ -183,7 +212,9 @@ def f_movielikecompute(dictmovietopics, setsource, dictmoviecollections=None,
         "topics_weighted": len(dictweight),
         "topics_skipped_broad": lngskippedbroad,
         "topic_cap": int(dbltopiccap),
+        "places": len(setplacetopics & dictweight.keys()),
         "rows": len(lstrows),
+        "backfill": lngrowsbackfill,
     }
     return lstrows, dictstats
 
@@ -225,20 +256,29 @@ def f_movielikeload(conn):
         for lngid, lngcollection in curstream:
             if lngid in dictmovietopics:
                 dictmoviecollections.setdefault(lngid, set()).add(lngcollection)
-    return dictmovietopics, setsource, dictmoviecollections
+    setplacetopics = set()
+    with conn.cursor(pymysql.cursors.SSCursor) as curstream:
+        curstream.execute(
+            "SELECT t.ID_TOPIC FROM T_WC_T2S_TOPIC t "
+            "JOIN T_WC_TMDB_KEYWORD k ON k.ID_KEYWORD = t.ID_RECORD AND k.CLASSIFIER_CATEGORY = 'location' "
+            "WHERE t.TOPIC_SOURCE = 'keyword' AND COALESCE(t.DELETED, 0) = 0")
+        for (lngtopic,) in curstream:
+            setplacetopics.add(lngtopic)
+    return dictmovietopics, setsource, dictmoviecollections, setplacetopics
 
 
 def f_movielikebuild(conn, paris_tz):
     """Process 87: compute, write T_WC_T2S_MOVIE_LIKE_BUILD, swap it into place.
     Returns the stats dictionary (with the durations of each step)."""
     dbltstart = time.time()
-    dictmovietopics, setsource, dictmoviecollections = f_movielikeload(conn)
+    dictmovietopics, setsource, dictmoviecollections, setplacetopics = f_movielikeload(conn)
     dblload = time.time() - dbltstart
     print(f"T2S_MOVIE_LIKE: pool {len(dictmovietopics)} films ({LNGCANDIDATEMINVOTES}+ votes), "
           f"{len(setsource)} source films ({LNGSOURCEMINVOTES}+ votes), loaded in {dblload:.1f} s")
 
     dbltstart = time.time()
-    lstrows, dictstats = f_movielikecompute(dictmovietopics, setsource, dictmoviecollections)
+    lstrows, dictstats = f_movielikecompute(dictmovietopics, setsource, dictmoviecollections,
+                                            setplacetopics)
     dictstats["seconds_load"] = round(dblload, 1)
     dictstats["seconds_compute"] = round(time.time() - dbltstart, 1)
     print(f"T2S_MOVIE_LIKE: {dictstats}")

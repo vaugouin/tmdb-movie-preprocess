@@ -2,7 +2,8 @@
 -- 1. run stats (server variable) and table counts;
 -- 2. Inception (27205) and Parasite (496243): top 20, with the three shared topics that weigh most;
 -- 3. where the 2026-12-17 noise films stand for Inception (expected: absent, or far down);
--- 4. top 10 for five films of other kinds: Alien, Amelie, Heat, Spirited Away, Parasite.
+-- 4. top 10 for five films of other kinds: Alien, Amelie, Heat, Spirited Away, Parasite;
+-- 5. the back-fill (films sharing 2 topics) and the place topics that weigh half.
 
 SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -45,3 +46,20 @@ JOIN T_WC_T2S_MOVIE s ON s.ID_MOVIE = l.ID_MOVIE
 JOIN T_WC_T2S_MOVIE m ON m.ID_MOVIE = l.ID_MOVIE_LIKE
 WHERE l.ID_MOVIE IN (348, 194, 949, 129, 496243) AND l.DISPLAY_ORDER <= 10
 ORDER BY FIELD(l.ID_MOVIE, 348, 194, 949, 129, 496243), l.DISPLAY_ORDER;
+
+SELECT '5. Back-fill and place topics' AS SECTION;
+SELECT SUM(SHARED_TOPIC_COUNT >= 3) AS ROWS_3_PLUS, SUM(SHARED_TOPIC_COUNT = 2) AS ROWS_BACKFILL,
+       COUNT(DISTINCT CASE WHEN SHARED_TOPIC_COUNT = 2 THEN ID_MOVIE END) AS SOURCES_WITH_BACKFILL,
+       SUM(DISPLAY_ORDER = 50) AS FULL_LISTS
+FROM T_WC_T2S_MOVIE_LIKE;
+SELECT COUNT(*) AS PLACE_TOPICS,
+       SUM(t.TOPIC_NAME IN ('paris, france', 'los angeles, california')) AS NAMED_FOUND
+FROM T_WC_T2S_TOPIC t
+JOIN T_WC_TMDB_KEYWORD k ON k.ID_KEYWORD = t.ID_RECORD AND k.CLASSIFIER_CATEGORY = 'location'
+WHERE t.TOPIC_SOURCE = 'keyword' AND COALESCE(t.DELETED, 0) = 0;
+SELECT t.TOPIC_NAME, t.MOVIE_COUNT
+FROM T_WC_T2S_TOPIC t
+JOIN T_WC_TMDB_KEYWORD k ON k.ID_KEYWORD = t.ID_RECORD AND k.CLASSIFIER_CATEGORY = 'location'
+WHERE t.TOPIC_SOURCE = 'keyword' AND COALESCE(t.DELETED, 0) = 0
+ORDER BY t.MOVIE_COUNT DESC
+LIMIT 15;

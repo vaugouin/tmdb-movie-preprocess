@@ -4,6 +4,7 @@ No database: a small synthetic pool where the expected order is known by constru
 Run: python test-085-movie-like.py
 """
 
+import math
 import time
 
 import numpy as np
@@ -64,8 +65,42 @@ dictmin = {i: set() for i in range(1, 101)}
 dictmin[1] = {1, 2, 3}
 dictmin[2] = {1, 2}
 dictmin[3] = {1, 2, 3}
+dictmin[4] = {1, 2, 3}
+dictmin[5] = {1, 3}
 lstmin, _ = f_movielikecompute(dictmin, {1})
-check([r[1] for r in lstmin] == [3], f"two shared topics: out; three: in: {lstmin}")
+check([r[1] for r in lstmin][:2] == [3, 4], f"three shared topics come first: {lstmin}")
+check(sorted(r[1] for r in lstmin[2:]) == [2, 5],
+      f"two shared topics fill the list below them: {lstmin}")
+check(all(r[4] == 2 for r in lstmin[2:]) and [r[7] for r in lstmin] == [1, 2, 3, 4],
+      "back-fill rows carry SHARED_TOPIC_COUNT 2 and rank after tier 1")
+lstmin, _ = f_movielikecompute(dictmin, {1}, inttopn=2)
+check([r[1] for r in lstmin] == [3, 4], f"no back-fill when tier 1 fills the list: {lstmin}")
+# A back-fill film never passes a tier-1 film, even with a higher score.
+dictbf = {i: set() for i in range(1, 201)}
+dictbf[1] = {1, 2, 3, 4, 5}
+dictbf[2] = {1, 2, 3} | set(range(100, 150))      # 3 shared, many topics: low score
+dictbf[3] = {4, 5}                                # 2 shared, rare: high score
+dictbf[4] = {4, 5}
+for t in range(100, 150):
+    dictbf[5] |= {t}
+lstbf, _ = f_movielikecompute(dictbf, {1})
+check([r[1] for r in lstbf][0] == 2 and lstbf[1][2] > lstbf[0][2],
+      f"tier 1 stays first even when a back-fill film scores higher: {lstbf}")
+
+# Place topics weigh half.
+dictpl = {i: set() for i in range(1, 101)}
+dictpl[1] = {1, 2, 3, 50, 51}
+dictpl[2] = {1, 2, 3}          # three subjects
+dictpl[3] = {1, 50, 51}        # one subject, two places
+lstpl, _ = f_movielikecompute(dictpl, {1})
+lstpl2, _ = f_movielikecompute(dictpl, {1}, setplacetopics={50, 51})
+dblfull = next(r[3] for r in lstpl if r[1] == 3)
+dblhalf = next(r[3] for r in lstpl2 if r[1] == 3)
+dblexpected = math.log(100 / 3) + math.log(50)          # topic 1, then the two places at half
+check(abs(dblfull - (math.log(100 / 3) + 2 * math.log(50))) < 1e-4 and abs(dblhalf - dblexpected) < 1e-4,
+      f"place topics weigh half: raw {dblfull:.3f} -> {dblhalf:.3f}")
+check(lstpl[0][2] == lstpl[1][2] and lstpl2[0][1] == 2 and lstpl2[0][2] > lstpl2[1][2],
+      f"two places tie with two subjects at full weight, fall behind at half: {lstpl} / {lstpl2}")
 
 # The fourth root: a candidate with few topics no longer beats one that shares more weight.
 dictnorm = {i: set() for i in range(1, 201)}
