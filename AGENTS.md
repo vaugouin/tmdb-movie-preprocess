@@ -34,7 +34,7 @@ Core preprocessing stage of **Cinephile App** (owner `vaugouin`; sibling roster 
 
 ## Pipeline / process steps
 
-**Process selection is the dict `arrprocessscopemain` (or another scope chosen by `TMDB_PREPROCESS_SCOPE`), and execution order is dict insertion order, not numeric order.** The run executes once and exits; scheduling is external. Ordering constraints: 74 after 43 and 9, 10, 29, 31; 78 right after 3 (a topic created or renamed by 3 is translated in the same run); 79 after 3 (3 deletes every link of a topic it rewrites, 79 puts the screenplay links back the same night); 75 after 72; 76 after every T2S copy (4 to 35); 72 and 73 before 71; 71 (image copier) last. Process 60 is not in `main` (own scope and cron). Step 64 never writes a movie signed `COLOR_SOURCE = 'format_line'` or carrying a non-empty Format line: the line always wins.
+**Process selection is the dict `arrprocessscopemain` (or another scope chosen by `TMDB_PREPROCESS_SCOPE`), and execution order is dict insertion order, not numeric order.** The run executes once and exits; scheduling is external. Ordering constraints: 74 after 43 and 9, 10, 29, 31; 78 right after 3 (a topic created or renamed by 3 is translated in the same run); 79 after 3 (3 deletes every link of a topic it rewrites, 79 puts the screenplay links back the same night); 75 after 72; 88 after 6 and before 71; 76 after every T2S copy (4 to 35); 72 and 73 before 71; 71 (image copier) last. Process 60 is not in `main` (own scope and cron). Step 64 never writes a movie signed `COLOR_SOURCE = 'format_line'` or carrying a non-empty Format line: the line always wins.
 
 **⚠ `strdesc` est la variable de boucle du pipeline, ne la masquez pas dans un bloc de processus.** Elle est relue **apres** le bloc (classement des durees, description de la variable serveur du temps ecoule), et une boucle `for ... strdesc in ...` interne survit a sa boucle : le rapport titre alors le processus avec une autre valeur, sans erreur visible. Prefixer les variables de boucle locales par l'entite (`strlocationdesc`).
 
@@ -53,7 +53,7 @@ Core preprocessing stage of **Cinephile App** (owner `vaugouin`; sibling roster 
 
 **Le processus 81 ne remplit que les drapeaux NULL.** `USED_FOR_T2S_TOPIC` et `CLASSIFIER_CATEGORY` poses a la main ou par le passage du 2026-03-25 ne sont jamais reecrits. Un lieu n'est jamais une rubrique (Philippe, 2026-12-12) : le parseur force la decision 0 sur la categorie `location`.
 
-**Les processus 72, 73, 75 et 82 sautent quand wikidata-crawler ecrit les tables Wikidata (-063).** `f_wikidataloadbusy()` lit les variables serveur du crawler ; un saut laisse la table de la veille, ecrit une ligne `<n>: SKIPPED, ...` et sa raison en variable serveur, et n'ecrase pas les comptes du dernier passage reussi. Tout nouveau processus qui lit les tables cibles Wikidata doit passer par cette garde.
+**Les processus 72, 73, 75, 77, 82 et 88 sautent quand wikidata-crawler ecrit les tables Wikidata (-063).** `f_wikidataloadbusy()` lit les variables serveur du crawler ; un saut laisse la table de la veille, ecrit une ligne `<n>: SKIPPED, ...` et sa raison en variable serveur, et n'ecrase pas les comptes du dernier passage reussi. Tout nouveau processus qui lit les tables cibles Wikidata doit passer par cette garde.
 
 ## Database tables
 
@@ -88,7 +88,7 @@ Env vars: `.env.example` and README § Secrets handling. Secrets are never commi
 ---
 
 **Last Updated**: 2026-12-22
-**Current Version**: 1.1.197
+**Current Version**: 1.1.198
 
 ## Backlog (Nestor second-brain)
 

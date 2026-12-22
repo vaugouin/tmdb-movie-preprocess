@@ -3648,6 +3648,16 @@ def f_readwithoutlocking(cursor, strtag):
         print(f"{strtag}: isolation left at default ({type(isolationerror).__name__}: {isolationerror}).")
 
 
+# Languages tried, in this order, to name an item that has no English label. Latin script only: a
+# name the user cannot read is worse than none (step 0f below tells the case). Read by process 73
+# and process 88 (tmdb_preprocess_occupations.py).
+TUPLE_LATIN_LABEL_LANGUAGES = (
+    "mul", "en-gb", "en-us", "en-ca", "fr", "de", "es", "it", "pt", "nl",
+    "sv", "nb", "nn", "da", "fi", "is", "pl", "cs", "sk", "sl", "hr",
+    "ro", "hu", "et", "lv", "lt", "ca", "gl", "eu", "ga", "cy", "sq",
+    "tr", "id", "ms", "vi", "tl", "sw", "af", "eo", "la")
+
+
 def f_buildsourceworktables():
     """Rebuild T_WC_T2S_SOURCE_WORK and its two link tables, in full, in SQL only.
 
@@ -3750,13 +3760,9 @@ def f_buildsourceworktables():
         # 'mul' comes first: Wikidata's multilingual default label, used for names that
         # are the same across languages; an item labelled in 'mul' may carry no 'en' at
         # all. Same in the French name, right after 'fr'.
-        arrlabelfallback = ("mul", "en-gb", "en-us", "en-ca", "fr", "de", "es", "it", "pt", "nl",
-                            "sv", "nb", "nn", "da", "fi", "is", "pl", "cs", "sk", "sl", "hr",
-                            "ro", "hu", "et", "lv", "lt", "ca", "gl", "eu", "ga", "cy", "sq",
-                            "tr", "id", "ms", "vi", "tl", "sw", "af", "eo", "la")
         strfallback = ",\n".join(
             f"      JSON_UNQUOTE(JSON_EXTRACT({a}.LABELS_JSON, '$.\"{l}\"'))"
-            for a in ("wi", "wm", "ws") for l in arrlabelfallback)
+            for a in ("wi", "wm", "ws") for l in TUPLE_LATIN_LABEL_LANGUAGES)
         _f_sourceworkstep(cursor, "0f. UPDATE names and description", (
             "UPDATE tmp_source_work s\n"
             "LEFT JOIN T_WC_T2S_MOVIE tm ON tm.ID_MOVIE = s.ID_MOVIE\n"
