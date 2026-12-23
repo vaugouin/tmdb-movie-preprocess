@@ -12,6 +12,7 @@ SELECT VAR_NAME, VAR_VALUE, TIM_UPDATED
 FROM T_WC_SERVER_VARIABLE
 WHERE VAR_NAME IN ('strtmdbmoviepreprocessstartdatetime', 'strtmdbmoviepreprocessenddatetime',
                    'strtmdbmoviepreprocessprocessesexecuted', 'strtmdbmoviepreprocesstotalruntime',
+                   'strtmdbmoviepreprocessprocessesexecutedprevious', 'strtmdbmoviepreprocesstotalruntimeprevious',
                    'strtmdbmoviepreprocesscurrentsubprocess', 'strtmdbmoviepreprocesspagedetailserror',
                    'strtmdbmoviepreprocesstopictwinsummary', 'strtmdbmoviepreprocesstopictwinskipreason')
 ORDER BY VAR_NAME;
