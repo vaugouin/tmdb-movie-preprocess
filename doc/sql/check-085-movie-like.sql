@@ -63,3 +63,18 @@ JOIN T_WC_TMDB_KEYWORD k ON k.ID_KEYWORD = t.ID_RECORD AND k.CLASSIFIER_CATEGORY
 WHERE t.TOPIC_SOURCE = 'keyword' AND COALESCE(t.DELETED, 0) = 0
 ORDER BY t.MOVIE_COUNT DESC
 LIMIT 15;
+
+-- 6. The topic factors of process 87, as its loader reads them: keyword categories
+-- location and relationship at half, production_meta dropped, six plot devices at half.
+SELECT '6. Topic factors (half weight, dropped)' AS SECTION;
+SELECT COALESCE(k.CLASSIFIER_CATEGORY, 'plot device') AS FACTOR_CLASS, COUNT(*) AS TOPICS,
+       SUM(t.MOVIE_COUNT) AS MOVIE_LINKS,
+       SUBSTRING_INDEX(GROUP_CONCAT(t.TOPIC_NAME ORDER BY t.MOVIE_COUNT DESC SEPARATOR ', '), ', ', 8) AS MOST_COMMON
+FROM T_WC_T2S_TOPIC t
+LEFT JOIN T_WC_TMDB_KEYWORD k ON t.TOPIC_SOURCE = 'keyword' AND k.ID_KEYWORD = t.ID_RECORD
+     AND k.CLASSIFIER_CATEGORY IN ('location', 'relationship', 'production_meta')
+WHERE COALESCE(t.DELETED, 0) = 0
+  AND (k.ID_KEYWORD IS NOT NULL
+       OR t.TOPIC_NAME IN ('kidnapping', 'car accident', 'rescue', 'mission', 'death', 'airplane'))
+GROUP BY FACTOR_CLASS
+ORDER BY TOPICS DESC;

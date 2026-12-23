@@ -37,6 +37,18 @@ The choices below, and why (Philippe, 2026-12-17 and 2026-12-19):
 - Place topics (keywords classified "location": "paris, france", "los angeles,
   california") weigh half: a setting is not what a film is about, and at full weight they
   filled the tail of Inception's list (Taken, The Spy Who Dumped Me) and Amelie's.
+- Family ties (keywords classified "relationship": family, father daughter relationship,
+  sibling relationship) and a short list of plot devices (TUPPLOTDEVICES: kidnapping, car
+  accident, rescue, mission, death, airplane) also weigh half. They are rare (kidnapping,
+  the most common, is on 1.9 % of the pool on 2026-12-23), so their rarity weight is high,
+  yet they say little about what a film is: they brought Boxing Helena, Nancy Drew and
+  Jurassic Park III next to Inception, Mortal World next to Parasite, Armageddon and The
+  Little Mermaid next to Amelie. A tighter share cap does not catch them: at 2 % kidnapping
+  and family still pass, at 1 % magic, anime and romance go too, and they make Spirited
+  Away's list good. Hence a rule by kind, not by frequency.
+- Production facts (keywords classified "production_meta": based on true story, remake,
+  based on comic, aftercreditsstinger) are dropped: they describe how a film was made, not
+  what it is about.
 - TMDb's recommendations stay out of the score: they are the API's fallback, not an input.
 - IS_SAME_COLLECTION flags a sequel or prequel (collections with COLLECTION_SOURCE =
   'collection' only, the TMDb sagas; curated lists such as Criterion are not sagas), so the
@@ -59,6 +71,10 @@ DBLTOPICMAXSHARE = 0.05
 INTMINSHAREDTOPICS = 3
 INTBACKFILLSHAREDTOPICS = 2
 DBLPLACEWEIGHT = 0.5
+# Topic weight factor by keyword category (T_WC_TMDB_KEYWORD.CLASSIFIER_CATEGORY); 0 drops it.
+DICTCATEGORYFACTOR = {"location": DBLPLACEWEIGHT, "relationship": 0.5, "production_meta": 0.0}
+DBLPLOTDEVICEWEIGHT = 0.5
+TUPPLOTDEVICES = ("kidnapping", "car accident", "rescue", "mission", "death", "airplane")
 DBLCANDIDATENORMEXP = 0.25
 INTTOPN = 50
 INTTOPTOPICS = 3
@@ -94,7 +110,7 @@ CREATE TABLE {table} (
 
 
 def f_movielikecompute(dictmovietopics, setsource, dictmoviecollections=None,
-                       setplacetopics=None, dbltopicmaxshare=DBLTOPICMAXSHARE,
+                       setplacetopics=None, dicttopicfactor=None, dbltopicmaxshare=DBLTOPICMAXSHARE,
                        intminshared=INTMINSHAREDTOPICS, intbackfill=INTBACKFILLSHAREDTOPICS,
                        dblplaceweight=DBLPLACEWEIGHT, dblnormexp=DBLCANDIDATENORMEXP, inttopn=INTTOPN, inttoptopics=INTTOPTOPICS):
     """Rank, for each source film, the candidate films that share the most weight of topics.
@@ -103,11 +119,15 @@ def f_movielikecompute(dictmovietopics, setsource, dictmoviecollections=None,
     setsource: the ID_MOVIE that get a ranking (a subset of the pool).
     dictmoviecollections: ID_MOVIE -> set of saga ids, for IS_SAME_COLLECTION.
     setplacetopics: ID_TOPIC of the place topics, weighted dblplaceweight times their rarity.
+    dicttopicfactor: ID_TOPIC -> factor applied to the rarity weight (0 drops the topic);
+    it takes precedence over setplacetopics for a topic found in both.
     Returns (rows, stats); a row is (ID_MOVIE, ID_MOVIE_LIKE, SCORE, TOPIC_SCORE,
     SHARED_TOPIC_COUNT, TOP_TOPIC_IDS, IS_SAME_COLLECTION, DISPLAY_ORDER).
     """
     dictmoviecollections = dictmoviecollections or {}
     setplacetopics = setplacetopics or set()
+    dictfactor = {t: dblplaceweight for t in setplacetopics}
+    dictfactor.update(dicttopicfactor or {})
     lstmovies = sorted(dictmovietopics)
     lngpool = len(lstmovies)
     dictindex = {lngid: i for i, lngid in enumerate(lstmovies)}
@@ -122,6 +142,8 @@ def f_movielikecompute(dictmovietopics, setsource, dictmoviecollections=None,
     dictweight = {}
     dictposting = {}
     lngskippedbroad = 0
+    lngdropped = 0
+    lnghalved = 0
     for lngtopic, lstidx in dicttopicmovies.items():
         lngcount = len(lstidx)
         if lngcount > dbltopiccap:
@@ -129,9 +151,13 @@ def f_movielikecompute(dictmovietopics, setsource, dictmoviecollections=None,
             continue
         if lngcount < 2:
             continue
-        dictweight[lngtopic] = math.log(lngpool / lngcount)
-        if lngtopic in setplacetopics:
-            dictweight[lngtopic] *= dblplaceweight
+        dblfactor = dictfactor.get(lngtopic, 1.0)
+        if dblfactor <= 0:
+            lngdropped += 1
+            continue
+        if dblfactor < 1:
+            lnghalved += 1
+        dictweight[lngtopic] = math.log(lngpool / lngcount) * dblfactor
         dictposting[lngtopic] = np.asarray(lstidx, dtype=np.int32)
 
     arrweightsum = np.zeros(lngpool, dtype=np.float64)
@@ -211,8 +237,8 @@ def f_movielikecompute(dictmovietopics, setsource, dictmoviecollections=None,
         "topics": len(dicttopicmovies),
         "topics_weighted": len(dictweight),
         "topics_skipped_broad": lngskippedbroad,
-        "topic_cap": int(dbltopiccap),
-        "places": len(setplacetopics & dictweight.keys()),
+        "dropped": lngdropped,
+        "reduced": lnghalved,
         "rows": len(lstrows),
         "backfill": lngrowsbackfill,
     }
@@ -256,29 +282,35 @@ def f_movielikeload(conn):
         for lngid, lngcollection in curstream:
             if lngid in dictmovietopics:
                 dictmoviecollections.setdefault(lngid, set()).add(lngcollection)
-    setplacetopics = set()
+    # Weight factor per topic: by keyword category, and the plot devices by name (any topic
+    # source). A category factor wins over the plot-device one, so a dropped topic stays out.
+    dicttopicfactor = {}
+    strcategories = ", ".join(["%s"] * len(DICTCATEGORYFACTOR))
+    strdevices = ", ".join(["%s"] * len(TUPPLOTDEVICES))
     with conn.cursor(pymysql.cursors.SSCursor) as curstream:
         curstream.execute(
-            "SELECT t.ID_TOPIC FROM T_WC_T2S_TOPIC t "
-            "JOIN T_WC_TMDB_KEYWORD k ON k.ID_KEYWORD = t.ID_RECORD AND k.CLASSIFIER_CATEGORY = 'location' "
-            "WHERE t.TOPIC_SOURCE = 'keyword' AND COALESCE(t.DELETED, 0) = 0")
-        for (lngtopic,) in curstream:
-            setplacetopics.add(lngtopic)
-    return dictmovietopics, setsource, dictmoviecollections, setplacetopics
+            "SELECT t.ID_TOPIC, k.CLASSIFIER_CATEGORY FROM T_WC_T2S_TOPIC t "
+            "LEFT JOIN T_WC_TMDB_KEYWORD k ON t.TOPIC_SOURCE = 'keyword' AND k.ID_KEYWORD = t.ID_RECORD "
+            f"AND k.CLASSIFIER_CATEGORY IN ({strcategories}) "
+            f"WHERE COALESCE(t.DELETED, 0) = 0 AND (k.ID_KEYWORD IS NOT NULL OR t.TOPIC_NAME IN ({strdevices}))",
+            tuple(DICTCATEGORYFACTOR) + TUPPLOTDEVICES)
+        for lngtopic, strcategory in curstream:
+            dicttopicfactor[lngtopic] = DICTCATEGORYFACTOR.get(strcategory, DBLPLOTDEVICEWEIGHT)
+    return dictmovietopics, setsource, dictmoviecollections, dicttopicfactor
 
 
 def f_movielikebuild(conn, paris_tz):
     """Process 87: compute, write T_WC_T2S_MOVIE_LIKE_BUILD, swap it into place.
     Returns the stats dictionary (with the durations of each step)."""
     dbltstart = time.time()
-    dictmovietopics, setsource, dictmoviecollections, setplacetopics = f_movielikeload(conn)
+    dictmovietopics, setsource, dictmoviecollections, dicttopicfactor = f_movielikeload(conn)
     dblload = time.time() - dbltstart
     print(f"T2S_MOVIE_LIKE: pool {len(dictmovietopics)} films ({LNGCANDIDATEMINVOTES}+ votes), "
           f"{len(setsource)} source films ({LNGSOURCEMINVOTES}+ votes), loaded in {dblload:.1f} s")
 
     dbltstart = time.time()
     lstrows, dictstats = f_movielikecompute(dictmovietopics, setsource, dictmoviecollections,
-                                            setplacetopics)
+                                            dicttopicfactor=dicttopicfactor)
     dictstats["seconds_load"] = round(dblload, 1)
     dictstats["seconds_compute"] = round(time.time() - dbltstart, 1)
     print(f"T2S_MOVIE_LIKE: {dictstats}")

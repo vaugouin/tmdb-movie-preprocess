@@ -1,0 +1,127 @@
+-- check-085-generic-topics.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-23 15:47:12 +0100
+--
++------------------+
+| SECTION          |
++------------------+
+| 1. Pool and caps |
++------------------+
++-------+-----------+-----------+-----------+-----------+-----------+
+| POOL  | CAP_5_PCT | CAP_4_PCT | CAP_3_PCT | CAP_2_PCT | LIKE_ROWS |
++-------+-----------+-----------+-----------+-----------+-----------+
+| 20635 |      1032 |       825 |       619 |       413 |    421242 |
++-------+-----------+-----------+-----------+-----------+-----------+
++-----------------------------------------+
+| SECTION                                 |
++-----------------------------------------+
+| 2. The generic topics seen in the lists |
++-----------------------------------------+
++----------+------------------------------+--------------+------------+----------+--------+-----------+
+| ID_TOPIC | TOPIC_NAME                   | TOPIC_SOURCE | POOL_COUNT | PCT_POOL | WEIGHT | TOP3_ROWS |
++----------+------------------------------+--------------+------------+----------+--------+-----------+
+|    18799 | kidnapping                   | keyword      |        391 |     1.89 |   3.97 |      4506 |
+|    19069 | family                       | keyword      |        383 |     1.86 |   3.99 |      3720 |
+|    18016 | dark comedy                  | keyword      |        370 |     1.79 |   4.02 |      3566 |
+|    19079 | death                        | keyword      |        308 |     1.49 |   4.20 |      2532 |
+|    18090 | romance                      | keyword      |        250 |     1.21 |   4.41 |      1748 |
+|    18500 | father daughter relationship | keyword      |        246 |     1.19 |   4.43 |      1704 |
+|    18815 | magic                        | keyword      |        243 |     1.18 |   4.44 |      3551 |
+|    18099 | anime                        | keyword      |        236 |     1.14 |   4.47 |      3986 |
+|    19028 | car accident                 | keyword      |        199 |     0.96 |   4.64 |         0 |
+|    19864 | spy                          | keyword      |        195 |     0.94 |   4.66 |         0 |
+|    18957 | heist                        | keyword      |        193 |     0.94 |   4.67 |         0 |
+|    18735 | robbery                      | keyword      |        183 |     0.89 |   4.73 |         0 |
+|    18959 | betrayal                     | keyword      |        182 |     0.88 |   4.73 |         0 |
+|    18703 | love triangle                | keyword      |        165 |     0.80 |   4.83 |         0 |
+|    18882 | daughter                     | keyword      |        160 |     0.78 |   4.86 |         0 |
+|    18786 | dreams                       | keyword      |        140 |     0.68 |   4.99 |         0 |
+|    18862 | airplane                     | keyword      |        133 |     0.64 |   5.04 |         0 |
+|    18958 | rescue                       | keyword      |        115 |     0.56 |   5.19 |         0 |
+|    19321 | manipulation                 | keyword      |         64 |     0.31 |   5.78 |         0 |
+|    18989 | memory                       | keyword      |         63 |     0.31 |   5.79 |         0 |
+|    19441 | mission                      | keyword      |         54 |     0.26 |   5.95 |         0 |
+|    19391 | birthday party               | keyword      |         37 |     0.18 |   6.32 |         0 |
+|    23042 | crime family                 | keyword      |         24 |     0.12 |   6.76 |         0 |
++----------+------------------------------+--------------+------------+----------+--------+-----------+
++-----------------------------------------------------------------+
+| SECTION                                                         |
++-----------------------------------------------------------------+
+| 3. The 50 most common topics still weighted (under the 5 % cap) |
++-----------------------------------------------------------------+
++----------+---------------------------+--------------+------------+----------+--------+-----------+--------------------+
+| ID_TOPIC | TOPIC_NAME                | TOPIC_SOURCE | POOL_COUNT | PCT_POOL | WEIGHT | TOP3_ROWS | KEYWORD_CATEGORY   |
++----------+---------------------------+--------------+------------+----------+--------+-----------+--------------------+
+|    18014 | based on true story       | keyword      |        997 |     4.83 |   3.03 |     18308 | production_meta    |
+|    18938 | revenge                   | keyword      |        812 |     3.94 |   3.24 |     10905 | emotion_psychology |
+|    17939 | new york city             | keyword      |        750 |     3.63 |   3.31 |      9849 | other              |
+|    18013 | biography                 | keyword      |        624 |     3.02 |   3.50 |     11230 | other              |
+|    18897 | friendship                | keyword      |        594 |     2.88 |   3.55 |      7191 | relationship       |
+|    18929 | love                      | keyword      |        514 |     2.49 |   3.69 |      6039 | emotion_psychology |
+|    21956 | remake                    | keyword      |        488 |     2.36 |   3.74 |      4905 | production_meta    |
+|    25250 | aftercreditsstinger       | keyword      |        477 |     2.31 |   3.77 |      5863 | other              |
+|    18093 | serial killer             | keyword      |        459 |     2.22 |   3.81 |      7569 | job_occupation     |
+|    23876 | lgbt                      | keyword      |        446 |     2.16 |   3.83 |      7008 | other              |
+|    18017 | coming of age             | keyword      |        429 |     2.08 |   3.87 |      6171 | genre              |
+|    18902 | police                    | keyword      |        415 |     2.01 |   3.91 |      5389 | job_occupation     |
+|    22620 | los angeles, california   | keyword      |        407 |     1.97 |   3.93 |      3643 | location           |
+|    18010 | martial arts              | keyword      |        405 |     1.96 |   3.93 |      6466 | sport              |
+|    18898 | sports                    | keyword      |        394 |     1.91 |   3.96 |      7741 | other              |
+|    30854 | 3d animation              | keyword      |        392 |     1.90 |   3.96 |      8515 | other              |
+|    18098 | christmas                 | keyword      |        391 |     1.89 |   3.97 |      7247 | event              |
+|    18799 | kidnapping                | keyword      |        391 |     1.89 |   3.97 |      4506 | crime              |
+|    17951 | world war ii              | keyword      |        390 |     1.89 |   3.97 |      8107 | historical_event   |
+|    18757 | parent child relationship | keyword      |        389 |     1.89 |   3.97 |      4286 | relationship       |
+|    19069 | family                    | keyword      |        383 |     1.86 |   3.99 |      3720 | relationship       |
+|    18909 | high school               | keyword      |        376 |     1.82 |   4.01 |      6090 | other              |
+|    18933 | based on comic            | keyword      |        375 |     1.82 |   4.01 |      7809 | production_meta    |
+|    19695 | london, england           | keyword      |        371 |     1.80 |   4.02 |      2545 | location           |
+|    18016 | dark comedy               | keyword      |        370 |     1.79 |   4.02 |      3566 | genre              |
+|    18849 | halloween                 | keyword      |        369 |     1.79 |   4.02 |      6189 | event              |
+|    18445 | husband wife relationship | keyword      |        357 |     1.73 |   4.06 |      3863 | relationship       |
+|    19182 | gay theme                 | keyword      |        356 |     1.73 |   4.06 |      6569 | other              |
+|    18712 | sibling relationship      | keyword      |        350 |     1.70 |   4.08 |      3678 | relationship       |
+|    18842 | gangster                  | keyword      |        333 |     1.61 |   4.13 |      4866 | job_occupation     |
+|    18711 | prison                    | keyword      |        329 |     1.59 |   4.14 |      4031 | object             |
+|    19690 | paris, france             | keyword      |        329 |     1.59 |   4.14 |      2209 | location           |
+|    19055 | drugs                     | keyword      |        328 |     1.59 |   4.14 |      3948 | other              |
+|    18932 | superhero                 | keyword      |        325 |     1.57 |   4.15 |      9393 | job_occupation     |
+|    18085 | dystopia                  | keyword      |        319 |     1.55 |   4.17 |      6082 | theme              |
+|    18737 | loss of loved one         | keyword      |        317 |     1.54 |   4.18 |      3379 | other              |
+|    19079 | death                     | keyword      |        308 |     1.49 |   4.20 |      2532 | other              |
+|    18970 | survival                  | keyword      |        307 |     1.49 |   4.21 |      4075 | theme              |
+|    18771 | small town                | keyword      |        302 |     1.46 |   4.22 |      2421 | other              |
+|    18705 | suicide                   | keyword      |        296 |     1.43 |   4.24 |      2501 | medical_health     |
+|    19153 | father son relationship   | keyword      |        295 |     1.43 |   4.25 |      2517 | relationship       |
+|    17978 | 19th century              | keyword      |        293 |     1.42 |   4.25 |      3300 | historical_period  |
+|    18952 | alien                     | keyword      |        288 |     1.40 |   4.27 |      5133 | character_type     |
+|    18963 | based on play or musical  | keyword      |        282 |     1.37 |   4.29 |      2233 | production_meta    |
+|    18762 | 1970s                     | keyword      |        279 |     1.35 |   4.30 |      3270 | historical_period  |
+|    20661 | villain                   | keyword      |        279 |     1.35 |   4.30 |      6096 | character_type     |
+|    18904 | supernatural              | keyword      |        277 |     1.34 |   4.31 |      3926 | religion_mythology |
+|    22311 | shootout                  | keyword      |        277 |     1.34 |   4.31 |      3808 | other              |
+|    18945 | grief                     | keyword      |        273 |     1.32 |   4.33 |      2708 | emotion_psychology |
+|    18738 | detective                 | keyword      |        271 |     1.31 |   4.33 |      3918 | job_occupation     |
++----------+---------------------------+--------------+------------+----------+--------+-----------+--------------------+
++-------------------------------------------------+
+| SECTION                                         |
++-------------------------------------------------+
+| 4. The topics skipped today (above the 5 % cap) |
++-------------------------------------------------+
++------------------------+--------------+------------+----------+
+| TOPIC_NAME             | TOPIC_SOURCE | POOL_COUNT | PCT_POOL |
++------------------------+--------------+------------+----------+
+| based on novel or book | keyword      |       2031 |     9.84 |
+| sequel                 | keyword      |       1224 |     5.93 |
+| murder                 | keyword      |       1217 |     5.90 |
+| woman director         | keyword      |       1135 |     5.50 |
++------------------------+--------------+------------+----------+
++-------------------------------------------------------+
+| SECTION                                               |
++-------------------------------------------------------+
+| 5. Topics a tighter cap would add to the skipped ones |
++-------------------------------------------------------+
++--------------+--------------+--------------+--------------+
+| NEW_AT_4_PCT | NEW_AT_3_PCT | NEW_AT_2_PCT | NEW_AT_1_PCT |
++--------------+--------------+--------------+--------------+
+|            1 |            4 |           12 |           80 |
++--------------+--------------+--------------+--------------+

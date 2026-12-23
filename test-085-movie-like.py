@@ -102,6 +102,15 @@ check(abs(dblfull - (math.log(100 / 3) + 2 * math.log(50))) < 1e-4 and abs(dblha
 check(lstpl[0][2] == lstpl[1][2] and lstpl2[0][1] == 2 and lstpl2[0][2] > lstpl2[1][2],
       f"two places tie with two subjects at full weight, fall behind at half: {lstpl} / {lstpl2}")
 
+# Topic factors: 0 drops a topic, 0.5 halves it, and the factor map wins over setplacetopics.
+lstfa, dictfa = f_movielikecompute(dictpl, {1}, dicttopicfactor={50: 0.0, 51: 0.0})
+check(all(r[1] != 3 for r in lstfa) and dictfa["dropped"] == 2 and dictfa["reduced"] == 0,
+      f"dropped topics link nothing: film 3 keeps one subject only: {lstfa} {dictfa}")
+lstfb, dictfb = f_movielikecompute(dictpl, {1}, dicttopicfactor={50: 0.5, 51: 0.5})
+check(lstfb == lstpl2 and dictfb["reduced"] == 2, "factor 0.5 gives the same rows as setplacetopics")
+lstfc, _ = f_movielikecompute(dictpl, {1}, setplacetopics={50, 51}, dicttopicfactor={50: 1.0, 51: 1.0})
+check(lstfc == lstpl, "the factor map takes precedence over setplacetopics")
+
 # The fourth root: a candidate with few topics no longer beats one that shares more weight.
 dictnorm = {i: set() for i in range(1, 201)}
 dictnorm[1] = set(range(1, 11))
