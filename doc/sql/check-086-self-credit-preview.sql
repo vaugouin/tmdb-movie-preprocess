@@ -7,9 +7,9 @@
 -- API's guard, hence a stored column computed once here.
 -- Expression tested (the same as in migration-086-self-credit.sql):
 --   cast credit AND (exactly Self / Himself / Herself
---                    OR contains "archive footage" (case-insensitive)
---                    OR starts with Self / Himself / Herself followed by "(", "/", ",", an en dash,
---                       or a hyphen followed by a space)
+--                    OR contains "archive footage" or "archival footage" (case-insensitive)
+--                    OR starts with Self / Himself / Herself followed by "(", "/", ",", ":", "&",
+--                       "[", an en or em dash, or a hyphen followed by a space or "(")
 -- "Self-Defense Instructor" (hyphen glued to a word) is not a self credit and must stay 0.
 -- Read-only.
 
@@ -18,8 +18,8 @@
 SELECT COUNT(*) AS CAST_ROWS,
        SUM(CAST_CHARACTER IN ('Self', 'Himself', 'Herself', '(archive footage)', 'Self (archive footage)', 'Self (archive footage) (uncredited)', 'Self (uncredited)')) AS OLD_LIST,
        SUM(CAST_CHARACTER IN ('Self', 'Himself', 'Herself')
-           OR CAST_CHARACTER LIKE '%archive footage%'
-           OR CAST_CHARACTER REGEXP '^(self|himself|herself)[[:space:]]*([(/,]|–|-[[:space:]])') AS NEW_EXPRESSION,
+           OR CAST_CHARACTER LIKE '%archive footage%' OR CAST_CHARACTER LIKE '%archival footage%'
+           OR CAST_CHARACTER REGEXP '^(self|himself|herself)[[:space:]]*([(/,:&\\[]|\\x{2013}|\\x{2014}|-[[:space:](])') AS NEW_EXPRESSION,
        SUM(CAST_CHARACTER IS NULL) AS NULL_CHARACTER,
        SUM(CAST_CHARACTER = '') AS EMPTY_CHARACTER
 FROM T_WC_T2S_PERSON_MOVIE
@@ -30,8 +30,8 @@ SELECT CAST_CHARACTER, COUNT(*) AS N
 FROM T_WC_T2S_PERSON_MOVIE
 WHERE CREDIT_TYPE = 'cast'
   AND (CAST_CHARACTER IN ('Self', 'Himself', 'Herself')
-       OR CAST_CHARACTER LIKE '%archive footage%'
-       OR CAST_CHARACTER REGEXP '^(self|himself|herself)[[:space:]]*([(/,]|–|-[[:space:]])')
+       OR CAST_CHARACTER LIKE '%archive footage%' OR CAST_CHARACTER LIKE '%archival footage%'
+       OR CAST_CHARACTER REGEXP '^(self|himself|herself)[[:space:]]*([(/,:&\\[]|\\x{2013}|\\x{2014}|-[[:space:](])')
   AND CAST_CHARACTER NOT IN ('Self', 'Himself', 'Herself', '(archive footage)', 'Self (archive footage)', 'Self (archive footage) (uncredited)', 'Self (uncredited)')
 GROUP BY CAST_CHARACTER ORDER BY N DESC LIMIT 60;
 
@@ -41,8 +41,8 @@ FROM T_WC_T2S_PERSON_MOVIE
 WHERE CREDIT_TYPE = 'cast'
   AND CAST_CHARACTER IN ('Self', 'Himself', 'Herself', '(archive footage)', 'Self (archive footage)', 'Self (archive footage) (uncredited)', 'Self (uncredited)')
   AND NOT (CAST_CHARACTER IN ('Self', 'Himself', 'Herself')
-           OR CAST_CHARACTER LIKE '%archive footage%'
-           OR CAST_CHARACTER REGEXP '^(self|himself|herself)[[:space:]]*([(/,]|–|-[[:space:]])')
+           OR CAST_CHARACTER LIKE '%archive footage%' OR CAST_CHARACTER LIKE '%archival footage%'
+           OR CAST_CHARACTER REGEXP '^(self|himself|herself)[[:space:]]*([(/,:&\\[]|\\x{2013}|\\x{2014}|-[[:space:](])')
 GROUP BY CAST_CHARACTER;
 
 -- 4. Starts with self / himself / herself and kept: the false positives avoided, and what is missed.
@@ -51,8 +51,8 @@ FROM T_WC_T2S_PERSON_MOVIE
 WHERE CREDIT_TYPE = 'cast'
   AND CAST_CHARACTER REGEXP '^(self|himself|herself)'
   AND NOT (CAST_CHARACTER IN ('Self', 'Himself', 'Herself')
-           OR CAST_CHARACTER LIKE '%archive footage%'
-           OR CAST_CHARACTER REGEXP '^(self|himself|herself)[[:space:]]*([(/,]|–|-[[:space:]])')
+           OR CAST_CHARACTER LIKE '%archive footage%' OR CAST_CHARACTER LIKE '%archival footage%'
+           OR CAST_CHARACTER REGEXP '^(self|himself|herself)[[:space:]]*([(/,:&\\[]|\\x{2013}|\\x{2014}|-[[:space:](])')
 GROUP BY CAST_CHARACTER ORDER BY N DESC LIMIT 40;
 
 -- 5. The "Self / <role>" credits the expression drops, to judge the slash: a host or a cameo is a
