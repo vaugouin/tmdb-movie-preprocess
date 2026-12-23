@@ -1,0 +1,24 @@
+-- check-086-self-credit-after.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-23 23:48:10 +0100
+--
++----------------+------------+------+-----+---------+------------------+
+| Field          | Type       | Null | Key | Default | Extra            |
++----------------+------------+------+-----+---------+------------------+
+| IS_SELF_CREDIT | tinyint(1) | YES  |     | NULL    | STORED GENERATED |
++----------------+------------+------+-----+---------+------------------+
++-------------+----------------+---------+
+| CREDIT_TYPE | IS_SELF_CREDIT | N       |
++-------------+----------------+---------+
+| cast        |              0 | 3266418 |
+| cast        |              1 |  227038 |
+| crew        |              0 | 2215203 |
++-------------+----------------+---------+
++----------+-----------------------+--------------+--------------------------------+
+| ID_MOVIE | MOVIE_TITLE           | RELEASE_YEAR | CAST_CHARACTER                 |
++----------+-----------------------+--------------+--------------------------------+
+|      488 | The African Queen     |         1952 | Charlie Allnut                 |
+|    34689 | The Barefoot Contessa |         1954 | Harry Dawes                    |
+|    10178 | The Caine Mutiny      |         1954 | Lt. Cmdr. Philip Francis Queeg |
+|     5996 | We're No Angels       |         1955 | Joseph                         |
+|    63618 | The Left Hand of God  |         1955 | James 'Jim' Carmody            |
++----------+-----------------------+--------------+--------------------------------+
