@@ -1,0 +1,184 @@
+-- check-086-self-credit-preview.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-23 23:25:01 +0100
+--
++-----------+----------+----------------+----------------+-----------------+
+| CAST_ROWS | OLD_LIST | NEW_EXPRESSION | NULL_CHARACTER | EMPTY_CHARACTER |
++-----------+----------+----------------+----------------+-----------------+
+|   3493456 |   192426 |         227038 |              0 |          636355 |
++-----------+----------+----------------+----------------+-----------------+
++-------------------------------------+------+
+| CAST_CHARACTER                      | N    |
++-------------------------------------+------+
+| Self - Host                         | 1222 |
+| Self - Narrator (voice)             | 1217 |
+| Self - Interviewee                  |  814 |
+| Self (voice)                        |  700 |
+| Self - Performer                    |  670 |
+| Himself (Archive Footage)           |  516 |
+| Self - Narrator                     |  514 |
+| Self - Presenter                    |  462 |
+| (archive footage) (uncredited)      |  428 |
+| Archive Footage                     |  345 |
+| Self (archive)                      |  345 |
+| Self - Politician (archive footage) |  340 |
+| Self - Commentator                  |  296 |
+| Self - Actor                        |  293 |
+| Self - Filmmaker                    |  282 |
+| Self (archival footage)             |  270 |
+| Self - Conductor                    |  250 |
+| Self - Guest                        |  245 |
+| Self - Actress                      |  173 |
+| Self - Dancer                       |  171 |
+| Self - Director                     |  157 |
+| Self - Drums                        |  148 |
+| Self - Filmmaker (archive footage)  |  144 |
+| Self - Musician                     |  143 |
+| Self - Actor (archive footage)      |  142 |
+| Self - Guitar                       |  139 |
+| Himself (uncredited)                |  136 |
+| Self - Vocals                       |  130 |
+| Self - Writer                       |  123 |
+| Self - Singer                       |  122 |
+| Herself (archive footage)           |  113 |
+| Self - Audience Member              |  112 |
+| Self - Producer                     |  104 |
+| Self - (Archive Footage)            |  100 |
+| Self - Bass                         |  100 |
+| Self - Actress (archive footage)    |   94 |
+| Self - Interviewer                  |   93 |
+| Self - Impersonator (voices)        |   92 |
+| Self - Comedian                     |   89 |
+| Self - Contestant (archive footage) |   87 |
+| Self : Guest                        |   84 |
+| Self - Special Guest                |   78 |
+| Self / Narrator                     |   74 |
+| Himself - Presenter                 |   74 |
+| Self - Musical Guest                |   74 |
+| Himself - Host                      |   73 |
+| Self - Choir Member                 |   72 |
+| Self - Audience Member (uncredited) |   71 |
+| Various (archive footage)           |   71 |
+| Self (voice) (archive footage)      |   67 |
+| Self - Keyboards                    |   66 |
+| Self - Roaster                      |   64 |
+| Himself - Narrator                  |   64 |
+| Self - Musician (archive footage)   |   61 |
+| Self (Archival)                     |   59 |
+| Herself (uncredited)                |   57 |
+| Self - Reader: The Constitution     |   56 |
+| Himself (voice)                     |   54 |
+| Self - Speakerröst                  |   54 |
+| Self - Writer (archive footage)     |   53 |
++-------------------------------------+------+
++---------------------------------------------------------------------------------------+---+
+| CAST_CHARACTER                                                                        | N |
++---------------------------------------------------------------------------------------+---+
+| Self-Interviewee                                                                      | 9 |
+| self-narrator                                                                         | 4 |
+| Self-Defense Force Commander                                                          | 3 |
+| Self Tape Audition                                                                    | 3 |
+| Self-Narrator (Voice)                                                                 | 2 |
+| Self Narrator                                                                         | 2 |
+| Himself in "Fugly Title Song"                                                         | 2 |
+| Selfie Girl                                                                           | 2 |
+| Self-Defense Force General                                                            | 2 |
+| Self and Narrator                                                                     | 2 |
+| Self -Director                                                                        | 2 |
+| Self-Historian                                                                        | 2 |
+| Self __ lui-même                                                                      | 2 |
+| himself alpiniste                                                                     | 2 |
+| Selfie                                                                                | 2 |
+| Self as Marty's Mother                                                                | 1 |
+| Himself-Narrator                                                                      | 1 |
+| Self-help Guru (voice)                                                                | 1 |
+| Self and other assorted characters                                                    | 1 |
+| Self Help Author                                                                      | 1 |
+| Himself in pictures                                                                   | 1 |
+| Self in 'Deux sur la balançoire'                                                      | 1 |
+| Self in the prologue / Narrator (uncredited)                                          | 1 |
+| Self-Defence Nun / Flasher / Uncle Sam / Caterpillar Man / Sign Holder / Conrad Poohs | 1 |
+| Self as the film director of Visage                                                   | 1 |
+| Herself on NBC                                                                        | 1 |
+| Self-Defense Forces Commander                                                         | 1 |
+| Self-Defense Instructor                                                               | 1 |
+| Selfie American tourist                                                               | 1 |
+| Self-Defense Force guard                                                              | 1 |
+| Selfie Attendee                                                                       | 1 |
+| Self-propelled howitzer operator                                                      | 1 |
+| Selfie father                                                                         | 1 |
+| Self-Defense Teacher                                                                  | 1 |
+| Self in Taboo Footage                                                                 | 1 |
+| Herself in Audience [cameo]                                                           | 1 |
+| Himself as a pilot                                                                    | 1 |
+| Himself in "Rum, Whisky" Song                                                         | 1 |
+| Self-Narrator(voice)                                                                  | 1 |
+| Himself in elevator [cameo]                                                           | 1 |
++---------------------------------------------------------------------------------------+---+
++------------------------------+----+
+| CAST_CHARACTER               | N  |
++------------------------------+----+
+| Self / Narrator              | 74 |
+| Self / Host                  | 48 |
+| Self/Narrator                | 43 |
+| Himself / Narrator           | 36 |
+| Self / Various Characters    | 36 |
+| Self / Narrator (voice)      | 34 |
+| Self / Various               | 28 |
+| Self / Interviewee           | 19 |
+| Self / Cameo                 | 13 |
+| Self/Cameo                   | 12 |
+| Self/Performer               | 12 |
+| Self / Presenter             | 11 |
+| Self/Various Characters      | 10 |
+| Self/Host                    |  9 |
+| Self/Various roles           |  9 |
+| Self / James Bond            |  8 |
+| Herself / Narrator           |  8 |
+| Self/Various                 |  8 |
+| Herself / Hostess            |  7 |
+| Self / Various Roles         |  7 |
+| Himself / Host               |  7 |
+| Herself/Interviewer/Narrator |  7 |
+| Self / Bandleader            |  6 |
+| Himself/Narrator             |  5 |
+| Self / Conductor             |  5 |
+| Self / Interviewer           |  5 |
+| Himself / Narrator (voice)   |  4 |
+| Himself/Host                 |  4 |
+| Self/The Voice Judge         |  4 |
+| Himself / Performer          |  4 |
++------------------------------+----+
++------------------------------------------------------------+----+
+| CAST_CHARACTER                                             | N  |
++------------------------------------------------------------+----+
+| The Doctor (archive footage)                               | 15 |
+| Rose Tyler (archive footage)                               | 11 |
+| Count Dracula (archive footage)                            | 11 |
+| Additional Muppet Performer (voice) (archive footage)      | 11 |
+| West Side Story Dancer (archive footage)                   |  9 |
+| Barbara Wright (archive footage)                           |  9 |
+| The Doctor (1) (archive footage)                           |  8 |
+| Jedermann (archive footage)                                |  8 |
+| Blues Brothers Band (archive footage)                      |  8 |
+| The Master (archive footage)                               |  8 |
+| actor 'Advise and 'Consent' (archive footage) (uncredited) |  7 |
+| Narrator (archive footage)                                 |  7 |
+| Maria (archive footage)                                    |  7 |
+| Edge (archive footage)                                     |  7 |
+| Narrator (voice) (archive footage)                         |  7 |
+| Our Gang (archive footage)                                 |  7 |
+| Sherlock Holmes (archive footage)                          |  6 |
+| The Rock (archive footage)                                 |  6 |
+| The Monster (archive footage)                              |  6 |
+| River Song (archive footage)                               |  6 |
+| The Undertaker (archive footage)                           |  6 |
+| Andre Toulon (archive footage)                             |  6 |
+| Paul (archive footage)                                     |  6 |
+| The Doctor (2) (archive footage)                           |  6 |
+| Beauty Contest Girl (archive footage) (uncredited)         |  6 |
+| Ben (archive footage)                                      |  6 |
+| Hulk Hogan (archive footage)                               |  6 |
+| Shemp (archive footage)                                    |  6 |
+| Susan Foreman (archive footage)                            |  6 |
+| Ian Chesterton (archive footage)                           |  6 |
++------------------------------------------------------------+----+
