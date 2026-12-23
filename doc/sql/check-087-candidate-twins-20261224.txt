@@ -1,0 +1,92 @@
+-- check-087-candidate-twins.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-24 00:08:24 +0100
+--
++----------------------------+
+| SECTION |
++----------------------------+
+| 1. Twins of the candidates |
++----------------------------+
++--------------------------------------------------------------+
+| T |
++--------------------------------------------------------------+
+| 358880|90s|373191|90s|1|0 |
+| 173259|arab|193423|arabs|1|0 |
+| 363862|based on a stage play|330193|adapted from a play|1|0 |
+| 363862|based on a stage play|360324|based on a play|1|0 |
+| 9717|based on comic|333822|based on comic strip|1|0 |
+| 818|based on novel or book|359519|adapted from a novel|1|0 |
+| 9672|based on true story|357947|inspired by true events|1|0 |
+| 9672|based on true story|363198|inspired by true events|1|0 |
+| 249004|children cartoon|259345|kids cartoon|1|0 |
+| 316438|cine argentino|213829|argentinean cinema|1|0 |
+| 214793|cutout animation|214794|papercut animation|1|0 |
+| 203322|dramedy|351726|drama comedy|1|0 |
+| 12279|family drama|319434|drama familiar|1|0 |
+| 183427|horror for children|268104|kid-friendly horror|1|0 |
+| 14529|improvisation|314863|improv|1|0 |
+| 281237|independent film|350688|indie film|1|0 |
+| 306278|james bond|389820|james bond|1|0 |
+| 356877|jdrama|327811|japanese drama|1|0 |
+| 208349|kids|355253|child|1|0 |
+| 208349|kids|350689|children|1|0 |
+| 208349|kids|244621|kid|1|0 |
+| 50244|making of|355161|the making of|1|0 |
+| 292315|microbudget|293410|micro budget|1|0 |
+| 320042|mistery|272789|mysteries|1|0 |
+| 357981|movie|353480|film|1|0 |
+| 5699|music video|334939|music videos|1|0 |
+| 240462|musical comedy|296093|music comedy|1|0 |
+| 240462|musical comedy|220201|musical theater|1|0 |
+| 184345|neorealism|208408|neo realism|1|0 |
+| 209966|new german cinema|6332|new german wave|1|0 |
+| 191509|news|193164|current affairs|1|0 |
+| 209590|one take|206921|single take|1|0 |
+| 9755|parody|11931|spoof|1|0 |
+| 282861|practical special effects|250905|pratical effects|1|0 |
+| 160025|radio broadcast|10920|radio program|1|0 |
+| 160025|radio broadcast|188705|radio show|1|0 |
+| 215779|real story|360209|true story|1|0 |
+| 291807|reality show|275693|reality television|1|0 |
+| 291807|reality show|343271|reality tv|1|0 |
+| 9714|remake|244917|remade|1|0 |
+| 330280|road runner|291545|cartoon roadrunner|1|0 |
+| 304976|romantic drama|339809|romance drama|1|0 |
+| 1991|santa claus|337410|santa|1|0 |
+| 1991|santa claus|390908|santa|1|0 |
+| 263548|short film|345914|cortometraje|1|0 |
+| 263548|short film|331051|court métrage|1|0 |
+| 263548|short film|357154|short|1|0 |
+| 228988|slow cinema|215010|contemplative cinema|1|0 |
+| 9716|stand-up comedy|359985|stand-up|1|0 |
+| 10121|stop motion|339251|stopmotion|1|0 |
+| 342858|surrealist|264722|sureal|1|0 |
+| 342858|surrealist|302211|surrealistic|1|0 |
+| 3741|talk show|274424|talkshow|1|0 |
+| 273967|war|33638|warfare|1|0 |
+| 187056|woman director|355875|female director|1|0 |
+| 187056|woman director|309909|female filmmaker|1|0 |
++--------------------------------------------------------------+
++----------------------------+
+| SECTION |
++----------------------------+
+| 2. Flags of the candidates |
++----------------------------+
++-------+---------+-----------------------+----------+
+| TOPIC | TAGGING | TOPIC_DECISION_SOURCE | KEYWORDS |
++-------+---------+-----------------------+----------+
+|     1 |       0 | 81                    |       28 |
+|     1 |       0 | march                 |      629 |
+|     1 |       1 | march                 |       45 |
++-------+---------+-----------------------+----------+
++------------------------------------+
+| SECTION |
++------------------------------------+
+| 3. Topic names close to true story |
++------------------------------------+
++----------+----------------------+----------------------------+-------------+-------------+
+| ID_TOPIC | TOPIC_NAME           | TOPIC_NAME_FR              | MOVIE_COUNT | SERIE_COUNT |
++----------+----------------------+----------------------------+-------------+-------------+
+|    18014 | based on true story  | inspiré de faits réels     |        2485 |         343 |
+|    27893 | real story           | histoire vraie             |          28 |           7 |
+|    32892 | based on real events | basé sur des faits réels   |           1 |           3 |
++----------+----------------------+----------------------------+-------------+-------------+
