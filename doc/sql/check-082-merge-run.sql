@@ -63,7 +63,7 @@ FROM T_WC_TMDB_KEYWORD mk
 INNER JOIN T_WC_TMDB_KEYWORD tw ON tw.TOPIC_MAIN_ID_KEYWORD = mk.ID_KEYWORD AND COALESCE(tw.DELETED, 0) = 0
 LEFT JOIN T_WC_T2S_TOPIC t ON t.TOPIC_SOURCE = 'keyword' AND t.ID_RECORD = mk.ID_KEYWORD
 WHERE mk.NAME IN ('hitman', 'world war ii', 'revenge', 'boxing', 'serial killer', 'zombie',
-                  'shootout', 'con man', 'gun battle', 'crook', 'grief & loss', 'insect', 'video game')
+                  'shootout', 'con man', 'gun battle', 'crook', 'grief & loss', 'insect', 'video game', 'teenager')
 GROUP BY mk.ID_KEYWORD, mk.NAME, mk.TIM_T2S_TOPIC_REFRESH, t.ID_TOPIC, t.MOVIE_COUNT, t.SERIE_COUNT
 ORDER BY mk.NAME;
 
