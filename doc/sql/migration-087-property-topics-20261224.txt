@@ -1,0 +1,293 @@
+-- migration-087-property-topics.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-24 11:56:22 +0100
+--
++--------+------------+-------------------------------------+---------------------+-------+---------+--------+
+| STEP   | ID_KEYWORD | NAME                                | CLASSIFIER_CATEGORY | TOPIC | TAGGING | SOURCE |
++--------+------------+-------------------------------------+---------------------+-------+---------+--------+
+| Before |        818 | based on novel or book              | production_meta     |     1 |       1 | march  |
+| Before |       4147 | robin hood                          | animal              |     1 |    NULL | march  |
+| Before |       6513 | cartoon                             | genre               |     1 |    NULL | march  |
+| Before |       9663 | sequel                              | production_meta     |     1 |       1 | march  |
+| Before |       9714 | remake                              | production_meta     |     1 |    NULL | march  |
+| Before |       9717 | based on comic                      | production_meta     |     1 |       1 | march  |
+| Before |       9807 | film noir                           | genre               |     1 |       1 | march  |
+| Before |       9840 | romance                             | genre               |     1 |       1 | march  |
+| Before |       9887 | surrealism                          | film_movement       |     1 |       1 | march  |
+| Before |      10157 | zatoichi                            | other               |     1 |    NULL | march  |
+| Before |      10181 | based on play or musical            | production_meta     |     1 |       1 | march  |
+| Before |      10244 | based on cartoon                    | production_meta     |     1 |    NULL | march  |
+| Before |      10601 | blaxploitation cinema               | other               |     1 |       1 | march  |
+| Before |      10982 | king arthur                         | job_occupation      |     1 |    NULL | march  |
+| Before |      11162 | miniseries                          | genre               |     1 |    NULL | march  |
+| Before |      11401 | carry on                            | other               |     1 |    NULL | march  |
+| Before |      13141 | based on manga                      | production_meta     |     1 |       1 | march  |
+| Before |      18712 | based on graphic novel              | production_meta     |     1 |    NULL | march  |
+| Before |      41645 | based on video game                 | production_meta     |     1 |       1 | march  |
+| Before |     154802 | silent film                         | genre               |     1 |    NULL | march  |
+| Before |     155495 | mr. moto                            | other               |     1 |    NULL | march  |
+| Before |     156764 | pre-code                            | film_technical      |     1 |       1 | march  |
+| Before |     156866 | based on short story                | production_meta     |     1 |       1 | march  |
+| Before |     157135 | ealing                              | other               |     1 |    NULL | march  |
+| Before |     157293 | Åsa-nisse                           | other               |     1 |    NULL | march  |
+| Before |     162729 | van helsing                         | other               |     1 |    NULL | march  |
+| Before |     165317 | based on movie                      | production_meta     |     1 |    NULL | march  |
+| Before |     166465 | boston blackie                      | other               |     1 |    NULL | march  |
+| Before |     166485 | ellery queen                        | job_occupation      |     1 |    NULL | march  |
+| Before |     166766 | digital video                       | other               |     1 |    NULL | march  |
+| Before |     172140 | philo vance                         | other               |     1 |    NULL | march  |
+| Before |     176345 | east side kids                      | other               |     1 |    NULL | march  |
+| Before |     178867 | lone ranger                         | job_occupation      |     1 |    NULL | march  |
+| Before |     179411 | based on fairy tale                 | production_meta     |     1 |       1 | march  |
+| Before |     179572 | nigerian cinema                     | other               |     1 |    NULL | march  |
+| Before |     180547 | marvel cinematic universe (mcu)     | other               |     1 |    NULL | march  |
+| Before |     181235 | color                               | other               |     1 |    NULL | march  |
+| Before |     181345 | nick carter                         | other               |     1 |    NULL | march  |
+| Before |     185013 | two strip technicolor               | other               |     1 |    NULL | march  |
+| Before |     185343 | based on myths, legends or folklore | production_meta     |     1 |       1 | march  |
+| Before |     185409 | mazzaropi                           | other               |     1 |    NULL | march  |
+| Before |     186754 | crime doctor                        | job_occupation      |     1 |    NULL | march  |
+| Before |     186780 | one-reeler                          | other               |     1 |    NULL | march  |
+| Before |     186849 | literary adaptation                 | other               |     1 |    NULL | march  |
+| Before |     186946 | the saint                           | job_occupation      |     1 |    NULL | march  |
+| Before |     187056 | woman director                      | job_occupation      |     1 |    NULL | march  |
+| Before |     189140 | based on opera                      | production_meta     |     1 |    NULL | march  |
+| Before |     190034 | the shadow                          | other               |     1 |    NULL | march  |
+| Before |     190391 | three mesquiteers                   | other               |     1 |    NULL | march  |
+| Before |     190483 | bowery boys                         | other               |     1 |    NULL | march  |
+| Before |     190756 | cinéma vérité                       | film_movement       |     1 |    NULL | march  |
+| Before |     190801 | blondie                             | other               |     1 |    NULL | march  |
+| Before |     190901 | perry mason                         | job_occupation      |     1 |    NULL | march  |
+| Before |     190983 | maisie ravier                       | other               |     1 |    NULL | march  |
+| Before |     191409 | captain nemo                        | job_occupation      |     1 |    NULL | march  |
+| Before |     191509 | news                                | other               |     1 |    NULL | march  |
+| Before |     192611 | precure                             | other               |     1 |    NULL | march  |
+| Before |     192743 | the olsen gang                      | other               |     1 |    NULL | march  |
+| Before |     193164 | current affairs                     | other               |     1 |    NULL | march  |
+| Before |     197715 | talk                                | other               |     1 |    NULL | march  |
+| Before |     203063 | banned                              | other               |     1 |    NULL | march  |
+| Before |     203502 | gamera (giant turtle)               | other               |     1 |    NULL | march  |
+| Before |     206398 | el santo                            | other               |     1 |    NULL | march  |
+| Before |     207136 | two reeler                          | other               |     1 |    NULL | march  |
+| Before |     207155 | buster keaton                       | other               |     1 |    NULL | march  |
+| Before |     208294 | nikkatsu                            | other               |     1 |    NULL | march  |
+| Before |     208776 | digital                             | other               |     1 |    NULL | march  |
+| Before |     208830 | jim henson                          | other               |     1 |    NULL | march  |
+| Before |     209998 | japanese new wave                   | other               |     1 |    NULL | march  |
+| Before |     210486 | colorized                           | other               |     1 |    NULL | march  |
+| Before |     211528 | pedro infante                       | other               |     1 |    NULL | march  |
+| Before |     213489 | bengali                             | other               |     1 |    NULL | march  |
+| Before |     213829 | argentinean cinema                  | other               |     1 |    NULL | march  |
+| Before |     213906 | kannada                             | other               |     1 |    NULL | march  |
+| Before |     214595 | stage adaptation                    | other               |     1 |    NULL | march  |
+| Before |     215010 | contemplative cinema                | other               |     1 |    NULL | march  |
+| Before |     222216 | based on visual novel               | production_meta     |     1 |    NULL | march  |
+| Before |     222243 | based on anime                      | production_meta     |     1 |    NULL | march  |
+| Before |     222805 | british new wave                    | film_movement       |     1 |       1 | march  |
+| Before |     222941 | marathi                             | other               |     1 |    NULL | march  |
+| Before |     223381 | cisco kid                           | other               |     1 |    NULL | march  |
+| Before |     223742 | henry aldrich                       | other               |     1 |    NULL | march  |
+| Before |     224322 | czech new wave                      | film_movement       |     1 |    NULL | march  |
+| Before |     225285 | british cinema                      | other               |     1 |    NULL | march  |
+| Before |     228988 | slow cinema                         | film_movement       |     1 |       1 | march  |
+| Before |     229266 | dc extended universe (dceu)         | other               |     1 |    NULL | march  |
+| Before |     230887 | cult cinema                         | organization        |     1 |    NULL | march  |
+| Before |     233512 | blade runner                        | job_occupation      |     1 |    NULL | march  |
+| Before |     236870 | silent comedy                       | other               |     1 |    NULL | march  |
+| Before |     239125 | based on web series                 | production_meta     |     1 |    NULL | march  |
+| Before |     239591 | osamu tezuka                        | other               |     1 |    NULL | march  |
+| Before |     240180 | bosko                               | other               |     1 |    NULL | march  |
+| Before |     241353 | tv adaptation                       | other               |     1 |    NULL | march  |
+| Before |     242389 | sinhala                             | other               |     1 |    NULL | march  |
+| Before |     242714 | fu manchu                           | other               |     1 |    NULL | march  |
+| Before |     244516 | german expressionism                | film_movement       |     1 |       1 | march  |
+| Before |     244645 | telugu                              | other               |     1 |    NULL | march  |
+| Before |     244783 | sinhala cinema                      | other               |     1 |    NULL | march  |
+| Before |     244917 | remade                              | other               |     1 |    NULL | march  |
+| Before |     245943 | ingmar bergman                      | other               |     1 |    NULL | march  |
+| Before |     245955 | german cinema                       | other               |     1 |    NULL | march  |
+| Before |     246366 | portuguese cinema                   | other               |     1 |    NULL | march  |
+| Before |     246731 | sri lankan cinema                   | other               |     1 |    NULL | march  |
+| Before |     248660 | maigret                             | other               |     1 |    NULL | march  |
+| Before |     248714 | music film                          | other               |     1 |    NULL | march  |
+| Before |     249004 | children cartoon                    | other               |     1 |    NULL | march  |
+| Before |     250905 | pratical effects                    | other               |     1 |    NULL | march  |
+| Before |     252192 | new hollywood                       | location            |     1 |    NULL | march  |
+| Before |     252193 | italian neo realism                 | other               |     1 |    NULL | march  |
+| Before |     252342 | based on card game                  | production_meta     |     1 |    NULL | march  |
+| Before |     255150 | silent cinema                       | other               |     1 |    NULL | march  |
+| Before |     255506 | usa cinema                          | other               |     1 |    NULL | march  |
+| Before |     256247 | mexican cinema                      | other               |     1 |    NULL | march  |
+| Before |     256451 | malayalam                           | other               |     1 |    NULL | march  |
+| Before |     257873 | poliziottesco                       | other               |     1 |    NULL | march  |
+| Before |     257883 | mazinger                            | other               |     1 |    NULL | march  |
+| Before |     258829 | benny hill                          | other               |     1 |    NULL | march  |
+| Before |     259345 | kids cartoon                        | other               |     1 |    NULL | march  |
+| Before |     261274 | dracula                             | other               |     1 |       1 | march  |
+| Before |     262466 | irish film                          | other               |     1 |    NULL | march  |
+| Before |     263548 | short film                          | production_meta     |     1 |    NULL | march  |
+| Before |     264722 | sureal                              | other               |     1 |    NULL | march  |
+| Before |     266186 | silent                              | other               |     1 |    NULL | march  |
+| Before |     266284 | cinemagalego                        | other               |     1 |    NULL | march  |
+| Before |     269769 | based on tv series                  | production_meta     |     1 |       1 | march  |
+| Before |     269770 | spanish cinema                      | other               |     1 |    NULL | march  |
+| Before |     270799 | garo                                | other               |     1 |    NULL | march  |
+| Before |     271090 | red ryder                           | other               |     1 |    NULL | march  |
+| Before |     272789 | mysteries                           | other               |     1 |    NULL | march  |
+| Before |     272868 | pat & mat                           | other               |     1 |    NULL | march  |
+| Before |     273817 | elmo                                | other               |     1 |    NULL | march  |
+| Before |     273879 | sherlock holmes                     | other               |     1 |    NULL | march  |
+| Before |     274453 | illumination                        | other               |     1 |    NULL | march  |
+| Before |     274978 | action packed                       | other               |     1 |    NULL | march  |
+| Before |     276735 | lifetime                            | other               |     1 |    NULL | march  |
+| Before |     279111 | french new wave                     | film_movement       |     1 |    NULL | march  |
+| Before |     280566 | action adventure                    | other               |     1 |    NULL | march  |
+| Before |     280899 | beowulf                             | other               |     1 |    NULL | march  |
+| Before |     281358 | science fiction                     | genre               |     1 |    NULL | march  |
+| Before |     281623 | iranian cinema                      | other               |     1 |    NULL | march  |
+| Before |     282861 | practical special effects           | other               |     1 |    NULL | march  |
+| Before |     283547 | super sentai                        | other               |     1 |    NULL | march  |
+| Before |     284177 | national geographic                 | other               |     1 |    NULL | march  |
+| Before |     286957 | adaptation                          | other               |     1 |    NULL | march  |
+| Before |     287029 | reality                             | other               |     1 |    NULL | march  |
+| Before |     287219 | soap                                | other               |     1 |    NULL | march  |
+| Before |     288394 | suspense                            | other               |     1 |    NULL | march  |
+| Before |     288474 | based on webcomic or webtoon        | production_meta     |     1 |    NULL | march  |
+| Before |     289360 | arsene lupin                        | other               |     1 |    NULL | march  |
+| Before |     290667 | based on manhua                     | production_meta     |     1 |    NULL | march  |
+| Before |     291545 | cartoon roadrunner                  | other               |     1 |    NULL | march  |
+| Before |     292730 | getter robo                         | other               |     1 |    NULL | march  |
+| Before |     293198 | fantasy                             | genre               |     1 |       1 | march  |
+| Before |     294074 | featurette                          | other               |     1 |    NULL | march  |
+| Before |     294531 | documentary film                    | genre               |     1 |    NULL | march  |
+| Before |     296484 | algerian cinema                     | other               |     1 |    NULL | march  |
+| Before |     299086 | nouvelle vague                      | film_movement       |     1 |    NULL | march  |
+| Before |     299242 | silent serial                       | other               |     1 |    NULL | march  |
+| Before |     299545 | color film noir                     | other               |     1 |    NULL | march  |
+| Before |     300308 | video brinquedo                     | other               |     1 |    NULL | march  |
+| Before |     301526 | sexton blake                        | other               |     1 |    NULL | march  |
+| Before |     302211 | surrealistic                        | other               |     1 |    NULL | march  |
+| Before |     306278 | james bond                          | other               |     1 |    NULL | march  |
+| Before |     309328 | documentary short                   | genre               |     1 |    NULL | march  |
+| Before |     309909 | female filmmaker                    | job_occupation      |     1 |    NULL | march  |
+| Before |     310003 | banned film                         | other               |     1 |    NULL | march  |
+| Before |     313743 | super hero wars                     | character_type      |     1 |    NULL | march  |
+| Before |     314698 | 3d                                  | other               |     1 |    NULL | march  |
+| Before |     315002 | dogme 95                            | film_movement       |     1 |       1 | march  |
+| Before |     315517 | 16mm film                           | other               |     1 |    NULL | march  |
+| Before |     316438 | cine argentino                      | other               |     1 |    NULL | march  |
+| Before |     317161 | world wrestling entertainment (wwe) | other               |     1 |    NULL | march  |
+| Before |     317607 | adapted from a webtoon              | other               |     1 |    NULL | march  |
+| Before |     317660 | three musketeers                    | other               |     1 |    NULL | march  |
+| Before |     318836 | jean-luc godard                     | other               |     1 |    NULL | march  |
+| Before |     319259 | national theatre                    | other               |     1 |    NULL | march  |
+| Before |     319900 | based on light novel                | production_meta     |     1 |    NULL | march  |
+| Before |     320042 | mistery                             | other               |     1 |    NULL | march  |
+| Before |     320073 | adventures                          | other               |     1 |    NULL | march  |
+| Before |     321256 | italian cinema                      | other               |     1 |    NULL | march  |
+| Before |     321763 | second part                         | other               |     1 |    NULL | march  |
+| Before |     323477 | based on manhwa                     | production_meta     |     1 |    NULL | march  |
+| Before |     323660 | hindi                               | other               |     1 |    NULL | march  |
+| Before |     323812 | so bad it’s good                    | other               |     1 |    NULL | march  |
+| Before |     324284 | war drama                           | other               |     1 |    NULL | march  |
+| Before |     325191 | 35mm                                | other               |     1 |    NULL | march  |
+| Before |     325286 | film remake                         | other               |     1 |    NULL | march  |
+| Before |     325369 | french comedy                       | other               |     1 |    NULL | march  |
+| Before |     328163 | film for kids                       | other               |     1 |    NULL | march  |
+| Before |     329266 | 16mm                                | other               |     1 |    NULL | march  |
+| Before |     330193 | adapted from a play                 | other               |     1 |    NULL | march  |
+| Before |     330280 | road runner                         | job_occupation      |     1 |    NULL | march  |
+| Before |     331051 | court métrage                       | other               |     1 |    NULL | march  |
+| Before |     331079 | japanese cinema                     | other               |     1 |    NULL | march  |
+| Before |     331618 | disneynature                        | other               |     1 |    NULL | march  |
+| Before |     331697 | 35mm film                           | other               |     1 |    NULL | march  |
+| Before |     333133 | animated                            | other               |     1 |    NULL | march  |
+| Before |     333308 | mickey mouse                        | animal              |     1 |    NULL | march  |
+| Before |     333822 | based on comic strip                | production_meta     |     1 |    NULL | march  |
+| Before |     334467 | based on donghua                    | production_meta     |     1 |    NULL | march  |
+| Before |     335648 | feature film                        | production_meta     |     1 |    NULL | march  |
+| Before |     337193 | eastmancolor                        | other               |     1 |    NULL | march  |
+| Before |     337354 | doctor who                          | job_occupation      |     1 |    NULL | march  |
+| Before |     337985 | based on mobile game                | production_meta     |     1 |    NULL | march  |
+| Before |     338047 | harold lloyd                        | other               |     1 |    NULL | march  |
+| Before |     339007 | based on legends                    | production_meta     |     1 |    NULL | march  |
+| Before |     339110 | chinese drama                       | other               |     1 |    NULL | march  |
+| Before |     340681 | silent series                       | other               |     1 |    NULL | march  |
+| Before |     340910 | adapted from a manga                | other               |     1 |    NULL | march  |
+| Before |     341832 | based on stories                    | production_meta     |     1 |    NULL | march  |
+| Before |     342329 | история игрушек pixar               | other               |     1 |    NULL | march  |
+| Before |     342330 | тачки pixar                         | other               |     1 |    NULL | march  |
+| Before |     342616 | worst  film ever made               | other               |     1 |    NULL | march  |
+| Before |     342858 | surrealist                          | other               |     1 |    NULL | march  |
+| Before |     343547 | cine chileno                        | other               |     1 |    NULL | march  |
+| Before |     344283 | based on board game                 | production_meta     |     1 |    NULL | march  |
+| Before |     344373 | based on story                      | production_meta     |     1 |    NULL | march  |
+| Before |     344485 | filipino drama                      | other               |     1 |    NULL | march  |
+| Before |     345160 | taiwanese drama                     | other               |     1 |    NULL | march  |
+| Before |     345228 | tv mini series                      | other               |     1 |    NULL | march  |
+| Before |     345423 | sci-fi & fantasy                    | other               |     1 |    NULL | march  |
+| Before |     345864 | animated short                      | production_meta     |     1 |    NULL | march  |
+| Before |     345914 | cortometraje                        | other               |     1 |    NULL | march  |
+| Before |     346076 | cine dominicano                     | other               |     1 |    NULL | march  |
+| Before |     346437 | cine colombiano                     | other               |     1 |    NULL | march  |
+| Before |     348023 | based on documentary                | production_meta     |     1 |    NULL | march  |
+| Before |     348453 | barbie                              | other               |     1 |    NULL | march  |
+| Before |     349033 | giallo                              | other               |     1 |       1 | march  |
+| Before |     349927 | trilogia los crimenes del sur       | other               |     1 |    NULL | march  |
+| Before |     350252 | directed by female                  | other               |     1 |    NULL | march  |
+| Before |     351106 | elmer fudd                          | other               |     1 |    NULL | march  |
+| Before |     352121 | blockbuster                         | other               |     1 |    NULL | march  |
+| Before |     352123 | lokesh cinematic universe (lcu)     | other               |     1 |    NULL | march  |
+| Before |     352440 | nt live                             | other               |     1 |    NULL | march  |
+| Before |     353017 | john ford's cavalry trilogy         | other               |     1 |       1 | march  |
+| Before |     353864 | hallmark                            | other               |     1 |    NULL | march  |
+| Before |     354710 | the work of director spike jonze    | other               |     1 |    NULL | march  |
+| Before |     355376 | keystone                            | other               |     1 |    NULL | march  |
+| Before |     355624 | comedy short                        | other               |     1 |    NULL | march  |
+| Before |     355875 | female director                     | job_occupation      |     1 |    NULL | march  |
+| Before |     356718 | black & white                       | other               |     1 |    NULL | march  |
+| Before |     356974 | web mini series                     | other               |     1 |    NULL | march  |
+| Before |     357154 | short                               | other               |     1 |    NULL | march  |
+| Before |     357531 | 3d movie                            | other               |     1 |    NULL | march  |
+| Before |     358242 | star wars                           | other               |     1 |    NULL | march  |
+| Before |     358268 | hallmark movie                      | other               |     1 |    NULL | march  |
+| Before |     358332 | sequel to tv series                 | other               |     1 |    NULL | march  |
+| Before |     358785 | mabel normand                       | other               |     1 |    NULL | march  |
+| Before |     358806 | silent short                        | other               |     1 |    NULL | march  |
+| Before |     359238 | dc elseworlds                       | other               |     1 |    NULL | march  |
+| Before |     359519 | adapted from a novel                | other               |     1 |    NULL | march  |
+| Before |     359527 | dcamu                               | other               |     1 |    NULL | march  |
+| Before |     359929 | book to movie adaptation            | other               |     1 |    NULL | march  |
+| Before |     360324 | based on a play                     | production_meta     |     1 |    NULL | march  |
+| Before |     361686 | super technirama-70                 | other               |     1 |    NULL | march  |
+| Before |     361698 | lmn, lifetime, lifetimemovie        | other               |     1 |    NULL | march  |
+| Before |     361716 | vistavision                         | other               |     1 |    NULL | march  |
+| Before |     361849 | deluxe color                        | other               |     1 |    NULL | march  |
+| Before |     361867 | metrocolor                          | other               |     1 |    NULL | march  |
+| Before |     361927 | panavision                          | other               |     1 |    NULL | march  |
+| Before |     362404 | techniscope                         | other               |     1 |    NULL | march  |
+| Before |     362499 | super panavision 70                 | other               |     1 |    NULL | march  |
+| Before |     363862 | based on a stage play               | production_meta     |     1 |    NULL | march  |
+| Before |     365777 | david attenborough                  | other               |     1 |    NULL | march  |
+| Before |     366227 | ​early kannada cinema               | other               |     1 |    NULL | march  |
+| Before |     366509 | best picture nominee                | other               |     1 |    NULL | march  |
+| Before |     376301 | 007                                 | character_type      |     1 |    NULL | 81     |
+| Before |     379300 | based on role playing game          | production_meta     |     1 |    NULL | 81     |
+| Before |     379494 | wwe                                 | sport               |     1 |    NULL | 81     |
+| Before |     389622 | pixar                               | organization        |     1 |    NULL | 81     |
+| Before |     389820 | james bond                          | character_type      |     1 |    NULL | 81     |
++--------+------------+-------------------------------------+---------------------+-------+---------+--------+
++-------+---------------------+-------+---------+--------+----------+
+| STEP  | CLASSIFIER_CATEGORY | TOPIC | TAGGING | SOURCE | KEYWORDS |
++-------+---------------------+-------+---------+--------+----------+
+| After | film_movement       |     0 |       0 | human  |       21 |
+| After | film_technical      |     0 |       0 | human  |       27 |
+| After | genre               |     0 |       0 | human  |       22 |
+| After | location            |     0 |       0 | human  |       25 |
+| After | other               |     0 |       0 | human  |      100 |
+| After | production_meta     |     0 |       0 | human  |       76 |
++-------+---------------------+-------+---------+--------+----------+
++----------+-----------------+
+| STEP     | KEYWORDS_LISTED |
++----------+-----------------+
+| Expected |             271 |
++----------+-----------------+

@@ -1,0 +1,108 @@
+-- migration-087-reviewed-topics.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-24 11:56:22 +0100
+--
++--------+------------+------------------------------------------------------+---------------------+-------+---------+--------+
+| STEP   | ID_KEYWORD | NAME                                                 | CLASSIFIER_CATEGORY | TOPIC | TAGGING | SOURCE |
++--------+------------+------------------------------------------------------+---------------------+-------+---------+--------+
+| Before |       1975 | arabian                                              | other               |     1 |    NULL | march  |
+| Before |       2803 | affectation                                          | other               |     1 |       1 | march  |
+| Before |       2807 | finnish                                              | other               |     1 |    NULL | march  |
+| Before |      10172 | thai                                                 | other               |     1 |    NULL | march  |
+| Before |      12279 | family drama                                         | other               |     1 |       1 | march  |
+| Before |      12428 | taiwanese                                            | other               |     1 |    NULL | march  |
+| Before |     163127 | mexican                                              | other               |     1 |    NULL | march  |
+| Before |     183427 | horror for children                                  | other               |     1 |    NULL | march  |
+| Before |     183570 | danish                                               | other               |     1 |    NULL | march  |
+| Before |     185663 | romanian                                             | other               |     1 |    NULL | march  |
+| Before |     191415 | special feature                                      | other               |     1 |    NULL | march  |
+| Before |     193497 | special                                              | other               |     1 |    NULL | march  |
+| Before |     204166 | dvd extra                                            | other               |     1 |    NULL | march  |
+| Before |     204211 | lakorn                                               | other               |     1 |    NULL | march  |
+| Before |     207942 | icelandic                                            | other               |     1 |    NULL | march  |
+| Before |     217043 | fragment                                             | other               |     1 |    NULL | march  |
+| Before |     221375 | space comedy                                         | technology_science  |     1 |    NULL | march  |
+| Before |     227581 | animated horror                                      | other               |     1 |    NULL | march  |
+| Before |     231172 | horror mystery                                       | other               |     1 |    NULL | march  |
+| Before |     232208 | romantic thriller                                    | other               |     1 |    NULL | march  |
+| Before |     235395 | scottish                                             | other               |     1 |    NULL | march  |
+| Before |     239601 | european animation                                   | other               |     1 |    NULL | march  |
+| Before |     240462 | musical comedy                                       | other               |     1 |    NULL | march  |
+| Before |     241403 | indonesian                                           | other               |     1 |    NULL | march  |
+| Before |     245526 | bulgarian                                            | other               |     1 |    NULL | march  |
+| Before |     256356 | social comedy                                        | other               |     1 |    NULL | march  |
+| Before |     256473 | south african                                        | other               |     1 |    NULL | march  |
+| Before |     267518 | yeşilçam                                             | other               |     1 |    NULL | march  |
+| Before |     268104 | kid-friendly horror                                  | other               |     1 |    NULL | march  |
+| Before |     269709 | adventure comedy                                     | other               |     1 |    NULL | march  |
+| Before |     272691 | ukrainian                                            | other               |     1 |    NULL | march  |
+| Before |     276014 | historical comedy                                    | other               |     1 |    NULL | march  |
+| Before |     277122 | colombian                                            | other               |     1 |    NULL | march  |
+| Before |     279115 | horror western                                       | other               |     1 |    NULL | march  |
+| Before |     284361 | nollywood                                            | other               |     1 |    NULL | march  |
+| Before |     285374 | swedish                                              | other               |     1 |    NULL | march  |
+| Before |     287501 | korean anime                                         | other               |     1 |    NULL | march  |
+| Before |     290435 | japanese-korean coproduction                         | other               |     1 |    NULL | march  |
+| Before |     290589 | western animation                                    | other               |     1 |    NULL | march  |
+| Before |     290640 | korean animation                                     | other               |     1 |    NULL | march  |
+| Before |     290730 | brazilian                                            | other               |     1 |    NULL | march  |
+| Before |     295575 | war story                                            | other               |     1 |    NULL | march  |
+| Before |     296093 | music comedy                                         | other               |     1 |    NULL | march  |
+| Before |     298506 | historical fantasy                                   | other               |     1 |    NULL | march  |
+| Before |     298517 | science fantasy                                      | other               |     1 |    NULL | march  |
+| Before |     298618 | family comedy                                        | other               |     1 |    NULL | march  |
+| Before |     299594 | irish                                                | other               |     1 |    NULL | march  |
+| Before |     302755 | hungarian                                            | other               |     1 |    NULL | march  |
+| Before |     304435 | negative                                             | other               |     1 |    NULL | march  |
+| Before |     304976 | romantic drama                                       | other               |     1 |    NULL | march  |
+| Before |     309270 | comedy thriller                                      | other               |     1 |    NULL | march  |
+| Before |     314678 | ollywood                                             | other               |     1 |    NULL | march  |
+| Before |     315535 | donghua                                              | other               |     1 |    NULL | march  |
+| Before |     319190 | suspense thriller                                    | other               |     1 |    NULL | march  |
+| Before |     319434 | drama familiar                                       | other               |     1 |    NULL | march  |
+| Before |     323305 | romantic fantasy                                     | other               |     1 |    NULL | march  |
+| Before |     323910 | sci-fi horror                                        | other               |     1 |    NULL | march  |
+| Before |     326755 | independent                                          | other               |     1 |    NULL | march  |
+| Before |     327811 | japanese drama                                       | other               |     1 |    NULL | march  |
+| Before |     328255 | coproduction                                         | other               |     1 |    NULL | march  |
+| Before |     335806 | sports comedy                                        | other               |     1 |    NULL | march  |
+| Before |     336157 | preserved george eastman house                       | other               |     1 |    NULL | march  |
+| Before |     336372 | survival status unknown                              | other               |     1 |    NULL | march  |
+| Before |     337011 | fantasy adventure                                    | other               |     1 |    NULL | march  |
+| Before |     337103 | preserved at the eye film institute netherlands      | other               |     1 |    NULL | march  |
+| Before |     337661 | preserved at cinematheque royale de belgique         | other               |     1 |    NULL | march  |
+| Before |     337743 | preserved gosfilmofond, russian film archive.        | other               |     1 |    NULL | march  |
+| Before |     338628 | crime comedy                                         | other               |     1 |    NULL | march  |
+| Before |     339027 | held in a private archive                            | other               |     1 |    NULL | march  |
+| Before |     339507 | preserved at cineteca nazionale, rome.               | other               |     1 |    NULL | march  |
+| Before |     339651 | archives du film du cnc bois d'arcy                  | other               |     1 |    NULL | march  |
+| Before |     339809 | romance drama                                        | relationship        |     1 |    NULL | march  |
+| Before |     339872 | preserved at narodni filmovy archive.                | other               |     1 |    NULL | march  |
+| Before |     340376 | held by the cineteca italiana in milan.              | other               |     1 |    NULL | march  |
+| Before |     340460 | preserved at the archives françaises du film du cnc  | other               |     1 |    NULL | march  |
+| Before |     341557 | french animation                                     | other               |     1 |    NULL | march  |
+| Before |     352581 | comedy horror                                        | other               |     1 |    NULL | march  |
+| Before |     352727 | suspense mystery                                     | other               |     1 |    NULL | march  |
+| Before |     353480 | film                                                 | other               |     1 |    NULL | march  |
+| Before |     355622 | bollywood                                            | culture_society     |     1 |    NULL | 81     |
+| Before |     356877 | jdrama                                               | genre               |     1 |    NULL | march  |
+| Before |     357981 | movie                                                | other               |     1 |    NULL | march  |
+| Before |     362682 | french animated series                               | other               |     1 |    NULL | march  |
+| Before |     367183 | sci-fi action                                        | other               |     1 |    NULL | march  |
++--------+------------+------------------------------------------------------+---------------------+-------+---------+--------+
++-------+---------------------+-------+---------+--------+----------+
+| STEP  | CLASSIFIER_CATEGORY | TOPIC | TAGGING | SOURCE | KEYWORDS |
++-------+---------------------+-------+---------+--------+----------+
+| After | adjective           |     0 |       0 | human  |       18 |
+| After | genre               |     0 |       0 | human  |       30 |
+| After | production_meta     |     0 |       0 | human  |       36 |
++-------+---------------------+-------+---------+--------+----------+
++----------+-----------------+
+| STEP     | KEYWORDS_LISTED |
++----------+-----------------+
+| Expected |              84 |
++----------+-----------------+
++-----------+------------+-----------------+-----------------------+
+| STEP      | ID_KEYWORD | NAME            | TOPIC_MAIN_ID_KEYWORD |
++-----------+------------+-----------------+-----------------------+
+| Twin left |     220201 | musical theater |                240462 |
++-----------+------------+-----------------+-----------------------+
