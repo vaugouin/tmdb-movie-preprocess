@@ -5229,6 +5229,12 @@ RENAME TABLE
                             print(f"Processing T2S_PERSON_MOVIE rows from ID {lngpersonmovierangestart} to {lngpersonmovierangeend}")
                             cp.f_setservervariable("strtmdbmoviepreprocesscurrentpersonmovieid",str(lngpersonmovierangestart),"Current person-movie relation ID in the TMDb database preprocess",0)
                             
+                            # A cast credit left without a label in a documentary is written as "Self":
+                            # 86% of the labelled ones are self or archive footage (measured 2026-12-25),
+                            # and MariaDB then computes IS_SELF_CREDIT = 1 from the label. Documentaries
+                            # only: 614,189 fiction credits have no label either, and those are real roles.
+                            # Done here and not in a later UPDATE, which this upsert would undo at each run.
+                            # T_WC_TMDB_PERSON_MOVIE keeps the empty label.
                             strsqlpersonmovies = f"""
     INSERT INTO T_WC_T2S_PERSON_MOVIE (
         ID_T2S_PERSON_MOVIE, ID_PERSON, ID_MOVIE, ID_CREDIT, 
@@ -5237,7 +5243,11 @@ RENAME TABLE
     )
     SELECT 
         ID_TMDB_PERSON_MOVIE, ID_PERSON, ID_MOVIE, ID_CREDIT,
-        CREDIT_TYPE, CAST_CHARACTER, CREW_DEPARTMENT, CREW_JOB, 
+        CREDIT_TYPE,
+        CASE WHEN CREDIT_TYPE = 'cast' AND TRIM(COALESCE(CAST_CHARACTER, '')) = ''
+                  AND ID_MOVIE IN (SELECT ID_MOVIE FROM T_WC_T2S_MOVIE WHERE IS_DOCUMENTARY = 1)
+             THEN 'Self' ELSE CAST_CHARACTER END,
+        CREW_DEPARTMENT, CREW_JOB, 
         DISPLAY_ORDER, 0 
     FROM T_WC_TMDB_PERSON_MOVIE
     WHERE ID_TMDB_PERSON_MOVIE >= {lngpersonmovierangestart} AND ID_TMDB_PERSON_MOVIE <= {lngpersonmovierangeend}
