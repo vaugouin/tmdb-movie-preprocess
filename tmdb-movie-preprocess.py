@@ -3810,7 +3810,7 @@ SET
                     if strwikiawardskipped:
                         print(f"89: SKIPPED: {strwikiawardskipped}")
                     print(f"89: {'DRY RUN, ' if blnwikiawarddryrun else ''}{arrwikiaward.get('results', 0)} matched results read, {arrwikiaward.get('held', 0)} already held, "
-                          f"{arrwikiaward.get('names_resolved', 0)} of {arrwikiaward.get('names', 0)} recipient names found, {arrwikiaward.get('no_person', 0)} results without a known person; "
+                          f"{arrwikiaward.get('names_resolved', 0)} of {arrwikiaward.get('names', 0)} recipient names found, {arrwikiaward.get('no_person', 0)} results without a known person, {arrwikiaward.get('work_awards', 0)} with names but for the work too; "
                           f"{arrwikiaward.get('wanted', 0)} rows wanted, {arrwikiaward.get('existing', 0)} present before, {arrwikiaward.get('inserted', 0)} inserted, {arrwikiaward.get('deleted', 0)} deleted")
                     print(f"89: rows wanted per table: {arrwikiaward.get('tables', {})}")
                     cp.f_setservervariable("strtmdbmoviepreprocesswikipediaawardskipped", strwikiawardskipped, "Why the last merge of the Wikipedia awards (process 89) was skipped, empty when it ran", 0)

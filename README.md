@@ -1349,6 +1349,7 @@ Carries the award results that Claude read on the Wikipedia pages and Wikidata d
 **Reads:** `T_WC_T2S_WIKIPEDIA_AWARD`, `T_WC_T2S_WIKIPEDIA_LLM_READ`, `T_WC_WIKIPEDIA_PAGE_LANG_LINK`, `T_WC_T2S_PERSON_MOVIE`, `T_WC_T2S_PERSON_SERIE`, the T2S entity, award and nomination tables
 **Writes:** `T_WC_T2S_MOVIE_AWARD`, `_SERIE_AWARD`, `_PERSON_AWARD`, `_MOVIE_NOMINATION`, `_SERIE_NOMINATION`, `_PERSON_NOMINATION` (rows of `SOURCE` `wikipedia`, and `DISPLAY_ORDER` of the awards they touch), the `*_COUNT` of those awards
 
+- A result with named recipients goes to the persons; when the award is a prize for the work itself (`f_isworkaward()`: best film, best series, best documentary, Palme d'Or...) it goes to the work too.
 - Runs after 44 and 47 in the main scope, in one transaction; skipped while the staging table is being loaded, or when more than half of the rows already carried would go.
 - **Server variables**: `strtmdbmoviepreprocesswikipediaawardskipped`, `strtmdbmoviepreprocesswikipediaawarderror`, `strtmdbmoviepreprocesswikipediaawardrowcount`.
 - Tests: `test-037-wikipedia-award-merge.py` (offline), `doc/sql/test-037-wikipedia-award-merge.sql` (its reads on the live base).

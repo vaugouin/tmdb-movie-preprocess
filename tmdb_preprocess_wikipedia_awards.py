@@ -11,7 +11,10 @@ only writer of those, and runs after both.
 
 WHO GETS THE AWARD (decided by Philippe, 2026-12-31). A result that names nobody goes to the work.
 A result that names recipients goes to the persons, with the work it was won for (ID_MOVIE_FOR,
-ID_SERIE_FOR), and not to the work.
+ID_SERIE_FOR), and not to the work. Exception: a prize for the work itself (f_isworkaward: best film,
+best series, best documentary, Palme d'Or...) goes to the work as well, because pages name its
+producers or its director: on 97 of 178 page lines of the Oscar for Best Picture the film would
+otherwise not have it.
 
 WHICH PERSON. The name is looked up in the links of the same page (the article it points to is a
 person we hold), then among the credits of the work. A name that gives no person, or several, is
@@ -33,6 +36,8 @@ Between the two languages the English page comes first; the French page adds wha
 The rows are synchronised, not rebuilt: ID_ROW stays for a result that has not moved. Everything is
 one transaction, and nothing is written when the source looks half-loaded (f_mergeskipreason).
 """
+import re
+import unicodedata
 from datetime import datetime
 
 import citizenphil as cp
@@ -66,11 +71,47 @@ def f_linkcolumns(strtable):
     return arrcolumns
 
 
+# A prize for the work: its category, read from the word "Best" on (or "Film of the Year"), names a kind of work and nothing
+# that a person does or that is one element of the work. The body of the award is left out of the
+# reading ("Filmfare Award for Best Actor", "BMI Film & TV Awards"). Reviewed on the 3,927 awards and
+# nominations that results with named recipients are matched to (check-037-work-award-names.sql).
+RE_CATEGORY = re.compile(r"\b(?:best|outstanding|worst|favou?rite)\b.*|\b(?:film|movie|picture|programme|program|series) of the year$")
+RE_WORK_KIND = re.compile(
+    r"\b(?:films?|movies?|(?:motion )?pictures?|features?|telefilms?|telefeatures?|documentary|documentaries|series|mini-?series|sitcom|"
+    r"programmes?|programs?|(?:tv|television|reality|talk|variety) shows?|dramatic presentation|animated short|situation comedy)\b")
+RE_NOT_THE_WORK = re.compile(
+    r"\b(?:act(?:or|ors|ress|resses|ing)|direct(?:or|ors|ing|ion|orial)|perform\w*|supporting|leading|lead|lyric\w*|scores?|scoring|songs?|"
+    r"music(?!al)|theme|soundtrack|compos\w*|screenplay\w*|screenwrit\w*|writ(?:er|ers|ing|ten)|scripts?|story|dialogues?|adaptation|"
+    r"cinematograph\w*|photograph\w*|camera\w*|edit(?:ed|ing|or|ors)|creators?|videos?|models?|miniatures?|design\w*|art|sets?|decorat\w*|costumes?|wardrobe|make-?up|hair\w*|"
+    r"effects|sound|audio\w*|mixing|choreograph\w*|stunts?|casting|cast|ensemble|producers?|supervision|processing|lab|singer|playback|"
+    r"vocal\w*|voice\w*|male|female|man|woman|men|women|newcomer|breakthrough|breakout|star|role|villain|hero\w*|superhero\w*|comedian|"
+    r"child|artists?|host|presenter|narrator|kiss|liplock|chemistry|duo|couple|team|fight|scene|sequence|moment|transformation|technical|"
+    r"technician|animator|character\w*|storyboard\w*|achievement|contribution|lifetime|filmmakers?|personality|guest|titles?|trailer|"
+    r"poster|advertis\w*|lighting|creative|dance|line|dvd|blu-ray|book|critic|criticism|company|studio|network|website|marketing)\b")
+# The top prizes of the festivals, which are given to a film whatever name the page puts beside them.
+SET_WORK_PRIZES = {
+    "palme d'or", "short film palme d'or", "cannes film festival grand prix", "camera d'or", "queer palm", "l'oeil d'or", "golden lion",
+    "queer lion", "grand jury prize of the venice film festival", "golden bear", "silver bear grand jury prize", "teddy award",
+    "golden leopard", "golden shell", "crystal globe", "louis delluc prize", "grand jury prize of the sundance festival",
+    "toronto international film festival people's choice award", "independent spirit john cassavetes award",
+}
+
+
 # ---- the rules, without a database (test-037-wikipedia-award-merge.py) -----------------------
 
 def f_recipientnames(strrecipients):
     """The names of a RECIPIENTS cell, which awards_run.py joins with ' ; '."""
     return [n.strip() for n in (strrecipients or "").split(" ; ") if n.strip()]
+
+
+def f_isworkaward(strname):
+    """True when the award (its English name) is given to the work itself."""
+    strkey = unicodedata.normalize("NFKD", (strname or "").replace("\u2019", "'").replace("\u0152", "Oe").replace("\u0153", "oe").lower())
+    strkey = "".join(c for c in strkey if not unicodedata.combining(c)).strip()
+    if strkey in SET_WORK_PRIZES:
+        return True
+    objcategory = RE_CATEGORY.search(strkey)
+    return bool(objcategory and RE_WORK_KIND.search(objcategory.group()) and not RE_NOT_THE_WORK.search(objcategory.group()))
 
 
 def f_pickperson(setlinked, setcredited):
@@ -120,12 +161,14 @@ def f_wantedrows(arrresults, dictpersons, dictheld, lngyearmax):
     """The 'wikipedia' rows every link table must hold: {table: set of tuples (f_linkcolumns)}.
 
     arrresults   dicts ID_ROW, LANG, KIND ('movie' or 'serie'), ID_WORK, RESULT ('won' or
-                 'nominated'), ID_DICT (award or nomination id), AWARD_YEAR, CEREMONY, RECIPIENTS
+                 'nominated'), ID_DICT (award or nomination id), DICT_NAME (its name), AWARD_YEAR,
+                 CEREMONY, RECIPIENTS
     dictpersons  {(ID_ROW, name): ID_PERSON}, the names that gave one person
     dictheld     the 'wikidata' rows: {table: {(entity, award): [(year, movie for, serie for)]}}
     Returns also the counts of what was left out."""
     dictwanted = {t: set() for t in DICT_LINK}
-    dictcounts = {"held": 0, "no_person": 0, "names": 0, "names_resolved": 0}
+    dictcounts = {"held": 0, "no_person": 0, "names": 0, "names_resolved": 0, "work_awards": 0}
+    dictworkaward = {}
     dictwins, setpairs = {}, set()
     for r in arrresults:
         lngyear = r["AWARD_YEAR"]
@@ -139,8 +182,14 @@ def f_wantedrows(arrresults, dictpersons, dictheld, lngyearmax):
             dictcounts["names_resolved"] += sum((r["ID_ROW"], n) in dictpersons for n in arrnames)
             dictcounts["no_person"] += not setpersons
             arrentities = [("PERSON", p) for p in setpersons]
+            if r["DICT_NAME"] not in dictworkaward:
+                dictworkaward[r["DICT_NAME"]] = f_isworkaward(r["DICT_NAME"])
+            blnforwork = dictworkaward[r["DICT_NAME"]]
+            dictcounts["work_awards"] += blnforwork
         else:
-            arrentities = [("MOVIE" if blnmovie else "SERIE", r["ID_WORK"])]
+            arrentities, blnforwork = [], True
+        if blnforwork:
+            arrentities.append(("MOVIE" if blnmovie else "SERIE", r["ID_WORK"]))
         for strentity, lngentity in arrentities:
             if r["RESULT"] == "nominated":
                 setpairs.add((f"T_WC_T2S_{strentity}_NOMINATION", lngentity, r["ID_DICT"]))
@@ -215,7 +264,7 @@ def f_wikipediaawardmissing():
 
 STR_RESULTS_SQL = """
 SELECT w.ID_ROW, w.ID_WIKIDATA, w.LANG, w.ITEM_TYPE AS KIND, w.AWARD_YEAR, w.CEREMONY_ID_WIKIDATA AS CEREMONY, w.RECIPIENTS,
-       w.RESULT_CODE AS RESULT, e.{id} AS ID_WORK, d.{dictid} AS ID_DICT
+       w.RESULT_CODE AS RESULT, e.{id} AS ID_WORK, d.{dictid} AS ID_DICT, d.{dictname} AS DICT_NAME
 FROM T_WC_T2S_WIKIPEDIA_AWARD w
 JOIN {dict} d ON d.ID_WIKIDATA = w.AWARD_ID_WIKIDATA AND COALESCE(d.DELETED, 0) = 0
 JOIN {table} e ON e.ID_WIKIDATA = w.ID_WIKIDATA AND COALESCE(e.DELETED, 0) = 0
@@ -285,7 +334,7 @@ def f_mergewikipediaawards(blndryrun=False):
         arrresults = []
         for strkind, strtable, strid in (("movie", "T_WC_T2S_MOVIE", "ID_MOVIE"), ("serie", "T_WC_T2S_SERIE", "ID_SERIE")):
             for strresult, strdict, strdictid in (("won", "T_WC_T2S_AWARD", "ID_AWARD"), ("nominated", "T_WC_T2S_NOMINATION", "ID_NOMINATION")):
-                cursor.execute(STR_RESULTS_SQL.format(id=strid, table=strtable, dict=strdict, dictid=strdictid), (strkind, strresult))
+                cursor.execute(STR_RESULTS_SQL.format(id=strid, table=strtable, dict=strdict, dictid=strdictid, dictname=strdictid[3:] + "_NAME"), (strkind, strresult))
                 arrresults += cursor.fetchall()
         dictheld, dictexisting = {}, {}
         for strtable, (strentity, _, _, _, strdictid, _) in DICT_LINK.items():

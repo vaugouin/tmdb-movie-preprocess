@@ -26,9 +26,9 @@ MA, SA, PA = "T_WC_T2S_MOVIE_AWARD", "T_WC_T2S_SERIE_AWARD", "T_WC_T2S_PERSON_AW
 MN, PN = "T_WC_T2S_MOVIE_NOMINATION", "T_WC_T2S_PERSON_NOMINATION"
 
 
-def res(row=1, lang="en", kind="movie", work=10, result="won", award=5, year=2024, cer=None, who=None):
+def res(row=1, lang="en", kind="movie", work=10, result="won", award=5, year=2024, cer=None, who=None, name="Oscar for Best Actor"):
     return {"ID_ROW": row, "LANG": lang, "KIND": kind, "ID_WORK": work, "RESULT": result, "ID_DICT": award,
-            "AWARD_YEAR": year, "CEREMONY": cer, "RECIPIENTS": who, "ID_WIKIDATA": "Q1"}
+            "AWARD_YEAR": year, "CEREMONY": cer, "RECIPIENTS": who, "DICT_NAME": name, "ID_WIKIDATA": "Q1"}
 
 
 def got(results, held=None, persons=None):
@@ -36,6 +36,17 @@ def got(results, held=None, persons=None):
     return {t: s for t, s in wanted.items() if s}
 
 
+WORK_YES = ["Academy Award for Best Picture", "Filmfare Award for Best Film \u2013 Telugu", "Primetime Emmy Award for Outstanding Drama Series",
+            "BAFTA Award for Best Film Not in the English Language", "Golden Globe Award for Best Motion Picture \u2013 Musical or Comedy",
+            "Academy Award for Best Documentary (Short Subject)", "Palme d'Or", "Cam\u00e9ra d'Or", "L'\u0152il d'or", "C\u00e9sar Award for Best First Film",
+            "Hugo Award for Best Dramatic Presentation", "Golden Raspberry Award for Worst Picture", "Independent Spirit Award for Best First Feature",
+            "London Film Critics' Circle Award for Foreign Language Film of the Year", "Satellite Award for Best Miniseries or Television Film"]
+WORK_NO = ["Golden Globe Award for Best Actor \u2013 Motion Picture Drama", "Goya Award for Best Production Supervision", "BMI Film & TV Awards",
+           "National Film Award for Best Audiography", "Kerala State Film Award for Best Processing Lab", "Asianet Film Awards", "Silver Bear",
+           "Teen Choice Award for Choice Movie: Liplock", "TVyNovelas Award for Best Musical Theme", "Screen Actors Guild Award for Outstanding "
+           "Performance by a Cast in a Motion Picture", "C\u00e9sar Award for Best Adaptation", "Film Critics Award for Best Director", "Palm Dog Award", None, "",
+           "Platino Award for Best Series Creator", "American Cinema Editors Award for Best Edited Animated Feature Film",
+           "MTV Video Music Award for Best Video from a Film", "European Film Award for European Discovery of the Year"]
 P = {(1, "Ann"): 7, (2, "Ann"): 7, (1, "Bob"): 8}
 cases = [
  ("movie win", got([res(cer="Q49")]), {MA: {(10, 5, 2024, "Q49")}}),
@@ -57,6 +68,11 @@ cases = [
  ("nominations, one per pair", got([res(1, result="nominated"), res(2, "fr", result="nominated", year=2023)]), {MN: {(10, 5)}}),
  ("nomination held", got([res(result="nominated")], {MN: {(10, 5): [(None, None, None)]}}), {}),
  ("person nomination", got([res(result="nominated", who="Ann")], persons=P), {PN: {(7, 5)}}),
+ ("best picture: the persons and the film", got([res(who="Ann", name="Academy Award for Best Picture")], persons=P), {PA: {(7, 5, 2024, None, 10, None)}, MA: {(10, 5, 2024, None)}}),
+ ("best picture, a company named: the film alone", got([res(who="Fox", name="Academy Award for Best Picture")], persons=P), {MA: {(10, 5, 2024, None)}}),
+ ("best picture nomination", got([res(result="nominated", who="Ann", name="Academy Award for Best Picture")], persons=P), {PN: {(7, 5)}, MN: {(10, 5)}}),
+ ("work awards", [n for n in WORK_YES if not w.f_isworkaward(n)], []),
+ ("not work awards", [n for n in WORK_NO if w.f_isworkaward(n)], []),
  ("pick: one link", w.f_pickperson({1}, {2}), 1),
  ("pick: two links, one credited", w.f_pickperson({1, 2}, {2, 3}), 2),
  ("pick: two homonyms credited", w.f_pickperson(set(), {2, 3}), None),
@@ -134,7 +150,7 @@ def write_sql():
     parts = []
     for kind, table, wid in (("movie", "T_WC_T2S_MOVIE", "ID_MOVIE"), ("serie", "T_WC_T2S_SERIE", "ID_SERIE")):
         for result, d, did in (("won", "T_WC_T2S_AWARD", "ID_AWARD"), ("nominated", "T_WC_T2S_NOMINATION", "ID_NOMINATION")):
-            parts.append(w.STR_RESULTS_SQL.format(id=wid, table=table, dict=d, dictid=did).replace("%s", f"'{kind}'", 1).replace("%s", f"'{result}'", 1))
+            parts.append(w.STR_RESULTS_SQL.format(id=wid, table=table, dict=d, dictid=did, dictname=did[3:] + "_NAME").replace("%s", f"'{kind}'", 1).replace("%s", f"'{result}'", 1))
     out += ["CREATE TEMPORARY TABLE TMP_RESULT AS" + "\nUNION ALL".join(parts) + ";", "",
             "SELECT KIND, RESULT, COUNT(*) AS RESULTS, SUM(RECIPIENTS IS NULL) AS FOR_THE_WORK FROM TMP_RESULT GROUP BY KIND, RESULT;", ""]
     cur.log.clear()
