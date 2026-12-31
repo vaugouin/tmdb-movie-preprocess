@@ -31,8 +31,8 @@ def res(row=1, lang="en", kind="movie", work=10, result="won", award=5, year=202
             "AWARD_YEAR": year, "CEREMONY": cer, "RECIPIENTS": who, "DICT_NAME": name, "CATEGORY": cat, "EVIDENCE": ev, "ID_WIKIDATA": "Q1"}
 
 
-def got(results, held=None, persons=None, release=None):
-    wanted, _ = w.f_wantedrows(results, persons or {}, held or {}, 2027, release or {})
+def got(results, held=None, persons=None, release=None, ceremony=None):
+    wanted, _ = w.f_wantedrows(results, persons or {}, held or {}, 2027, release or {}, ceremony or {})
     return {t: s for t, s in wanted.items() if s}
 
 
@@ -90,6 +90,12 @@ cases = [
  ("undated on two pages, films of a year (Malkovich)", got([res(1, who="Ann", work=20, year=None), res(2, who="Ann", work=30, year=None)], None, P, {20: 1984, 30: 1984}), {PA: {(7, 5, None, None, 20, None)}}),
  ("undated on two pages, films years apart (Blanchett)", got([res(1, who="Ann", work=20, year=None), res(2, who="Ann", work=30, year=None)], None, P, {20: 2004, 30: 2007}), {PA: {(7, 5, None, None, 20, None), (7, 5, None, None, 30, None)}}),
  ("series, years in a row stay", got([res(1, kind="serie", who="Ann", year=2001), res(2, kind="serie", who="Ann", year=2002)], persons=P), {PA: {(7, 5, 2001, None, None, 10), (7, 5, 2002, None, None, 10)}}),
+ ("the ceremony gives the year (Borzage)", got([res(who="Ann", year=1927, cer="Q1")], persons=P, ceremony={"Q1": 1929}), {PA: {(7, 5, 1929, "Q1", 10, None)}}),
+ ("the ceremony dates an undated win", got([res(year=None, cer="Q1")], ceremony={"Q1": 1929}), {MA: {(10, 5, 1929, "Q1")}}),
+ ("a ceremony far from the page's year is not believed", got([res(year=1990, cer="Q1")], ceremony={"Q1": 1929}), {MA: {(10, 5, 1990, "Q1")}}),
+ ("two films dated apart, one ceremony: one win", got([res(1, who="Ann", work=20, year=2010, cer="Q1"), res(2, who="Ann", work=30, year=2011, cer="Q1")], None, P, {20: 2009, 30: 2010}, {"Q1": 2011}), {PA: {(7, 5, 2011, "Q1", 20, None)}}),
+ ("ceremony years", w.f_ceremonyyears([("Q1", 1929)] * 3 + [("Q1", 1928), ("Q2", 2001), ("Q3", 2001), ("Q3", 2002), ("Q3", 2003), (None, 2001), ("Q4", None)],
+                                      [("Q1", 1950)] * 9 + [("Q2", 2002)] * 3 + [("Q5", 2005)] * 2), {"Q1": 1929, "Q2": 2002}),
  ("side prizes", [x for x in SIDE_YES if not w.f_issideprize(*x)], []),
  ("not side prizes", [x for x in SIDE_NO if w.f_issideprize(*x)], []),
  ("a side prize gives nothing", got([res(name="Golden Lion", ev="- Petit [Lion d'or](Lion_d'or) (prix du Jeune Public)")]), {}),

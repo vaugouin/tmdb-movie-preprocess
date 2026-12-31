@@ -33,6 +33,11 @@ WHAT COUNTS AS ALREADY HELD, so that a win is never listed twice:
           each, dated by the film or by the ceremony (the single Oscar of Janet Gaynor, 1929,
           came back as 1927 and undated). The same rule applies among the pages themselves.
   nominations  one row per (work or person, nomination), no year, as in process 47.
+THE YEAR OF A WIN is the year of its ceremony when the page names one (f_ceremonyyears, f_winyear).
+Pages date a win by the film or not at all: the Oscar of Frank Borzage came in as 1927 with the
+ceremony of 1929, and "the first Oscars" then answered with him alone. On 2026-12-31, 128 of 7,014
+wins had another year than their ceremony and 441 had none.
+
 Between the two languages the English page comes first; the French page adds what it lacks.
 
 A SIDE PRIZE IS NOT THE MAIN ONE. The pages link "Golden Lion for a first work", "Golden Bear for
@@ -164,6 +169,36 @@ def f_sameperiod(lngyear1, lngyear2, lnggap=1):
     return lngyear1 is None or lngyear2 is None or abs(lngyear1 - lngyear2) <= lnggap
 
 
+def f_ceremonyyears(arrheld, arrpages):
+    """{ceremony item: year}, from [(ceremony, year)] of the Wikidata wins, then of the pages.
+
+    A ceremony has a year when three rows or more give one and two thirds of them agree. Wikidata
+    decides alone when it can: the pages often write the year of the film. An item that is not one
+    ceremony (the award itself, linked by mistake) has its years spread and gets none."""
+    dictyears = {}
+    for arrpairs in (arrheld, arrpages):
+        dictcount = {}
+        for strceremony, lngyear in arrpairs:
+            if strceremony and lngyear is not None:
+                dictcount.setdefault(strceremony, {}).setdefault(lngyear, 0)
+                dictcount[strceremony][lngyear] += 1
+        for strceremony, dictvotes in dictcount.items():
+            lngtotal = sum(dictvotes.values())
+            lngyear = max(dictvotes, key=lambda y: (dictvotes[y], y))
+            if strceremony not in dictyears and lngtotal >= 3 and dictvotes[lngyear] * 3 >= lngtotal * 2:
+                dictyears[strceremony] = lngyear
+    return dictyears
+
+
+def f_winyear(lngyear, strceremony, dictceremony):
+    """The year of a win: that of its ceremony when the page gives no year or one within two. Further
+    apart, the link is as likely wrong as the year, and the page's year stays."""
+    lngceremony = dictceremony.get(strceremony)
+    if lngceremony is None or (lngyear is not None and abs(lngyear - lngceremony) > 2):
+        return lngyear
+    return lngceremony
+
+
 def f_samewin(lngyear1, lngrelease1, lngyear2, lngrelease2):
     """True when two wins of one award by one person, for two different films, are one win.
 
@@ -231,7 +266,7 @@ def f_onewinperfilms(setrows, dictrelease):
     return setkept
 
 
-def f_wantedrows(arrresults, dictpersons, dictheld, lngyearmax, dictrelease):
+def f_wantedrows(arrresults, dictpersons, dictheld, lngyearmax, dictrelease, dictceremony):
     """The 'wikipedia' rows every link table must hold: {table: set of tuples (f_linkcolumns)}.
 
     arrresults   dicts ID_ROW, LANG, KIND ('movie' or 'serie'), ID_WORK, RESULT ('won' or
@@ -240,9 +275,10 @@ def f_wantedrows(arrresults, dictpersons, dictheld, lngyearmax, dictrelease):
     dictpersons  {(ID_ROW, name): ID_PERSON}, the names that gave one person
     dictheld     the 'wikidata' rows: {table: {(entity, award): [(year, movie for, serie for)]}}
     dictrelease  {ID_MOVIE: release year}, to tell a repeated win from a second one
-    Returns also the counts of what was left out."""
+    dictceremony {ceremony item: year} (f_ceremonyyears)
+    Returns also the counts of what was left out and of the years taken from the ceremony."""
     dictwanted = {t: set() for t in DICT_LINK}
-    dictcounts = {"held": 0, "no_person": 0, "names": 0, "names_resolved": 0, "work_awards": 0, "side_prizes": 0, "same_win": 0}
+    dictcounts = {"held": 0, "no_person": 0, "names": 0, "names_resolved": 0, "work_awards": 0, "side_prizes": 0, "same_win": 0, "ceremony_years": 0}
     dictworkaward = {}
     dictwins, setpairs = {}, set()
     for r in arrresults:
@@ -252,6 +288,9 @@ def f_wantedrows(arrresults, dictpersons, dictheld, lngyearmax, dictrelease):
         lngyear = r["AWARD_YEAR"]
         if lngyear is not None and not INT_YEAR_MIN <= lngyear <= lngyearmax:
             lngyear = None
+        if r["RESULT"] == "won":
+            lngpageyear, lngyear = lngyear, f_winyear(lngyear, r["CEREMONY"], dictceremony)
+            dictcounts["ceremony_years"] += lngyear != lngpageyear
         arrnames = f_recipientnames(r["RECIPIENTS"])
         blnmovie = r["KIND"] == "movie"
         if arrnames:
@@ -429,7 +468,7 @@ def f_mergewikipediaawards(blndryrun=False):
             for strresult, strdict, strdictid in (("won", "T_WC_T2S_AWARD", "ID_AWARD"), ("nominated", "T_WC_T2S_NOMINATION", "ID_NOMINATION")):
                 cursor.execute(STR_RESULTS_SQL.format(id=strid, table=strtable, dict=strdict, dictid=strdictid, dictname=strdictid[3:] + "_NAME"), (strkind, strresult))
                 arrresults += cursor.fetchall()
-        dictheld, dictexisting = {}, {}
+        dictheld, dictexisting, arrceremonies = {}, {}, []
         for strtable, (strentity, _, _, _, strdictid, _) in DICT_LINK.items():
             arrcolumns = f_linkcolumns(strtable)
             cursor.execute(f"SELECT ID_ROW, SOURCE, {', '.join(arrcolumns)} FROM {strtable} WHERE COALESCE(DELETED, 0) = 0 ORDER BY ID_ROW")
@@ -438,12 +477,14 @@ def f_mergewikipediaawards(blndryrun=False):
                 if r["SOURCE"] == STR_SOURCE_WIKIPEDIA:
                     dictexisting[strtable].append((r["ID_ROW"], tuple(r[c] for c in arrcolumns)))
                 else:
+                    arrceremonies.append((r.get("ID_CEREMONY_WIKIDATA"), r.get("AWARD_YEAR")))
                     dictheld[strtable].setdefault((r[strentity], r[strdictid]), []).append(
                         (r.get("AWARD_YEAR"), r.get("ID_MOVIE_FOR"), r.get("ID_SERIE_FOR")))
         dictpersons = f_resolvepersons(cursor, arrresults)
         setmovies = {r["ID_WORK"] for r in arrresults if r["KIND"] == "movie" and r["RESULT"] == "won"}
         setmovies |= {h[1] for arrheld in dictheld["T_WC_T2S_PERSON_AWARD"].values() for h in arrheld if h[1] is not None}
-        dictwanted, dictcounts = f_wantedrows(arrresults, dictpersons, dictheld, lngyearmax, f_releaseyears(cursor, sorted(setmovies)))
+        dictceremony = f_ceremonyyears(arrceremonies, [(r["CEREMONY"], r["AWARD_YEAR"]) for r in arrresults])
+        dictwanted, dictcounts = f_wantedrows(arrresults, dictpersons, dictheld, lngyearmax, f_releaseyears(cursor, sorted(setmovies)), dictceremony)
         dictcounts["results"] = len(arrresults)
         dictcounts["wanted"] = sum(map(len, dictwanted.values()))
         dictcounts["existing"] = sum(map(len, dictexisting.values()))
