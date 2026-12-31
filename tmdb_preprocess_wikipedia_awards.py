@@ -28,13 +28,10 @@ WHAT COUNTS AS ALREADY HELD, so that a win is never listed twice:
   series  Wikidata gives it for the same year, or without a year. A series does win the same award
           several years running, so the year is part of the win.
   person  Wikidata gives it for the same work; or it does not say for which work, and the years
-          agree within one or one of them is unknown. For a movie, also when the award is held for
-          another movie and a year is unknown or the years are within two: one win given for
-          several films is stated on the page of each, dated by the film or by the ceremony (the
-          single Oscar of Janet Gaynor, 1929, came back as 1927 and undated). A few true
-          back-to-back wins are lost that way; a false count is worse than a missing win.
-          Among the pages themselves, one win per person, award and year, and an undated one
-          only when the person has no other.
+          agree within one or one of them is unknown. For a movie, also when it is the same win
+          stated for another film (f_samewin): one win given for several films is on the page of
+          each, dated by the film or by the ceremony (the single Oscar of Janet Gaynor, 1929,
+          came back as 1927 and undated). The same rule applies among the pages themselves.
   nominations  one row per (work or person, nomination), no year, as in process 47.
 Between the two languages the English page comes first; the French page adds what it lacks.
 
@@ -167,7 +164,24 @@ def f_sameperiod(lngyear1, lngyear2, lnggap=1):
     return lngyear1 is None or lngyear2 is None or abs(lngyear1 - lngyear2) <= lnggap
 
 
-def f_personheld(arrheld, lngyear, lngmovie, lngserie):
+def f_samewin(lngyear1, lngrelease1, lngyear2, lngrelease2):
+    """True when two wins of one award by one person, for two different films, are one win.
+
+    The release years of the films decide where the award years do not. Counting every undated win
+    as a repeat removed some 950 wins on 2026-12-31, most of them real: Anthony Hopkins for The
+    Remains of the Day (undated, 1993) beside The Silence of the Lambs (1991). An unknown release
+    year counts as the same win: a false count is worse than a missing win."""
+    if lngyear1 is not None and lngyear2 is not None:
+        if lngyear1 == lngyear2:
+            return True
+        return abs(lngyear1 - lngyear2) <= 2 and (lngrelease1 is None or lngrelease2 is None or lngrelease1 == lngrelease2)
+    if lngyear1 is None and lngyear2 is None:
+        return lngrelease1 is None or lngrelease2 is None or lngrelease1 == lngrelease2
+    lngyear, lngrelease = (lngyear2, lngrelease1) if lngyear1 is None else (lngyear1, lngrelease2)
+    return lngrelease is None or lngrelease <= lngyear <= lngrelease + 1
+
+
+def f_personheld(arrheld, lngyear, lngmovie, lngserie, dictrelease):
     """True when one of the Wikidata wins (year, movie, series) is this one."""
     for lngheldyear, lngheldmovie, lngheldserie in arrheld:
         if lngheldmovie is None and lngheldserie is None:
@@ -175,7 +189,7 @@ def f_personheld(arrheld, lngyear, lngmovie, lngserie):
                 return True
         elif lngmovie is not None and lngheldmovie == lngmovie:
             return True
-        elif lngmovie is not None and lngheldmovie is not None and f_sameperiod(lngheldyear, lngyear, 2):
+        elif lngmovie is not None and lngheldmovie is not None and f_samewin(lngheldyear, dictrelease.get(lngheldmovie), lngyear, dictrelease.get(lngmovie)):
             return True
         elif lngserie is not None and lngheldserie == lngserie and (lngheldyear == lngyear or lngheldyear is None or lngyear is None):
             return True
@@ -200,23 +214,24 @@ def f_addyears(arrentries, blnmany):
     return sorted(dictyears.items())
 
 
-def f_onewinperyear(setrows):
-    """The person wins for movies, one per (person, award, year): the page of every film of a win
-    states it. An undated win stays only when the person has no other for that award. Between equals
-    the lowest movie id is kept, so that two runs give the same rows."""
+def f_onewinperfilms(setrows, dictrelease):
+    """The person wins for movies without the repeats: the page of every film of a win states it
+    (f_samewin). The dated ones are kept first, then the lowest movie id, so that two runs give the
+    same rows."""
     setkept, dicttaken = set(), {}
     for tuprow in sorted(setrows, key=lambda t: (t[0], t[1], t[2] is None, t[2] or 0, t[4] or 0, t[3] or "")):
         lngperson, lngdict, lngyear, _, lngmovie, _ = tuprow
         if lngmovie is not None:
-            settaken = dicttaken.setdefault((lngperson, lngdict), set())
-            if lngyear in settaken or (lngyear is None and settaken):
+            arrtaken = dicttaken.setdefault((lngperson, lngdict), [])
+            lngrelease = dictrelease.get(lngmovie)
+            if any(f_samewin(y, r, lngyear, lngrelease) for y, r in arrtaken):
                 continue
-            settaken.add(lngyear)
+            arrtaken.append((lngyear, lngrelease))
         setkept.add(tuprow)
     return setkept
 
 
-def f_wantedrows(arrresults, dictpersons, dictheld, lngyearmax):
+def f_wantedrows(arrresults, dictpersons, dictheld, lngyearmax, dictrelease):
     """The 'wikipedia' rows every link table must hold: {table: set of tuples (f_linkcolumns)}.
 
     arrresults   dicts ID_ROW, LANG, KIND ('movie' or 'serie'), ID_WORK, RESULT ('won' or
@@ -224,6 +239,7 @@ def f_wantedrows(arrresults, dictpersons, dictheld, lngyearmax):
                  CEREMONY, RECIPIENTS, CATEGORY and EVIDENCE (as the page writes them)
     dictpersons  {(ID_ROW, name): ID_PERSON}, the names that gave one person
     dictheld     the 'wikidata' rows: {table: {(entity, award): [(year, movie for, serie for)]}}
+    dictrelease  {ID_MOVIE: release year}, to tell a repeated win from a second one
     Returns also the counts of what was left out."""
     dictwanted = {t: set() for t in DICT_LINK}
     dictcounts = {"held": 0, "no_person": 0, "names": 0, "names_resolved": 0, "work_awards": 0, "side_prizes": 0, "same_win": 0}
@@ -273,7 +289,7 @@ def f_wantedrows(arrresults, dictpersons, dictheld, lngyearmax):
             elif strtable == "T_WC_T2S_SERIE_AWARD":
                 blnheld = bool(arrheld) and (lngyear is None or any(h[0] is None or h[0] == lngyear for h in arrheld))
             else:
-                blnheld = f_personheld(arrheld, lngyear, lngmovie, lngserie)
+                blnheld = f_personheld(arrheld, lngyear, lngmovie, lngserie, dictrelease)
             if blnheld:
                 dictcounts["held"] += 1
                 continue
@@ -281,7 +297,7 @@ def f_wantedrows(arrresults, dictpersons, dictheld, lngyearmax):
             if strtable == "T_WC_T2S_PERSON_AWARD":
                 tuprow += (lngmovie, lngserie)
             dictwanted[strtable].add(tuprow)
-    setkept = f_onewinperyear(dictwanted["T_WC_T2S_PERSON_AWARD"])
+    setkept = f_onewinperfilms(dictwanted["T_WC_T2S_PERSON_AWARD"], dictrelease)
     dictcounts["same_win"] = len(dictwanted["T_WC_T2S_PERSON_AWARD"]) - len(setkept)
     dictwanted["T_WC_T2S_PERSON_AWARD"] = setkept
     return dictwanted, dictcounts
@@ -388,6 +404,17 @@ def f_resolvepersons(cursor, arrresults):
     return dictpersons
 
 
+def f_releaseyears(cursor, arrmovies):
+    """{ID_MOVIE: release year} of the movies that have one."""
+    dictrelease = {}
+    for i in range(0, len(arrmovies), INT_SQL_CHUNK):
+        arrchunk = arrmovies[i:i + INT_SQL_CHUNK]
+        cursor.execute("SELECT ID_MOVIE, RELEASE_YEAR FROM T_WC_T2S_MOVIE WHERE RELEASE_YEAR > 0 AND ID_MOVIE IN ("
+                       + ", ".join(["%s"] * len(arrchunk)) + ")", arrchunk)
+        dictrelease.update((r["ID_MOVIE"], r["RELEASE_YEAR"]) for r in cursor.fetchall())
+    return dictrelease
+
+
 def f_mergewikipediaawards(blndryrun=False):
     """Bring the 'wikipedia' rows of the six link tables in line with the staging table. Returns the
     counts, with 'skipped' set when nothing was written. Raises on a database error, rolled back."""
@@ -414,7 +441,9 @@ def f_mergewikipediaawards(blndryrun=False):
                     dictheld[strtable].setdefault((r[strentity], r[strdictid]), []).append(
                         (r.get("AWARD_YEAR"), r.get("ID_MOVIE_FOR"), r.get("ID_SERIE_FOR")))
         dictpersons = f_resolvepersons(cursor, arrresults)
-        dictwanted, dictcounts = f_wantedrows(arrresults, dictpersons, dictheld, lngyearmax)
+        setmovies = {r["ID_WORK"] for r in arrresults if r["KIND"] == "movie" and r["RESULT"] == "won"}
+        setmovies |= {h[1] for arrheld in dictheld["T_WC_T2S_PERSON_AWARD"].values() for h in arrheld if h[1] is not None}
+        dictwanted, dictcounts = f_wantedrows(arrresults, dictpersons, dictheld, lngyearmax, f_releaseyears(cursor, sorted(setmovies)))
         dictcounts["results"] = len(arrresults)
         dictcounts["wanted"] = sum(map(len, dictwanted.values()))
         dictcounts["existing"] = sum(map(len, dictexisting.values()))

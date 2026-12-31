@@ -31,8 +31,8 @@ def res(row=1, lang="en", kind="movie", work=10, result="won", award=5, year=202
             "AWARD_YEAR": year, "CEREMONY": cer, "RECIPIENTS": who, "DICT_NAME": name, "CATEGORY": cat, "EVIDENCE": ev, "ID_WIKIDATA": "Q1"}
 
 
-def got(results, held=None, persons=None):
-    wanted, _ = w.f_wantedrows(results, persons or {}, held or {}, 2027)
+def got(results, held=None, persons=None, release=None):
+    wanted, _ = w.f_wantedrows(results, persons or {}, held or {}, 2027, release or {})
     return {t: s for t, s in wanted.items() if s}
 
 
@@ -78,11 +78,17 @@ cases = [
  ("person held for the same work, any year", got([res(who="Ann")], {PA: {(7, 5): [(2020, 10, None)]}}, P), {}),
  ("person held, no work, year apart by one", got([res(who="Ann")], {PA: {(7, 5): [(2023, None, None)]}}, P), {}),
  ("person held, no work, far year", got([res(who="Ann")], {PA: {(7, 5): [(1990, None, None)]}}, P), {PA: {(7, 5, 2024, None, 10, None)}}),
- ("one Oscar for several films (Gaynor)", got([res(1, who="Ann", work=20, year=1927), res(2, who="Ann", work=30, year=None)], {PA: {(7, 5): [(1929, 10, None)]}}, P), {}),
+ ("one Oscar for several films (Gaynor)", got([res(1, who="Ann", work=20, year=1927), res(2, who="Ann", work=30, year=None)], {PA: {(7, 5): [(1929, 10, None)]}}, P, {10: 1927, 20: 1927, 30: 1928}), {}),
  ("held for another film, far year", got([res(who="Ann")], {PA: {(7, 5): [(2020, 99, None)]}}, P), {PA: {(7, 5, 2024, None, 10, None)}}),
  ("two films, one year, on the pages alone", got([res(1, who="Ann", work=30), res(2, who="Ann", work=20)], persons=P), {PA: {(7, 5, 2024, None, 20, None)}}),
- ("two films, two years, on the pages alone", got([res(1, who="Ann", work=20, year=2023), res(2, who="Ann", work=30)], persons=P), {PA: {(7, 5, 2023, None, 20, None), (7, 5, 2024, None, 30, None)}}),
+ ("two films, two years, on the pages alone", got([res(1, who="Ann", work=20, year=2023), res(2, who="Ann", work=30)], persons=P, release={20: 2022, 30: 2023}), {PA: {(7, 5, 2023, None, 20, None), (7, 5, 2024, None, 30, None)}}),
  ("an undated win beside a dated one", got([res(1, who="Ann", work=20, year=None), res(2, who="Ann", work=30)], persons=P), {PA: {(7, 5, 2024, None, 30, None)}}),
+ ("a second win, undated, held for an older film (Hopkins)", got([res(who="Ann", year=None)], {PA: {(7, 5): [(1991, 99, None)]}}, P, {10: 1993, 99: 1991}), {PA: {(7, 5, None, None, 10, None)}}),
+ ("a second win, dated, held undated for an older film (Tony Leung)", got([res(who="Ann", year=2023)], {PA: {(7, 5): [(None, 99, None)]}}, P, {10: 2023, 99: 2007}), {PA: {(7, 5, 2023, None, 10, None)}}),
+ ("a second win two years later (Edlund)", got([res(who="Ann", year=1984)], {PA: {(7, 5): [(1982, 99, None)]}}, P, {10: 1983, 99: 1981}), {PA: {(7, 5, 1984, None, 10, None)}}),
+ ("one win for two films of a year, dated apart (Norton)", got([res(who="Ann", year=1997)], {PA: {(7, 5): [(1996, 99, None)]}}, P, {10: 1996, 99: 1996}), {}),
+ ("undated on two pages, films of a year (Malkovich)", got([res(1, who="Ann", work=20, year=None), res(2, who="Ann", work=30, year=None)], None, P, {20: 1984, 30: 1984}), {PA: {(7, 5, None, None, 20, None)}}),
+ ("undated on two pages, films years apart (Blanchett)", got([res(1, who="Ann", work=20, year=None), res(2, who="Ann", work=30, year=None)], None, P, {20: 2004, 30: 2007}), {PA: {(7, 5, None, None, 20, None), (7, 5, None, None, 30, None)}}),
  ("series, years in a row stay", got([res(1, kind="serie", who="Ann", year=2001), res(2, kind="serie", who="Ann", year=2002)], persons=P), {PA: {(7, 5, 2001, None, None, 10), (7, 5, 2002, None, None, 10)}}),
  ("side prizes", [x for x in SIDE_YES if not w.f_issideprize(*x)], []),
  ("not side prizes", [x for x in SIDE_NO if w.f_issideprize(*x)], []),
