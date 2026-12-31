@@ -1340,6 +1340,18 @@ Builds nomination records from the Wikidata "nominated for" property (P1411).
 - Inserts/updates `T_WC_T2S_NOMINATION`.
 - Links movies, series, and persons that have the nomination (via Wikidata property join) into the respective junction tables with incremental display order.
 - Stale delete (inverse of the pre-filter): removes any nomination whose item no longer has ≥ 1 linked T2S entity (items gone from the V2 statements, now-empty, or degraded to zero tracked recipients); orphan junction rows are then cleaned via `ID_NOMINATION NOT IN (SELECT ID_NOMINATION FROM T_WC_T2S_NOMINATION)` on each junction table.
+- Rows of `SOURCE` `wikipedia` are never deleted here (Process 89 owns them); a pair Wikidata comes to give is taken over (`SOURCE` back to `wikidata`). Same protection in Process 44.
+
+### Process 89: T2S_WIKIPEDIA_AWARD
+
+Carries the award results that Claude read on the Wikipedia pages and Wikidata does not give into the award and nomination link tables, with `SOURCE = 'wikipedia'` (WIKIPEDIA-CRAWLER-037). Scope `wikipedia-awards`, wrapper `tmdb-movie-preprocess-wikipedia-awards.sh` (`DRY_RUN=1` counts and writes nothing), builder `f_mergewikipediaawards()` in `tmdb_preprocess_wikipedia_awards.py`, whose docstring holds the rules: who gets the award, how a name becomes a person, what counts as already held.
+
+**Reads:** `T_WC_T2S_WIKIPEDIA_AWARD`, `T_WC_T2S_WIKIPEDIA_LLM_READ`, `T_WC_WIKIPEDIA_PAGE_LANG_LINK`, `T_WC_T2S_PERSON_MOVIE`, `T_WC_T2S_PERSON_SERIE`, the T2S entity, award and nomination tables
+**Writes:** `T_WC_T2S_MOVIE_AWARD`, `_SERIE_AWARD`, `_PERSON_AWARD`, `_MOVIE_NOMINATION`, `_SERIE_NOMINATION`, `_PERSON_NOMINATION` (rows of `SOURCE` `wikipedia`, and `DISPLAY_ORDER` of the awards they touch), the `*_COUNT` of those awards
+
+- Runs after 44 and 47 in the main scope, in one transaction; skipped while the staging table is being loaded, or when more than half of the rows already carried would go.
+- **Server variables**: `strtmdbmoviepreprocesswikipediaawardskipped`, `strtmdbmoviepreprocesswikipediaawarderror`, `strtmdbmoviepreprocesswikipediaawardrowcount`.
+- Tests: `test-037-wikipedia-award-merge.py` (offline), `doc/sql/test-037-wikipedia-award-merge.sql` (its reads on the live base).
 
 ### Process 70 — T2S_EVALUATION_ASSERTION_REFRESH
 

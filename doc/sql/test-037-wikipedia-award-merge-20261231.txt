@@ -1,0 +1,51 @@
+-- test-037-wikipedia-award-merge.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-31 15:55:42 +0100
+--
++-------+-----------+---------+--------------+
+| KIND  | RESULT    | RESULTS | FOR_THE_WORK |
++-------+-----------+---------+--------------+
+| movie | nominated |   62737 |        15903 |
+| movie | won       |   41177 |        12568 |
+| serie | nominated |    7996 |         1928 |
+| serie | won       |    4625 |         1315 |
++-------+-----------+---------+--------------+
++-------+-------+
+| STEP  | N     |
++-------+-------+
+| names | 57473 |
++-------+-------+
++---------------+-------+
+| STEP          | N     |
++---------------+-------+
+| one link      | 43779 |
+| several links |    12 |
++---------------+-------+
++---------------------+------+
+| STEP                | N    |
++---------------------+------+
+| one credit, no link | 4075 |
++---------------------+------+
++-------------------------+-------+
+| STEP                    | N     |
++-------------------------+-------+
+| one link, also credited | 39461 |
++-------------------------+-------+
++------------------------+-----------+
+| NAME                   | NOT_FOUND |
++------------------------+-----------+
+| Sameer                 |        21 |
+| Laxmikant–Pyarelal     |        13 |
+| Thomas T. Moulton      |        12 |
+| Warner Bros.           |        12 |
+| Various Artists        |        12 |
+| Metro-Goldwyn-Mayer    |        12 |
+| Jatin–Lalit            |        12 |
+| Vairamuthu             |        11 |
+| Gordon E. Sawyer       |        11 |
+| Shankar–Ehsaan–Loy     |        11 |
+| Mukesh                 |        11 |
+| France                 |        11 |
+| Thierry Arbogast       |        10 |
+| Vishal–Shekhar         |        10 |
+| Shaheen Baig           |         9 |
++------------------------+-----------+

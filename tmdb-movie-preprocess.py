@@ -97,6 +97,7 @@ from tmdb_preprocess_helpers import (
 # test-079-character-build.py, which writes their dry run.
 from tmdb_preprocess_movie_like import f_movielikebuild
 from tmdb_preprocess_occupations import f_buildoccupationtables
+from tmdb_preprocess_wikipedia_awards import f_mergewikipediaawards, f_wikipediaawardmissing
 from tmdb_preprocess_characters import (
     f_buildcharactertables,
     f_characterschemamissing,
@@ -183,7 +184,7 @@ try:
             # Process 3 (T2S_TOPIC) only reads the ID_WIKIDATA that 60 stamps on
             # T_WC_TMDB_KEYWORD and is itself a rolling idempotent batch, so the two need not
             # run in the same invocation. The default scope ("main") excludes Process 60.
-            arrprocessscopemain = {0: 'T_WC_CUSTOM_LIST_UNESCAPE', 1: 'WIKIPEDIA_FORMAT_LINE', 64: 'WIKIDATA_COLOR', 2: 'T2S_MOVIE_TECHNICAL', 62: 'Link Wikidata items to T2S technical', 81: 'TMDB_KEYWORD_TOPIC_CLASSIFY', 80: 'TMDB_KEYWORD_NAME_FR', 84: 'T2S_TOPIC_TWIN_JUDGE', 3: 'T2S_TOPIC', 78: 'T2S_TOPIC_NAME_FR', 79: 'T2S_SCREENPLAY_TOPIC', 41: 'T2S_COLLECTION', 61: 'Link Wikidata items to collections', 42: 'T2S_LIST', 43: 'T2S_GROUP', 44: 'T2S_AWARD', 47: 'T2S_NOMINATION', 45: 'T2S_MOVEMENT', 46: 'T2S_DEATH', 4: 'T2S_MOVIE', 5: 'T2S_SERIE', 52: 'T2S_TITLE_ALIAS', 6: 'T2S_PERSON', 51: 'T2S_PERSON_ALSO_KNOWN_AS', 7: 'T2S_COMPANY', 8: 'T2S_NETWORK', 9: 'T2S_PERSON_MOVIE', 10: 'T2S_PERSON_SERIE', 50: 'T2S_GENRE', 11: 'T2S_MOVIE_GENRE', 12: 'T2S_SERIE_GENRE', 36: 'T2S_MOVIE_SIMILAR', 37: 'T2S_MOVIE_RECOMMENDATION', 87: 'T2S_MOVIE_LIKE', 38: 'T2S_SERIE_SIMILAR', 39: 'T2S_SERIE_RECOMMENDATION', 13: 'T2S_MOVIE_COMPANY', 14: 'T2S_SERIE_COMPANY', 15: 'T2S_SERIE_NETWORK', 16: 'T2S_MOVIE_PRODUCTION_COUNTRY', 17: 'T2S_SERIE_PRODUCTION_COUNTRY', 85: 'T2S_MOVIE_ORIGIN_COUNTRY', 86: 'T2S_SERIE_ORIGIN_COUNTRY', 18: 'T2S_MOVIE_SPOKEN_LANGUAGE', 19: 'T2S_SERIE_SPOKEN_LANGUAGE', 20: 'T2S_COMPANY_IMAGE', 21: 'T2S_MOVIE_IMAGE', 22: 'T2S_NETWORK_IMAGE', 23: 'T2S_PERSON_IMAGE', 24: 'T2S_SERIE_IMAGE', 25: 'T2S_MOVIE_VIDEO', 26: 'T2S_SERIE_VIDEO', 27: 'T2S_SEASON', 28: 'T2S_EPISODE', 29: 'T2S_PERSON_SEASON', 31: 'T2S_PERSON_EPISODE', 32: 'T2S_SEASON_IMAGE', 33: 'T2S_EPISODE_IMAGE', 34: 'T2S_SEASON_VIDEO', 35: 'T2S_EPISODE_VIDEO', 40: 'T2S_ITEM', 72: 'T2S_LOCATION', 73: 'T2S_SOURCE_WORK', 83: 'T2S_CHARACTER_JUDGE', 82: 'T2S_CHARACTER', 74: 'T2S_GROUP_WORK', 75: 'T2S_WORK_FINANCE', 77: 'T2S_SONG', 88: 'T2S_OCCUPATION', 76: 'T2S_PAGE_DETAILS', 70: 'T2S_EVALUATION_ASSERTION_REFRESH', 71: 'T2S_WIKIPEDIA_MAIN_IMAGE'}
+            arrprocessscopemain = {0: 'T_WC_CUSTOM_LIST_UNESCAPE', 1: 'WIKIPEDIA_FORMAT_LINE', 64: 'WIKIDATA_COLOR', 2: 'T2S_MOVIE_TECHNICAL', 62: 'Link Wikidata items to T2S technical', 81: 'TMDB_KEYWORD_TOPIC_CLASSIFY', 80: 'TMDB_KEYWORD_NAME_FR', 84: 'T2S_TOPIC_TWIN_JUDGE', 3: 'T2S_TOPIC', 78: 'T2S_TOPIC_NAME_FR', 79: 'T2S_SCREENPLAY_TOPIC', 41: 'T2S_COLLECTION', 61: 'Link Wikidata items to collections', 42: 'T2S_LIST', 43: 'T2S_GROUP', 44: 'T2S_AWARD', 47: 'T2S_NOMINATION', 89: 'T2S_WIKIPEDIA_AWARD', 45: 'T2S_MOVEMENT', 46: 'T2S_DEATH', 4: 'T2S_MOVIE', 5: 'T2S_SERIE', 52: 'T2S_TITLE_ALIAS', 6: 'T2S_PERSON', 51: 'T2S_PERSON_ALSO_KNOWN_AS', 7: 'T2S_COMPANY', 8: 'T2S_NETWORK', 9: 'T2S_PERSON_MOVIE', 10: 'T2S_PERSON_SERIE', 50: 'T2S_GENRE', 11: 'T2S_MOVIE_GENRE', 12: 'T2S_SERIE_GENRE', 36: 'T2S_MOVIE_SIMILAR', 37: 'T2S_MOVIE_RECOMMENDATION', 87: 'T2S_MOVIE_LIKE', 38: 'T2S_SERIE_SIMILAR', 39: 'T2S_SERIE_RECOMMENDATION', 13: 'T2S_MOVIE_COMPANY', 14: 'T2S_SERIE_COMPANY', 15: 'T2S_SERIE_NETWORK', 16: 'T2S_MOVIE_PRODUCTION_COUNTRY', 17: 'T2S_SERIE_PRODUCTION_COUNTRY', 85: 'T2S_MOVIE_ORIGIN_COUNTRY', 86: 'T2S_SERIE_ORIGIN_COUNTRY', 18: 'T2S_MOVIE_SPOKEN_LANGUAGE', 19: 'T2S_SERIE_SPOKEN_LANGUAGE', 20: 'T2S_COMPANY_IMAGE', 21: 'T2S_MOVIE_IMAGE', 22: 'T2S_NETWORK_IMAGE', 23: 'T2S_PERSON_IMAGE', 24: 'T2S_SERIE_IMAGE', 25: 'T2S_MOVIE_VIDEO', 26: 'T2S_SERIE_VIDEO', 27: 'T2S_SEASON', 28: 'T2S_EPISODE', 29: 'T2S_PERSON_SEASON', 31: 'T2S_PERSON_EPISODE', 32: 'T2S_SEASON_IMAGE', 33: 'T2S_EPISODE_IMAGE', 34: 'T2S_SEASON_VIDEO', 35: 'T2S_EPISODE_VIDEO', 40: 'T2S_ITEM', 72: 'T2S_LOCATION', 73: 'T2S_SOURCE_WORK', 83: 'T2S_CHARACTER_JUDGE', 82: 'T2S_CHARACTER', 74: 'T2S_GROUP_WORK', 75: 'T2S_WORK_FINANCE', 77: 'T2S_SONG', 88: 'T2S_OCCUPATION', 76: 'T2S_PAGE_DETAILS', 70: 'T2S_EVALUATION_ASSERTION_REFRESH', 71: 'T2S_WIKIPEDIA_MAIN_IMAGE'}
             arrprocessscopewikidatatopics = {60: 'Link Wikidata items to topics'}
             # Pilot: the same decoupled, rate-limited pattern as Process 60, for
             # companies (Process 63). Run with TMDB_PREPROCESS_SCOPE=wikidata-companies.
@@ -284,6 +285,9 @@ try:
             # once doc/sql/migration-071-award-wins.sql is applied, and reruns on demand. In main,
             # 44 follows 43. Run with TMDB_PREPROCESS_SCOPE=awards.
             arrprocessscopeawards = {44: 'T2S_AWARD'}
+            # The award results of the Wikipedia pages, carried into the award and nomination
+            # link tables. In the main scope 89 follows 47. TMDB_PREPROCESS_SCOPE=wikipedia-awards.
+            arrprocessscopewikipediaawards = {89: 'T2S_WIKIPEDIA_AWARD'}
             # Keywords with Claude only (Processes 81, 80, 78; TMDB-MOVIE-PREPROCESS-078 and -080):
             # classify the unflagged keywords as topics or not, translate the keywords without a
             # French name, copy the French names into the existing topics. For the first pass over
@@ -345,6 +349,8 @@ try:
                 arrprocessscope = arrprocessscopetitlealias
             elif strprocessscope in ("awards", "award"):
                 arrprocessscope = arrprocessscopeawards
+            elif strprocessscope in ("wikipedia-awards", "wikipedia-award"):
+                arrprocessscope = arrprocessscopewikipediaawards
             elif strprocessscope in ("keywords", "keyword-fr", "keywords-fr", "topic-fr", "topics-fr", "topic-name-fr"):
                 arrprocessscope = arrprocessscopetopicfr
             elif strprocessscope in ("screenplay-topics", "screenplay-topic", "screenplay"):
@@ -3240,7 +3246,7 @@ SET
                     # says why, the award tables stay as they were.
                     arrawardwinmissing = f_awardwinschemamissing()
                     if arrawardwinmissing:
-                        strawardwinskipreason = "missing columns (apply doc/sql/migration-071-award-wins.sql): " + ", ".join(arrawardwinmissing)
+                        strawardwinskipreason = "missing columns (apply doc/sql/migration-071-award-wins.sql, and migration-wikipedia-crawler-037-award-source.sql for SOURCE): " + ", ".join(arrawardwinmissing)
                         print(f"44: T2S_AWARD SKIPPED, {strawardwinskipreason}.")
                         cp.f_setservervariable("strtmdbmoviepreprocessawardwinskipreason", strawardwinskipreason, "Why the last T2S award build (process 44) skipped itself, empty when it ran", 0)
                         continue
@@ -3608,11 +3614,13 @@ SET
                                 'ID_MOVIE': lngmovieid,
                                 'ID_NOMINATION': lngnominationid,
                                 'DISPLAY_ORDER': lngdisplayorder,
+                                # A pair process 89 took from Wikipedia becomes a Wikidata row.
+                                'SOURCE': 'wikidata',
                             }
                             strsqlupdatecondition2 = "ID_MOVIE = " + str(lngmovieid) + " AND ID_NOMINATION = " + str(lngnominationid)
                             cp.f_sqlupdatearray("T_WC_T2S_MOVIE_NOMINATION", arrmovienominationcouples, strsqlupdatecondition2, 1)
                         if arrcurrentmovieids:
-                            strsqldelete = "DELETE FROM T_WC_T2S_MOVIE_NOMINATION WHERE ID_NOMINATION = " + str(lngnominationid) + " AND ID_MOVIE NOT IN (" + ",".join(arrcurrentmovieids) + ") "
+                            strsqldelete = "DELETE FROM T_WC_T2S_MOVIE_NOMINATION WHERE SOURCE <> 'wikipedia' AND ID_NOMINATION = " + str(lngnominationid) + " AND ID_MOVIE NOT IN (" + ",".join(arrcurrentmovieids) + ") "
                             print(strsqldelete)
                             cursor2.execute(strsqldelete)
                             strsqldelete = "DELETE mn1 FROM T_WC_T2S_MOVIE_NOMINATION mn1 INNER JOIN T_WC_T2S_MOVIE_NOMINATION mn2 ON mn1.ID_NOMINATION = mn2.ID_NOMINATION AND mn1.ID_MOVIE = mn2.ID_MOVIE AND mn1.ID_ROW > mn2.ID_ROW WHERE mn1.ID_NOMINATION = " + str(lngnominationid)
@@ -3634,11 +3642,13 @@ SET
                                 'ID_SERIE': lngserieid,
                                 'ID_NOMINATION': lngnominationid,
                                 'DISPLAY_ORDER': lngdisplayorder,
+                                # A pair process 89 took from Wikipedia becomes a Wikidata row.
+                                'SOURCE': 'wikidata',
                             }
                             strsqlupdatecondition2 = "ID_SERIE = " + str(lngserieid) + " AND ID_NOMINATION = " + str(lngnominationid)
                             cp.f_sqlupdatearray("T_WC_T2S_SERIE_NOMINATION", arrserienominationcouples, strsqlupdatecondition2, 1)
                         if arrcurrentserieids:
-                            strsqldelete = "DELETE FROM T_WC_T2S_SERIE_NOMINATION WHERE ID_NOMINATION = " + str(lngnominationid) + " AND ID_SERIE NOT IN (" + ",".join(arrcurrentserieids) + ") "
+                            strsqldelete = "DELETE FROM T_WC_T2S_SERIE_NOMINATION WHERE SOURCE <> 'wikipedia' AND ID_NOMINATION = " + str(lngnominationid) + " AND ID_SERIE NOT IN (" + ",".join(arrcurrentserieids) + ") "
                             print(strsqldelete)
                             cursor2.execute(strsqldelete)
                             strsqldelete = "DELETE sn1 FROM T_WC_T2S_SERIE_NOMINATION sn1 INNER JOIN T_WC_T2S_SERIE_NOMINATION sn2 ON sn1.ID_NOMINATION = sn2.ID_NOMINATION AND sn1.ID_SERIE = sn2.ID_SERIE AND sn1.ID_ROW > sn2.ID_ROW WHERE sn1.ID_NOMINATION = " + str(lngnominationid)
@@ -3660,11 +3670,13 @@ SET
                                 'ID_PERSON': lngpersonid,
                                 'ID_NOMINATION': lngnominationid,
                                 'DISPLAY_ORDER': lngdisplayorder,
+                                # A pair process 89 took from Wikipedia becomes a Wikidata row.
+                                'SOURCE': 'wikidata',
                             }
                             strsqlupdatecondition2 = "ID_PERSON = " + str(lngpersonid) + " AND ID_NOMINATION = " + str(lngnominationid)
                             cp.f_sqlupdatearray("T_WC_T2S_PERSON_NOMINATION", arrpersonnominationcouples, strsqlupdatecondition2, 1)
                         if arrcurrentpersonids:
-                            strsqldelete = "DELETE FROM T_WC_T2S_PERSON_NOMINATION WHERE ID_NOMINATION = " + str(lngnominationid) + " AND ID_PERSON NOT IN (" + ",".join(arrcurrentpersonids) + ") "
+                            strsqldelete = "DELETE FROM T_WC_T2S_PERSON_NOMINATION WHERE SOURCE <> 'wikipedia' AND ID_NOMINATION = " + str(lngnominationid) + " AND ID_PERSON NOT IN (" + ",".join(arrcurrentpersonids) + ") "
                             print(strsqldelete)
                             cursor2.execute(strsqldelete)
                             strsqldelete = "DELETE pn1 FROM T_WC_T2S_PERSON_NOMINATION pn1 INNER JOIN T_WC_T2S_PERSON_NOMINATION pn2 ON pn1.ID_NOMINATION = pn2.ID_NOMINATION AND pn1.ID_PERSON = pn2.ID_PERSON AND pn1.ID_ROW > pn2.ID_ROW WHERE pn1.ID_NOMINATION = " + str(lngnominationid)
@@ -3770,6 +3782,44 @@ SET
                         cursor2.execute(strsqldelete)
 
                     telnomination.finish()
+
+                elif intindex == 89:
+                    #----------------------------------------------------
+                    # T2S_WIKIPEDIA_AWARD : the award results Claude read on the Wikipedia pages
+                    # and Wikidata does not give, as rows of SOURCE 'wikipedia' in the six award
+                    # and nomination link tables (WIKIPEDIA-CRAWLER-037). The rules are in the
+                    # docstring of tmdb_preprocess_wikipedia_awards.py. PLACE: after 44 and 47,
+                    # whose rows decide what is already held and whose ranks and counts it
+                    # completes. TMDB_WIKIPEDIA_AWARD_DRY_RUN=1 counts and writes nothing. A
+                    # failure is isolated and rolled back: the link tables keep their rows.
+                    print("T2S_WIKIPEDIA_AWARD processing")
+                    telwikiaward = EntityTelemetry("wikipediaaward", 89, "wikipedia awards", kind="copy")
+                    telwikiaward.begin()
+                    arrwikiaward = {}
+                    strwikiawarderror = ""
+                    blnwikiawarddryrun = os.getenv("TMDB_WIKIPEDIA_AWARD_DRY_RUN", "") == "1"
+                    strwikiawardskipped = f_wikipediaawardmissing()
+                    if not strwikiawardskipped:
+                        try:
+                            arrwikiaward = f_mergewikipediaawards(blnwikiawarddryrun)
+                            strwikiawardskipped = arrwikiaward["skipped"]
+                        except Exception as wikiawarderror:
+                            strwikiawarderror = f"{type(wikiawarderror).__name__}: {wikiawarderror}"
+                            print(f"89: FAILED, nothing written: {strwikiawarderror}")
+                            print("89: the rest of the pipeline continues. Re-run with TMDB_PREPROCESS_SCOPE=wikipedia-awards.")
+                    if strwikiawardskipped:
+                        print(f"89: SKIPPED: {strwikiawardskipped}")
+                    print(f"89: {'DRY RUN, ' if blnwikiawarddryrun else ''}{arrwikiaward.get('results', 0)} matched results read, {arrwikiaward.get('held', 0)} already held, "
+                          f"{arrwikiaward.get('names_resolved', 0)} of {arrwikiaward.get('names', 0)} recipient names found, {arrwikiaward.get('no_person', 0)} results without a known person; "
+                          f"{arrwikiaward.get('wanted', 0)} rows wanted, {arrwikiaward.get('existing', 0)} present before, {arrwikiaward.get('inserted', 0)} inserted, {arrwikiaward.get('deleted', 0)} deleted")
+                    print(f"89: rows wanted per table: {arrwikiaward.get('tables', {})}")
+                    cp.f_setservervariable("strtmdbmoviepreprocesswikipediaawardskipped", strwikiawardskipped, "Why the last merge of the Wikipedia awards (process 89) was skipped, empty when it ran", 0)
+                    cp.f_setservervariable("strtmdbmoviepreprocesswikipediaawarderror", strwikiawarderror, "Last error of the merge of the Wikipedia awards (process 89), empty when it succeeded", 0)
+                    cp.f_setservervariable("strtmdbmoviepreprocesswikipediaawardrowcount", str(arrwikiaward.get("wanted", 0)), "Award and nomination rows of SOURCE 'wikipedia' wanted by the last run (process 89)", 0)
+                    telwikiaward.created(arrwikiaward.get("inserted", 0))
+                    telwikiaward.deleted(arrwikiaward.get("deleted", 0))
+                    telwikiaward.set_processed(arrwikiaward.get("results", 0))
+                    telwikiaward.finish()
 
                 elif intindex == 45:
                     #----------------------------------------------------

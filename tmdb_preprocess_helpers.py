@@ -1876,13 +1876,16 @@ def f_awardlinksql(strt2stable, stralias, stridcolumn, strsortcolumn):
 #
 # A link row of T_WC_T2S_MOVIE_AWARD / _SERIE_AWARD / _PERSON_AWARD is one win: one P166
 # statement and one year. Its logical key is (ID_STATEMENT, entity id, AWARD_YEAR).
-# The columns come from doc/sql/migration-071-award-wins.sql.
+# The columns come from doc/sql/migration-071-award-wins.sql, and SOURCE from
+# doc/sql/migration-wikipedia-crawler-037-award-source.sql. The rows of SOURCE 'wikipedia'
+# belong to process 89 (tmdb_preprocess_wikipedia_awards.py): they carry no statement, and
+# neither process 44 nor 47 may delete them.
 
 # The columns the build needs, per table. Read by f_awardwinschemamissing.
 DICT_AWARD_WIN_COLUMNS = {
-    "T_WC_T2S_MOVIE_AWARD": ("ID_STATEMENT", "AWARD_YEAR", "ID_CEREMONY_WIKIDATA"),
-    "T_WC_T2S_SERIE_AWARD": ("ID_STATEMENT", "AWARD_YEAR", "ID_CEREMONY_WIKIDATA"),
-    "T_WC_T2S_PERSON_AWARD": ("ID_STATEMENT", "AWARD_YEAR", "ID_CEREMONY_WIKIDATA", "ID_MOVIE_FOR", "ID_SERIE_FOR"),
+    "T_WC_T2S_MOVIE_AWARD": ("ID_STATEMENT", "AWARD_YEAR", "ID_CEREMONY_WIKIDATA", "SOURCE"),
+    "T_WC_T2S_SERIE_AWARD": ("ID_STATEMENT", "AWARD_YEAR", "ID_CEREMONY_WIKIDATA", "SOURCE"),
+    "T_WC_T2S_PERSON_AWARD": ("ID_STATEMENT", "AWARD_YEAR", "ID_CEREMONY_WIKIDATA", "ID_MOVIE_FOR", "ID_SERIE_FOR", "SOURCE"),
     "T_WC_T2S_AWARD": ("ID_AWARD_PARENT",),
 }
 # A year outside this range is a data error on Wikidata (15 and 19577 were measured on
@@ -2112,6 +2115,9 @@ def f_awardwinsync(cursor, strlinktable, strt2stable, stralias, stridcolumn, str
     the award has no winner of this kind left. A failed upsert deletes nothing: the key
     stays wanted and the next run writes it.
 
+    The rows of SOURCE 'wikipedia' are left alone: they have no statement either, so without
+    the filter the read-back would take them all for pre-071 rows and delete them each night.
+
     DISPLAY_ORDER is the rank of the entity in the award, the same on each of its rows:
     readers that list distinct entities ORDER BY it.
     """
@@ -2165,7 +2171,7 @@ def f_awardwinsync(cursor, strlinktable, strt2stable, stralias, stridcolumn, str
 
     cursor.execute(
         f"SELECT ID_ROW, ID_STATEMENT, {stridcolumn}, AWARD_YEAR FROM {strlinktable} "
-        "WHERE ID_AWARD = %s ORDER BY ID_ROW ASC", (lngawardid,))
+        "WHERE ID_AWARD = %s AND SOURCE <> 'wikipedia' ORDER BY ID_ROW ASC", (lngawardid,))
     setseen = set()
     arrstalerows = []
     for row in cursor.fetchall():
