@@ -26,9 +26,9 @@ MA, SA, PA = "T_WC_T2S_MOVIE_AWARD", "T_WC_T2S_SERIE_AWARD", "T_WC_T2S_PERSON_AW
 MN, PN = "T_WC_T2S_MOVIE_NOMINATION", "T_WC_T2S_PERSON_NOMINATION"
 
 
-def res(row=1, lang="en", kind="movie", work=10, result="won", award=5, year=2024, cer=None, who=None, name="Oscar for Best Actor"):
+def res(row=1, lang="en", kind="movie", work=10, result="won", award=5, year=2024, cer=None, who=None, name="Oscar for Best Actor", cat="", ev=""):
     return {"ID_ROW": row, "LANG": lang, "KIND": kind, "ID_WORK": work, "RESULT": result, "ID_DICT": award,
-            "AWARD_YEAR": year, "CEREMONY": cer, "RECIPIENTS": who, "DICT_NAME": name, "ID_WIKIDATA": "Q1"}
+            "AWARD_YEAR": year, "CEREMONY": cer, "RECIPIENTS": who, "DICT_NAME": name, "CATEGORY": cat, "EVIDENCE": ev, "ID_WIKIDATA": "Q1"}
 
 
 def got(results, held=None, persons=None):
@@ -47,6 +47,21 @@ WORK_NO = ["Golden Globe Award for Best Actor \u2013 Motion Picture Drama", "Goy
            "Performance by a Cast in a Motion Picture", "C\u00e9sar Award for Best Adaptation", "Film Critics Award for Best Director", "Palm Dog Award", None, "",
            "Platino Award for Best Series Creator", "American Cinema Editors Award for Best Edited Animated Feature Film",
            "MTV Video Music Award for Best Video from a Film", "European Film Award for European Discovery of the Year"]
+GL, GB, PO = "Golden Lion", "Golden Bear", "Palme d'Or"
+SIDE_YES = [(GB, "", "it won the [Golden Bear (Documentaries)](Golden_Bear) award."), (GB, "", "[Golden Bear](Golden_Bear) (Best Documentary)"),
+            (GB, "", "[Ours d'Or](Ours_d'or) (Prix du Public) au [Festival du film de Berlin](Festival_du_film_de_Berlin) de 1956"),
+            (GB, "", "John Hurt a \u00e9t\u00e9 r\u00e9compens\u00e9 par l'[Ours d'or](Ours_d'or) pour la Meilleure Interpr\u00e9tation au festival"),
+            (GB, "", "[Ours d'Or](Ours_d'Or) du meilleur court-m\u00e9trage"), (GB, "Generation Kplus International Jury Award", ""),
+            (GL, "", "[Golden Lion](Golden_Lion) in the animated film category"), (GL, "", "1960 : [Lion d'or](Lion_d'or) de la premi\u00e8re \u0153uvre"),
+            (GL, "", "[Lion d'or](Lion_d'or) de la meilleure premi\u00e8re \u0153uvre au [festival de Venise](Mostra_de_Venise)"),
+            (GL, "", "[Lion d'or du court m\u00e9trage](Lion_d'or)"), (GL, "", "- [Lion d'or du nouveau cin\u00e9ma](Lion_d'or#Autres_Lions_d\u2019or)"),
+            (GL, "", "12 received a special [Golden Lion](Golden_Lion) for the"), (GL, "", "[Petit Lion d\u2019or](Lion_d'or)"),
+            (PO, "", "Le cin\u00e9aste re\u00e7oit une [Palme d'or](Palme_d'or) sp\u00e9ciale, sur d\u00e9rogation"),
+            (PO, "", "received the annual [Palme d'Or](Palme_d'Or) award for best short film.")]
+SIDE_NO = [(PO, "", "A special jury awarded it the [Palme d'Or](Palme_d'Or)."), (PO, "Palme d'Or", "| [Palme d'Or](Palme_d'Or) | Carol Reed | Won | |"),
+           (PO, "Grand Prix", '[Grand Prix](Palme_d\'Or) for "Best feature film" | Won'), (GB, "", "| [Golden Bear](Golden_Bear) | Yellow Letters | Won"),
+           (GL, "", "won the [Golden Lion](Golden_Lion), and the audience award for best short film"), (GL, "Golden Lion", "| Golden Lion | Lav Diaz | Won |"),
+           ("Primetime Emmy Award for Outstanding Writing for a Limited Series or Movie", "Outstanding Writing for a Miniseries or a Special", "")]
 P = {(1, "Ann"): 7, (2, "Ann"): 7, (1, "Bob"): 8}
 cases = [
  ("movie win", got([res(cer="Q49")]), {MA: {(10, 5, 2024, "Q49")}}),
@@ -63,7 +78,15 @@ cases = [
  ("person held for the same work, any year", got([res(who="Ann")], {PA: {(7, 5): [(2020, 10, None)]}}, P), {}),
  ("person held, no work, year apart by one", got([res(who="Ann")], {PA: {(7, 5): [(2023, None, None)]}}, P), {}),
  ("person held, no work, far year", got([res(who="Ann")], {PA: {(7, 5): [(1990, None, None)]}}, P), {PA: {(7, 5, 2024, None, 10, None)}}),
- ("person held for another work", got([res(who="Ann")], {PA: {(7, 5): [(2024, 99, None)]}}, P), {PA: {(7, 5, 2024, None, 10, None)}}),
+ ("one Oscar for several films (Gaynor)", got([res(1, who="Ann", work=20, year=1927), res(2, who="Ann", work=30, year=None)], {PA: {(7, 5): [(1929, 10, None)]}}, P), {}),
+ ("held for another film, far year", got([res(who="Ann")], {PA: {(7, 5): [(2020, 99, None)]}}, P), {PA: {(7, 5, 2024, None, 10, None)}}),
+ ("two films, one year, on the pages alone", got([res(1, who="Ann", work=30), res(2, who="Ann", work=20)], persons=P), {PA: {(7, 5, 2024, None, 20, None)}}),
+ ("two films, two years, on the pages alone", got([res(1, who="Ann", work=20, year=2023), res(2, who="Ann", work=30)], persons=P), {PA: {(7, 5, 2023, None, 20, None), (7, 5, 2024, None, 30, None)}}),
+ ("an undated win beside a dated one", got([res(1, who="Ann", work=20, year=None), res(2, who="Ann", work=30)], persons=P), {PA: {(7, 5, 2024, None, 30, None)}}),
+ ("series, years in a row stay", got([res(1, kind="serie", who="Ann", year=2001), res(2, kind="serie", who="Ann", year=2002)], persons=P), {PA: {(7, 5, 2001, None, None, 10), (7, 5, 2002, None, None, 10)}}),
+ ("side prizes", [x for x in SIDE_YES if not w.f_issideprize(*x)], []),
+ ("not side prizes", [x for x in SIDE_NO if w.f_issideprize(*x)], []),
+ ("a side prize gives nothing", got([res(name="Golden Lion", ev="- Petit [Lion d'or](Lion_d'or) (prix du Jeune Public)")]), {}),
  ("person, series, held another year", got([res(kind="serie", who="Ann")], {PA: {(7, 5): [(2023, None, 10)]}}, P), {PA: {(7, 5, 2024, None, None, 10)}}),
  ("nominations, one per pair", got([res(1, result="nominated"), res(2, "fr", result="nominated", year=2023)]), {MN: {(10, 5)}}),
  ("nomination held", got([res(result="nominated")], {MN: {(10, 5): [(None, None, None)]}}), {}),

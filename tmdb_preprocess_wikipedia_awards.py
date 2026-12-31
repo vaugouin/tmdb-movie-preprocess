@@ -28,10 +28,21 @@ WHAT COUNTS AS ALREADY HELD, so that a win is never listed twice:
   series  Wikidata gives it for the same year, or without a year. A series does win the same award
           several years running, so the year is part of the win.
   person  Wikidata gives it for the same work; or it does not say for which work, and the years
-          agree within one or one of them is unknown. The same award in one year for two works is
-          two wins, as in process 44.
+          agree within one or one of them is unknown. For a movie, also when the award is held for
+          another movie and a year is unknown or the years are within two: one win given for
+          several films is stated on the page of each, dated by the film or by the ceremony (the
+          single Oscar of Janet Gaynor, 1929, came back as 1927 and undated). A few true
+          back-to-back wins are lost that way; a false count is worse than a missing win.
+          Among the pages themselves, one win per person, award and year, and an undated one
+          only when the person has no other.
   nominations  one row per (work or person, nomination), no year, as in process 47.
 Between the two languages the English page comes first; the French page adds what it lacks.
+
+A SIDE PRIZE IS NOT THE MAIN ONE. The pages link "Golden Lion for a first work", "Golden Bear for
+the best short film" or "Petit Lion d'or" to the article of the main prize, so the link matches them
+to it: read one by one on 2026-12-31, 26 of the 42 winners added to the Palme d'Or, the Golden Lion
+and the Golden Bear had won something else. f_issideprize drops them, for the top festival prizes
+only: elsewhere the same words are part of the right category (Emmy "Miniseries or a Special").
 
 The rows are synchronised, not rebuilt: ID_ROW stays for a result that has not moved. Everything is
 one transaction, and nothing is written when the source looks half-loaded (f_mergeskipreason).
@@ -97,6 +108,19 @@ SET_WORK_PRIZES = {
 }
 
 
+# The top festival prizes whose name side prizes borrow, and how a page words such a side prize: just
+# before the name ("special Golden Lion", "Petit Lion d'or"), or after it in the same phrase ("Golden
+# Bear for best short film", "Lion d'or de la premiere oeuvre"). A comma or a full stop ends the phrase.
+SET_BORROWED_PRIZES = {"palme d'or", "golden lion", "golden bear", "golden leopard", "golden shell", "crystal globe"}
+STR_PRIZE_NAMES = (r"(?:palmes? d'or|golden palm|golden lions?|lions? d'or|leone d'oro|golden bears?|ours d'or|golden leopards?|leopards? d'or|"
+                   r"golden shells?|coquilles? d'or|concha de oro|crystal globes?|globes? de cristal)")
+RE_SIDE_BEFORE = re.compile(r"\b(?:special|honorary|petite?|small|little|student|junior|short film|documentary) " + STR_PRIZE_NAMES)
+RE_SIDE_AFTER = re.compile(
+    STR_PRIZE_NAMES + r"[^,;:|.]{0,60}?\b(?:special\w*|honou?r\w*|career|lifetime|carriere|short|courts?|documentar\w*|documentaires?|animat\w*|"
+    r"premiere oeuvre|first (?:work|film|feature)|nouveau cinema|public|audience|jeune|youth|student|interpretation|acting|act(?:or|ress)|valence|valencia)\b")
+RE_SIDE_CATEGORY = re.compile(r"\bgeneration (?:k ?plus|14 ?plus)\b|\b(?:short film|court[- ]metrage|first work|premiere oeuvre)\b")
+
+
 # ---- the rules, without a database (test-037-wikipedia-award-merge.py) -----------------------
 
 def f_recipientnames(strrecipients):
@@ -104,10 +128,27 @@ def f_recipientnames(strrecipients):
     return [n.strip() for n in (strrecipients or "").split(" ; ") if n.strip()]
 
 
+def f_plain(strtext):
+    """Lower case, no accent, straight apostrophes, oe for the ligature, links reduced to their text."""
+    strtext = re.sub(r"\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)", r"\1", strtext or "")
+    strtext = strtext.replace("\u2019", "'").replace("\u0152", "Oe").replace("\u0153", "oe").lower()
+    strtext = "".join(c for c in unicodedata.normalize("NFKD", strtext) if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", strtext).strip()
+
+
+def f_issideprize(strname, strcategory, strevidence):
+    """True when the page states a side prize that borrows the name of a top festival prize."""
+    if f_plain(strname) not in SET_BORROWED_PRIZES:
+        return False
+    for strtext in (f_plain(strcategory), f_plain(strevidence)):
+        if RE_SIDE_BEFORE.search(strtext) or RE_SIDE_AFTER.search(strtext):
+            return True
+    return bool(RE_SIDE_CATEGORY.search(f_plain(strcategory)))
+
+
 def f_isworkaward(strname):
     """True when the award (its English name) is given to the work itself."""
-    strkey = unicodedata.normalize("NFKD", (strname or "").replace("\u2019", "'").replace("\u0152", "Oe").replace("\u0153", "oe").lower())
-    strkey = "".join(c for c in strkey if not unicodedata.combining(c)).strip()
+    strkey = f_plain(strname)
     if strkey in SET_WORK_PRIZES:
         return True
     objcategory = RE_CATEGORY.search(strkey)
@@ -122,8 +163,8 @@ def f_pickperson(setlinked, setcredited):
     return next(iter(setcandidates)) if len(setcandidates) == 1 else None
 
 
-def f_sameperiod(lngyear1, lngyear2):
-    return lngyear1 is None or lngyear2 is None or abs(lngyear1 - lngyear2) <= 1
+def f_sameperiod(lngyear1, lngyear2, lnggap=1):
+    return lngyear1 is None or lngyear2 is None or abs(lngyear1 - lngyear2) <= lnggap
 
 
 def f_personheld(arrheld, lngyear, lngmovie, lngserie):
@@ -133,6 +174,8 @@ def f_personheld(arrheld, lngyear, lngmovie, lngserie):
             if f_sameperiod(lngheldyear, lngyear):
                 return True
         elif lngmovie is not None and lngheldmovie == lngmovie:
+            return True
+        elif lngmovie is not None and lngheldmovie is not None and f_sameperiod(lngheldyear, lngyear, 2):
             return True
         elif lngserie is not None and lngheldserie == lngserie and (lngheldyear == lngyear or lngheldyear is None or lngyear is None):
             return True
@@ -157,20 +200,39 @@ def f_addyears(arrentries, blnmany):
     return sorted(dictyears.items())
 
 
+def f_onewinperyear(setrows):
+    """The person wins for movies, one per (person, award, year): the page of every film of a win
+    states it. An undated win stays only when the person has no other for that award. Between equals
+    the lowest movie id is kept, so that two runs give the same rows."""
+    setkept, dicttaken = set(), {}
+    for tuprow in sorted(setrows, key=lambda t: (t[0], t[1], t[2] is None, t[2] or 0, t[4] or 0, t[3] or "")):
+        lngperson, lngdict, lngyear, _, lngmovie, _ = tuprow
+        if lngmovie is not None:
+            settaken = dicttaken.setdefault((lngperson, lngdict), set())
+            if lngyear in settaken or (lngyear is None and settaken):
+                continue
+            settaken.add(lngyear)
+        setkept.add(tuprow)
+    return setkept
+
+
 def f_wantedrows(arrresults, dictpersons, dictheld, lngyearmax):
     """The 'wikipedia' rows every link table must hold: {table: set of tuples (f_linkcolumns)}.
 
     arrresults   dicts ID_ROW, LANG, KIND ('movie' or 'serie'), ID_WORK, RESULT ('won' or
                  'nominated'), ID_DICT (award or nomination id), DICT_NAME (its name), AWARD_YEAR,
-                 CEREMONY, RECIPIENTS
+                 CEREMONY, RECIPIENTS, CATEGORY and EVIDENCE (as the page writes them)
     dictpersons  {(ID_ROW, name): ID_PERSON}, the names that gave one person
     dictheld     the 'wikidata' rows: {table: {(entity, award): [(year, movie for, serie for)]}}
     Returns also the counts of what was left out."""
     dictwanted = {t: set() for t in DICT_LINK}
-    dictcounts = {"held": 0, "no_person": 0, "names": 0, "names_resolved": 0, "work_awards": 0}
+    dictcounts = {"held": 0, "no_person": 0, "names": 0, "names_resolved": 0, "work_awards": 0, "side_prizes": 0, "same_win": 0}
     dictworkaward = {}
     dictwins, setpairs = {}, set()
     for r in arrresults:
+        if f_issideprize(r["DICT_NAME"], r["CATEGORY"], r["EVIDENCE"]):
+            dictcounts["side_prizes"] += 1
+            continue
         lngyear = r["AWARD_YEAR"]
         if lngyear is not None and not INT_YEAR_MIN <= lngyear <= lngyearmax:
             lngyear = None
@@ -219,6 +281,9 @@ def f_wantedrows(arrresults, dictpersons, dictheld, lngyearmax):
             if strtable == "T_WC_T2S_PERSON_AWARD":
                 tuprow += (lngmovie, lngserie)
             dictwanted[strtable].add(tuprow)
+    setkept = f_onewinperyear(dictwanted["T_WC_T2S_PERSON_AWARD"])
+    dictcounts["same_win"] = len(dictwanted["T_WC_T2S_PERSON_AWARD"]) - len(setkept)
+    dictwanted["T_WC_T2S_PERSON_AWARD"] = setkept
     return dictwanted, dictcounts
 
 
@@ -264,7 +329,8 @@ def f_wikipediaawardmissing():
 
 STR_RESULTS_SQL = """
 SELECT w.ID_ROW, w.ID_WIKIDATA, w.LANG, w.ITEM_TYPE AS KIND, w.AWARD_YEAR, w.CEREMONY_ID_WIKIDATA AS CEREMONY, w.RECIPIENTS,
-       w.RESULT_CODE AS RESULT, e.{id} AS ID_WORK, d.{dictid} AS ID_DICT, d.{dictname} AS DICT_NAME
+       w.RESULT_CODE AS RESULT, e.{id} AS ID_WORK, d.{dictid} AS ID_DICT, d.{dictname} AS DICT_NAME,
+       w.CATEGORY_NAME AS CATEGORY, w.EVIDENCE
 FROM T_WC_T2S_WIKIPEDIA_AWARD w
 JOIN {dict} d ON d.ID_WIKIDATA = w.AWARD_ID_WIKIDATA AND COALESCE(d.DELETED, 0) = 0
 JOIN {table} e ON e.ID_WIKIDATA = w.ID_WIKIDATA AND COALESCE(e.DELETED, 0) = 0
