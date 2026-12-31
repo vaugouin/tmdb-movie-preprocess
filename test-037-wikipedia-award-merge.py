@@ -93,6 +93,7 @@ cases = [
  ("the ceremony gives the year (Borzage)", got([res(who="Ann", year=1927, cer="Q1")], persons=P, ceremony={"Q1": 1929}), {PA: {(7, 5, 1929, "Q1", 10, None)}}),
  ("the ceremony dates an undated win", got([res(year=None, cer="Q1")], ceremony={"Q1": 1929}), {MA: {(10, 5, 1929, "Q1")}}),
  ("a ceremony far from the page's year is not believed", got([res(year=1990, cer="Q1")], ceremony={"Q1": 1929}), {MA: {(10, 5, 1990, "Q1")}}),
+ ("the page's later year stays (Love Story)", got([res(year=1971, cer="Q1")], ceremony={"Q1": 1970}), {MA: {(10, 5, 1971, "Q1")}}),
  ("two films dated apart, one ceremony: one win", got([res(1, who="Ann", work=20, year=2010, cer="Q1"), res(2, who="Ann", work=30, year=2011, cer="Q1")], None, P, {20: 2009, 30: 2010}, {"Q1": 2011}), {PA: {(7, 5, 2011, "Q1", 20, None)}}),
  ("ceremony years", w.f_ceremonyyears([("Q1", 1929)] * 3 + [("Q1", 1928), ("Q2", 2001), ("Q3", 2001), ("Q3", 2002), ("Q3", 2003), (None, 2001), ("Q4", None)],
                                       [("Q1", 1950)] * 9 + [("Q2", 2002)] * 3 + [("Q5", 2005)] * 2), {"Q1": 1929, "Q2": 2002}),

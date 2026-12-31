@@ -191,10 +191,12 @@ def f_ceremonyyears(arrheld, arrpages):
 
 
 def f_winyear(lngyear, strceremony, dictceremony):
-    """The year of a win: that of its ceremony when the page gives no year or one within two. Further
-    apart, the link is as likely wrong as the year, and the page's year stays."""
+    """The year of a win: that of its ceremony when the page gives no year, or one or two years
+    before it (the year of the film). Never an earlier year: Wikidata dates some ceremonies by the
+    films (Golden Globes of February 1971: 1970), and there the page is right. Further apart, the
+    link is as likely wrong as the year, and the page's year stays."""
     lngceremony = dictceremony.get(strceremony)
-    if lngceremony is None or (lngyear is not None and abs(lngyear - lngceremony) > 2):
+    if lngceremony is None or (lngyear is not None and not lngyear <= lngceremony <= lngyear + 2):
         return lngyear
     return lngceremony
 
