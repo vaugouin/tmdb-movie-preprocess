@@ -1,0 +1,43 @@
+-- check-037-ceremony-year-rule.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2027-01-01 10:27:18 +0100
+--
++------------------------+------------+
+| CEREMONIES_WITH_A_YEAR | CEREMONIES |
++------------------------+------------+
+|                   1095 |       2466 |
++------------------------+------------+
++--------+------------------+------+
+| KIND   | CHANGE_          | N    |
++--------+------------------+------+
+| movie  | kept, page later |    7 |
+| movie  | same             |  822 |
+| person | kept, page later |   14 |
+| person | kept, too far    |    1 |
+| person | same             | 1627 |
++--------+------------------+------+
++------------------+--------------------+-----------------------------------------------------------------------+-------------------+------+------+-------+------------+
+| CHANGE_          | PERSON_NAME        | AWARD_NAME                                                            | MOVIE_TITLE       | REL  | Y    | NEW_Y | CER        |
++------------------+--------------------+-----------------------------------------------------------------------+-------------------+------+------+-------+------------+
+| kept, page later | Francis Lai        | Golden Globe Award for Best Original Score                            | Love Story        | 1970 | 1971 |  1970 | Q2303715   |
+| kept, page later | Tatiana Pauhofová  | Czech Lion for Best Supporting Actress                                | Waves             | 2024 | 2025 |  2024 | Q131748805 |
+| kept, page later | Arthur Hiller      | Golden Globe Award for Best Director                                  | Love Story        | 1970 | 1971 |  1970 | Q2303715   |
+| kept, page later | Ali MacGraw        | Golden Globe Award for Best Actress – Motion Picture Drama            | Love Story        | 1970 | 1971 |  1970 | Q2303715   |
+| kept, page later | Václav Marhoul     | Czech Lion for Best Director                                          | The Painted Bird  | 2019 | 2020 |  2019 | Q82344874  |
+| kept, page later | Jiří Mádl          | Czech Lion Award for Best Screenplay                                  | Waves             | 2024 | 2025 |  2024 | Q131748805 |
+| kept, page later | NULL               | Golden Globe Award for Best Motion Picture – Drama                    | Out of Africa     | 1985 | 1986 |  1985 | Q602989    |
+| kept, page later | Taye Diggs         | NAACP Image Award for Outstanding Supporting Actor in a Drama Series  | NULL              | NULL | 2009 |  2008 | Q1659603   |
+| kept, page later | NULL               | Satellite Award for Best Sound                                        | Ford v Ferrari    | 2019 | 2020 |  2019 | Q77248972  |
+| kept, page later | Ivo Strangmüller   | Czech Lion Award for Best Makeup and Hairstyling                      | The Painted Bird  | 2019 | 2020 |  2019 | Q82344874  |
+| kept, page later | NULL               | Actor Award for Outstanding Performance by a Cast in a Motion Picture | Chicago           | 2002 | 2003 |  2002 | Q1339259   |
+| kept, page later | NULL               | Satellite Award for Best Editing                                      | Ford v Ferrari    | 2019 | 2020 |  2019 | Q77248972  |
+| kept, page later | Joel Spira         | Guldbagge Award for Best Actor in a Leading Role                      | Shame on Dry Land | 2023 | 2024 |  2023 | Q123693707 |
+| kept, page later | NULL               | Czech Lion for Best Film                                              | Waves             | 2024 | 2025 |  2024 | Q131748805 |
+| kept, page later | Robert Krantz      | Guldbagge Award for Best Editing                                      | Shame on Dry Land | 2023 | 2024 |  2023 | Q123693707 |
+| kept, page later | Jan Vlasák         | Czech Lion Award for Best Stage Design                                | The Painted Bird  | 2019 | 2020 |  2019 | Q82344874  |
+| kept, page later | John Mills         | Golden Globe Award for Best Supporting Actor – Motion Picture         | Ryan's Daughter   | 1970 | 1971 |  1970 | Q2303715   |
+| kept, page later | Christian Bale     | Satellite Award for Best Actor – Motion Picture                       | Ford v Ferrari    | 2019 | 2020 |  2019 | Q77248972  |
+| kept, page later | NULL               | Satellite Award for Best Film                                         | Ford v Ferrari    | 2019 | 2020 |  2019 | Q77248972  |
+| kept, page later | Erich Segal        | Golden Globe Award for Best Screenplay                                | Love Story        | 1970 | 1971 |  1970 | Q2303715   |
+| kept, page later | NULL               | Golden Globe Award for Best Original Score                            | Out of Africa     | 1985 | 1986 |  1985 | Q602989    |
+| kept, too far    | Lee Remick         | Golden Globe Award for Best Actress – Television Series Drama         | The Blue Knight   | 1973 | 1984 |  1974 | Q73749     |
++------------------+--------------------+-----------------------------------------------------------------------+-------------------+------+------+-------+------------+

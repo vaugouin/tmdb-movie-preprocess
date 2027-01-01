@@ -1895,6 +1895,11 @@ INT_AWARD_YEAR_MIN = 1000
 STR_AWARD_FAMILY_CLASS = "Q107655869"
 # Routes from a category to its family, strongest first (tie-break of f_awardfamilypick).
 ARR_AWARD_FAMILY_ROUTES = ("P31", "P361", "P527")
+# Families read by hand, {category: family} by Wikidata id, used only when no route gives one.
+# The Jean Hersholt Humanitarian Award is an Oscar handed out at the ceremony, but Wikidata links
+# it to the Academy Awards by none of the routes: on 2027-01-01 it was the one Oscar outside the
+# family, so its 36 winners were missing from every question on "the Oscars".
+DICT_AWARD_FAMILY_BY_HAND = {"Q202051": "Q19020"}
 INT_AWARD_SQL_CHUNK = 500
 
 
@@ -2260,6 +2265,20 @@ def f_awardfamilypick(arrcandidates):
     return {lngawardid: tupbest[1] for lngawardid, tupbest in dictbest.items()}
 
 
+def f_awardfamilybyhand(dictwanted, arrawards):
+    """Add the families of DICT_AWARD_FAMILY_BY_HAND to what the routes gave. Pure, no database.
+
+    dictwanted: {ID_AWARD: ID_AWARD_FAMILY} from f_awardfamilypick; arrawards: dicts ID_AWARD,
+    ID_WIKIDATA, AWARD_SOURCE. A family given by Wikidata wins, an end that is no award row is ignored.
+    """
+    dictid = {row["ID_WIKIDATA"]: row["ID_AWARD"] for row in arrawards if row["AWARD_SOURCE"] == "P166"}
+    dictresult = dict(dictwanted)
+    for strcategory, strfamily in DICT_AWARD_FAMILY_BY_HAND.items():
+        if strcategory in dictid and strfamily in dictid:
+            dictresult.setdefault(dictid[strcategory], dictid[strfamily])
+    return dictresult
+
+
 def f_awardfamilysync(cursor):
     """Set T_WC_T2S_AWARD.ID_AWARD_PARENT from Wikidata. Returns (linked, changed) or None when skipped.
 
@@ -2277,11 +2296,13 @@ def f_awardfamilysync(cursor):
         print(f"44: award families, route {strroute}: {len(arrrows)} (category, family) pair(s)")
         arrcandidates.extend(arrrows)
     dictwanted = f_awardfamilypick(arrcandidates)
-    cursor.execute("SELECT ID_AWARD, ID_AWARD_PARENT FROM T_WC_T2S_AWARD")
-    dictcurrent = {row["ID_AWARD"]: row["ID_AWARD_PARENT"] for row in cursor.fetchall()}
+    cursor.execute("SELECT ID_AWARD, ID_WIKIDATA, AWARD_SOURCE, ID_AWARD_PARENT FROM T_WC_T2S_AWARD")
+    arrawards = cursor.fetchall()
+    dictcurrent = {row["ID_AWARD"]: row["ID_AWARD_PARENT"] for row in arrawards}
     if not dictwanted and any(v is not None for v in dictcurrent.values()):
         print("44: award families SKIPPED, no route returned any pair while parents exist.")
         return None
+    dictwanted = f_awardfamilybyhand(dictwanted, arrawards)
     lngchanged = 0
     for lngawardid, lngcurrentparent in dictcurrent.items():
         lngwantedparent = dictwanted.get(lngawardid)

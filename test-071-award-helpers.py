@@ -81,6 +81,11 @@ cand = [
 ]
 got = h.f_awardfamilypick(cand); want = {1: 100, 2: 100, 3: 400, 4: 600}
 ok = got == want; bad += not ok; print("PASS" if ok else "FAIL", "f_awardfamilypick", "" if ok else got)
+arrawards = [{"ID_AWARD": 1, "ID_WIKIDATA": "Q202051", "AWARD_SOURCE": "P166"}, {"ID_AWARD": 2, "ID_WIKIDATA": "Q19020", "AWARD_SOURCE": "P166"}]
+for strlabel, got, want in (("added", h.f_awardfamilybyhand({5: 6}, arrawards), {5: 6, 1: 2}),
+                            ("Wikidata wins", h.f_awardfamilybyhand({1: 9}, arrawards), {1: 9}),
+                            ("family absent", h.f_awardfamilybyhand({}, arrawards[:1]), {})):
+    ok = got == want; bad += not ok; print("PASS" if ok else "FAIL", "f_awardfamilybyhand", strlabel, "" if ok else got)
 ok = h.f_awardfamilypick([]) == {}; bad += not ok; print("PASS" if ok else "FAIL", "f_awardfamilypick empty")
 print("RESULT:", "PASS" if not bad else f"{bad} FAILED")
 sys.exit(1 if bad else 0)

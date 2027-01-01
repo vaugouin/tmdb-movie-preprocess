@@ -1,0 +1,88 @@
+-- check-037-after-merge.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2027-01-01 10:27:12 +0100
+--
++----------------------------------------------+---------------------+
+| VAR_NAME                                     | VAR_VALUE           |
++----------------------------------------------+---------------------+
+| strtmdbmoviepreprocesscurrentprocess         |                     |
+| strtmdbmoviepreprocessenddatetime            | 2027-01-01 04:40:32 |
+| strtmdbmoviepreprocessscope                  | main                |
+| strtmdbmoviepreprocessstartdatetime          | 2027-01-01 02:00:20 |
+| strtmdbmoviepreprocesswikipediaawarderror    |                     |
+| strtmdbmoviepreprocesswikipediaawardrowcount | 78951               |
+| strtmdbmoviepreprocesswikipediaawardskipped  |                     |
++----------------------------------------------+---------------------+
++-------------------+----------+-----------+
+| T                 | WIKIDATA | WIKIPEDIA |
++-------------------+----------+-----------+
+| MOVIE_AWARD       |    14523 |      9046 |
+| MOVIE_NOMINATION  |    23851 |     14221 |
+| PERSON_AWARD      |   158742 |     19468 |
+| PERSON_NOMINATION |    26086 |     33091 |
+| SERIE_AWARD       |     2159 |      1248 |
+| SERIE_NOMINATION  |     1151 |      1877 |
+| NULL              |   226512 |     78951 |
++-------------------+----------+-----------+
++------------------+-------------------+-------+
+| INSERTED         | T                 | N     |
++------------------+-------------------+-------+
+| 2026-12-31 16:00 | MOVIE_AWARD       |  8808 |
+| 2026-12-31 16:00 | MOVIE_NOMINATION  | 14221 |
+| 2026-12-31 16:00 | PERSON_AWARD      | 17905 |
+| 2026-12-31 16:00 | PERSON_NOMINATION | 33091 |
+| 2026-12-31 16:00 | SERIE_AWARD       |  1235 |
+| 2026-12-31 16:00 | SERIE_NOMINATION  |  1877 |
+| 2026-12-31 19:00 | PERSON_AWARD      |  1046 |
+| 2027-01-01 02:00 | MOVIE_AWARD       |   238 |
+| 2027-01-01 02:00 | PERSON_AWARD      |   517 |
+| 2027-01-01 02:00 | SERIE_AWARD       |    13 |
++------------------+-------------------+-------+
++----------------------+
+| REPEATED_PERSON_WINS |
++----------------------+
+|                    0 |
++----------------------+
++---------------------------------+------------+-------------------+--------------------------------+--------------+----------+-----------+
+| AWARD_NAME                      | AWARD_YEAR | PERSON_NAME       | MOVIE_TITLE                    | RELEASE_YEAR | CEREMONY | SOURCE    |
++---------------------------------+------------+-------------------+--------------------------------+--------------+----------+-----------+
+| Academy Award for Best Actor    |       NULL | Emil Jannings     | The Way of All Flesh           |         1927 | NULL     | wikipedia |
+| Academy Award for Best Actor    |       1929 | Emil Jannings     | The Last Command               |         1928 | Q109886  | wikidata  |
+| Academy Award for Best Actor    |       1930 | George Arliss     | Disraeli                       |         1929 | Q508496  | wikidata  |
+| Academy Award for Best Actor    |       1930 | Warner Baxter     | In Old Arizona                 |         1928 | Q178809  | wikidata  |
+| Academy Award for Best Actor    |       1931 | Lionel Barrymore  | A Free Soul                    |         1931 | Q508539  | wikidata  |
+| Academy Award for Best Actor    |       1932 | Fredric March     | Dr. Jekyll and Mr. Hyde        |         1931 | Q508662  | wikidata  |
+| Academy Award for Best Actor    |       1932 | Wallace Beery     | The Champ                      |         1931 | Q508662  | wikidata  |
+| Academy Award for Best Actor    |       1934 | Charles Laughton  | The Private Life of Henry VIII |         1933 | Q508570  | wikidata  |
+| Academy Award for Best Actress  |       NULL | Sonia Mbele       | NULL                           |         NULL | NULL     | wikidata  |
+| Academy Award for Best Actress  |       1929 | Janet Gaynor      | Sunrise: A Song of Two Humans  |         1927 | Q109886  | wikidata  |
+| Academy Award for Best Actress  |       1930 | Mary Pickford     | Coquette                       |         1929 | Q178809  | wikidata  |
+| Academy Award for Best Actress  |       1930 | Norma Shearer     | The Divorcee                   |         1930 | Q508496  | wikidata  |
+| Academy Award for Best Actress  |       1931 | Marie Dressler    | Min and Bill                   |         1930 | Q508539  | wikidata  |
+| Academy Award for Best Actress  |       1932 | Helen Hayes       | The Sin of Madelon Claudet     |         1931 | Q508662  | wikidata  |
+| Academy Award for Best Actress  |       1934 | Katharine Hepburn | Morning Glory                  |         1933 | Q508570  | wikidata  |
+| Academy Award for Best Director |       1929 | Frank Borzage     | 7th Heaven                     |         1927 | Q109886  | wikipedia |
+| Academy Award for Best Director |       1930 | Frank Lloyd       | The Divine Lady                |         1928 | Q178809  | wikidata  |
+| Academy Award for Best Director |       1930 | Lewis Milestone   | All Quiet on the Western Front |         1930 | Q508496  | wikidata  |
+| Academy Award for Best Director |       1931 | Norman Taurog     | Skippy                         |         1931 | Q508539  | wikidata  |
+| Academy Award for Best Director |       1932 | Frank Borzage     | Bad Girl                       |         1931 | Q508662  | wikidata  |
+| Academy Award for Best Director |       1934 | Frank Lloyd       | Cavalcade                      |         1933 | Q508570  | wikidata  |
++---------------------------------+------------+-------------------+--------------------------------+--------------+----------+-----------+
++---------------------+---+--------------------------------------------------------------------------------------------------------+
+| PERSON_NAME         | N | WINS                                                                                                   |
++---------------------+---+--------------------------------------------------------------------------------------------------------+
+| Katharine Hepburn   | 4 | 1934 Morning Glory | 1968 Guess Who's Coming to Dinner | 1969 The Lion in Winter | 1982 On Golden Pond |
+| Frances McDormand   | 3 | 1997 Fargo | 2018 Three Billboards Outside Ebbing, Missouri | 2021 Nomadland                           |
+| Bette Davis         | 2 | 1936 Dangerous | 1939 Jezebel                                                                          |
+| Elizabeth Taylor    | 2 | 1961 BUtterfield 8 | 1967 Who's Afraid of Virginia Woolf?                                              |
+| Emma Stone          | 2 | 2017 La La Land | 2024 Poor Things                                                                     |
+| Glenda Jackson      | 2 | 1971 Women in Love | 1974 A Touch of Class                                                             |
+| Hilary Swank        | 2 | 2000 Boys Don't Cry | 2005 Million Dollar Baby                                                         |
+| Ingrid Bergman      | 2 | 1945 Gaslight | 1957 Anastasia                                                                         |
+| Jane Fonda          | 2 | 1972 Klute | 1979 Coming Home                                                                          |
+| Jodie Foster        | 2 | 1989 The Accused | 1992 The Silence of the Lambs                                                       |
+| Luise Rainer        | 2 | 1937 The Great Ziegfeld | 1938 The Good Earth                                                          |
+| Meryl Streep        | 2 | 1983 Sophie's Choice | 2012 The Iron Lady                                                              |
+| Olivia de Havilland | 2 | 1947 To Each His Own | 1950 The Heiress                                                                |
+| Sally Field         | 2 | 1980 Norma Rae | 1985 Places in the Heart                                                              |
+| Vivien Leigh        | 2 | 1940 Gone with the Wind | 1952 A Streetcar Named Desire                                                |
++---------------------+---+--------------------------------------------------------------------------------------------------------+
