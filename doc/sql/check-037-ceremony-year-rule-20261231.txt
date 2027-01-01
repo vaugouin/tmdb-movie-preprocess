@@ -1,0 +1,97 @@
+-- check-037-ceremony-year-rule.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-31 20:12:00 +0100
+--
++------------------------+------------+
+| CEREMONIES_WITH_A_YEAR | CEREMONIES |
++------------------------+------------+
+|                   1095 |       2466 |
++------------------------+------------+
++--------+------------------+------+
+| KIND   | CHANGE_          | N    |
++--------+------------------+------+
+| movie  | dated            |   89 |
+| movie  | kept, page later |    7 |
+| movie  | moved            |   16 |
+| movie  | same             |  712 |
+| person | dated            |  163 |
+| person | kept, page later |   14 |
+| person | kept, too far    |    1 |
+| person | moved            |   39 |
+| person | same             | 1407 |
++--------+------------------+------+
++------------------+--------------------+-----------------------------------------------------------------------+-------------------------------------+------+------+-------+------------+
+| CHANGE_          | PERSON_NAME        | AWARD_NAME                                                            | MOVIE_TITLE                         | REL  | Y    | NEW_Y | CER        |
++------------------+--------------------+-----------------------------------------------------------------------+-------------------------------------+------+------+-------+------------+
+| dated            | Fred Sersen        | Academy Award for Best Visual Effects                                 | Crash Dive                          | 1943 | NULL |  1944 | Q148609    |
+| dated            | NULL               | César Award for Best First Film                                       | Louise Wimmer                       | 2011 | NULL |  2013 | Q2263724   |
+| dated            | NULL               | Golden Horse Award for Best Feature Film                              | An Elephant Sitting Still           | 2018 | NULL |  2018 | Q55698383  |
+| dated            | NULL               | Grammy Award for Best Audio Book, Narration & Storytelling Recording  | An Inconvenient Truth               | 2006 | NULL |  2009 | Q1481140   |
+| dated            | Ang Lee            | Golden Globe Award for Best Director                                  | Crouching Tiger, Hidden Dragon      | 2000 | NULL |  2001 | Q1087779   |
+| dated            | NULL               | BAFTA Award for Best Actress in a Leading Role                        | Poor Things                         | 2023 | NULL |  2024 | Q120652448 |
+| dated            | Craig Barron       | BAFTA Award for Best Special Visual Effects                           | The Curious Case of Benjamin Button | 2008 | NULL |  2009 | Q918684    |
+| dated            | NULL               | Saturn Award for Best International Film                              | Bāhubali 2: The Conclusion          | 2017 | NULL |  2018 | Q50626247  |
+| dated            | Cherry Jones       | Primetime Emmy Award for Outstanding Guest Actress in a Drama Series  | NULL                                | NULL | NULL |  2020 | Q85738592  |
+| dated            | NULL               | BAFTA Award for Best British Film                                     | Brooklyn                            | 2015 | NULL |  2016 | Q21554839  |
+| dated            | NULL               | BAFTA Award for Best Costume Design                                   | The Young Victoria                  | 2009 | NULL |  2010 | Q917618    |
+| dated            | NULL               | Primetime Emmy Award for Outstanding Special Visual Effects           | The Ewok Adventure                  | 1984 | NULL |  1985 | Q2797430   |
+| dated            | Harry Sukman       | Academy Award for Best Original Score                                 | Song Without End                    | 1960 | NULL |  1961 | Q917071    |
+| dated            | Ennio Morricone    | Golden Globe Award for Best Original Score                            | The Mission                         | 1986 | NULL |  1987 | Q1534960   |
+| dated            | NULL               | Goya Award for Best Special Effects                                   | Coven                               | 2020 | NULL |  2021 | Q97579469  |
+| dated            | Steven Bauer       | Actor Award for Outstanding Performance by a Cast in a Motion Picture | Traffic                             | 2000 | NULL |  2001 | Q3039405   |
+| dated            | Walter M. Scott    | Academy Award for Best Production Design                              | The Robe                            | 1953 | NULL |  1954 | Q516479    |
+| dated            | NULL               | BAFTA Award for Best Short Film                                       | Do Not Erase                        | 2006 | NULL |  2007 | Q918669    |
+| dated            | NULL               | Broadcast Film Critics Association Award for Best Editing             | Baby Driver                         | 2017 | NULL |  2018 | Q43468870  |
+| dated            | Ken Darby          | Academy Award for Best Original Score                                 | Porgy and Bess                      | 1959 | NULL |  1960 | Q917167    |
+| dated            | Gene Warren Jr.    | BAFTA Award for Best Special Visual Effects                           | Terminator 2: Judgment Day          | 1991 | NULL |  1992 | Q2579817   |
+| dated            | Ken Ralston        | Saturn Award for Best Special Effects                                 | Who Framed Roger Rabbit             | 1988 | NULL |  1990 | Q2226411   |
+| dated            | Jo Mielziner       | Academy Award for Best Production Design                              | Picnic                              | 1955 | NULL |  1956 | Q279914    |
+| dated            | NULL               | Academy Award for Best Live Action Short Film                         | Water Birds                         | 1952 | NULL |  1953 | Q614408    |
+| dated            | Simon Kaye         | BAFTA Award for Best Sound                                            | Cry Freedom                         | 1987 | NULL |  1988 | Q2087517   |
+| kept, page later | Francis Lai        | Golden Globe Award for Best Original Score                            | Love Story                          | 1970 | 1971 |  1970 | Q2303715   |
+| kept, page later | Tatiana Pauhofová  | Czech Lion for Best Supporting Actress                                | Waves                               | 2024 | 2025 |  2024 | Q131748805 |
+| kept, page later | Arthur Hiller      | Golden Globe Award for Best Director                                  | Love Story                          | 1970 | 1971 |  1970 | Q2303715   |
+| kept, page later | Ali MacGraw        | Golden Globe Award for Best Actress – Motion Picture Drama            | Love Story                          | 1970 | 1971 |  1970 | Q2303715   |
+| kept, page later | Václav Marhoul     | Czech Lion for Best Director                                          | The Painted Bird                    | 2019 | 2020 |  2019 | Q82344874  |
+| kept, page later | Jiří Mádl          | Czech Lion Award for Best Screenplay                                  | Waves                               | 2024 | 2025 |  2024 | Q131748805 |
+| kept, page later | NULL               | Golden Globe Award for Best Motion Picture – Drama                    | Out of Africa                       | 1985 | 1986 |  1985 | Q602989    |
+| kept, page later | Taye Diggs         | NAACP Image Award for Outstanding Supporting Actor in a Drama Series  | NULL                                | NULL | 2009 |  2008 | Q1659603   |
+| kept, page later | NULL               | Satellite Award for Best Sound                                        | Ford v Ferrari                      | 2019 | 2020 |  2019 | Q77248972  |
+| kept, page later | Ivo Strangmüller   | Czech Lion Award for Best Makeup and Hairstyling                      | The Painted Bird                    | 2019 | 2020 |  2019 | Q82344874  |
+| kept, page later | NULL               | Actor Award for Outstanding Performance by a Cast in a Motion Picture | Chicago                             | 2002 | 2003 |  2002 | Q1339259   |
+| kept, page later | NULL               | Satellite Award for Best Editing                                      | Ford v Ferrari                      | 2019 | 2020 |  2019 | Q77248972  |
+| kept, page later | Joel Spira         | Guldbagge Award for Best Actor in a Leading Role                      | Shame on Dry Land                   | 2023 | 2024 |  2023 | Q123693707 |
+| kept, page later | NULL               | Czech Lion for Best Film                                              | Waves                               | 2024 | 2025 |  2024 | Q131748805 |
+| kept, page later | Robert Krantz      | Guldbagge Award for Best Editing                                      | Shame on Dry Land                   | 2023 | 2024 |  2023 | Q123693707 |
+| kept, page later | Jan Vlasák         | Czech Lion Award for Best Stage Design                                | The Painted Bird                    | 2019 | 2020 |  2019 | Q82344874  |
+| kept, page later | John Mills         | Golden Globe Award for Best Supporting Actor – Motion Picture         | Ryan's Daughter                     | 1970 | 1971 |  1970 | Q2303715   |
+| kept, page later | Christian Bale     | Satellite Award for Best Actor – Motion Picture                       | Ford v Ferrari                      | 2019 | 2020 |  2019 | Q77248972  |
+| kept, page later | NULL               | Satellite Award for Best Film                                         | Ford v Ferrari                      | 2019 | 2020 |  2019 | Q77248972  |
+| kept, page later | Erich Segal        | Golden Globe Award for Best Screenplay                                | Love Story                          | 1970 | 1971 |  1970 | Q2303715   |
+| kept, page later | NULL               | Golden Globe Award for Best Original Score                            | Out of Africa                       | 1985 | 1986 |  1985 | Q602989    |
+| kept, too far    | Lee Remick         | Golden Globe Award for Best Actress – Television Series Drama         | The Blue Knight                     | 1973 | 1984 |  1974 | Q73749     |
+| moved            | NULL               | Academy Award for Best Original Score                                 | Titanic                             | 1997 | 1997 |  1998 | Q536749    |
+| moved            | Jessica Alba       | Saturn Award for Best Actress on Television                           | NULL                                | NULL | 2000 |  2001 | Q2226446   |
+| moved            | Jack Martin Smith  | Academy Award for Best Production Design                              | Fantastic Voyage                    | 1966 | 1966 |  1967 | Q167214    |
+| moved            | NULL               | BAFTA Award for Best Cinematography                                   | Out of Africa                       | 1985 | 1987 |  1988 | Q2087517   |
+| moved            | Malcolm Brown      | Academy Award for Best Production Design                              | Somebody Up There Likes Me          | 1956 | 1956 |  1957 | Q787207    |
+| moved            | Michael Chiklis    | Golden Globe Award for Best Actor – Television Series Drama           | NULL                                | NULL | 2003 |  2004 | Q887186    |
+| moved            | NULL               | Saturn Award for Best Horror Film                                     | Beetlejuice                         | 1988 | 1989 |  1990 | Q2226411   |
+| moved            | NULL               | Golden Globe Award for Best Motion Picture – Musical or Comedy        | Vicky Cristina Barcelona            | 2008 | 2008 |  2009 | Q324976    |
+| moved            | Harry Cohn         | Academy Award for Best Picture                                        | It Happened One Night               | 1934 | 1934 |  1935 | Q508451    |
+| moved            | Michel Legrand     | Academy Award for Best Original Score                                 | Yentl                               | 1983 | 1983 |  1984 | Q47193     |
+| moved            | Walter Wottitz     | Academy Award for Best Cinematography                                 | The Longest Day                     | 1962 | 1962 |  1963 | Q917148    |
+| moved            | NULL               | BAFTA Award for Best Film                                             | Manhattan                           | 1979 | 1979 |  1980 | Q2816228   |
+| moved            | Michael Kahn       | BAFTA Award for Best Editing                                          | Schindler's List                    | 1993 | 1993 |  1994 | Q2574813   |
+| moved            | Stuart A. Reiss    | Academy Award for Best Production Design                              | Fantastic Voyage                    | 1966 | 1966 |  1967 | Q167214    |
+| moved            | Regina Hall        | Vancouver Film Critics Circle Award for Best Actress                  | Support the Girls                   | 2018 | 2018 |  2019 | Q59816108  |
+| moved            | Edwin B. Willis    | Academy Award for Best Production Design                              | Somebody Up There Likes Me          | 1956 | 1956 |  1957 | Q787207    |
+| moved            | NULL               | David di Donatello for Best Original Script                           | Dogman                              | 2018 | 2018 |  2019 | Q61787549  |
+| moved            | Willis H. O'Brien  | Academy Award for Best Visual Effects                                 | Mighty Joe Young                    | 1949 | 1949 |  1950 | Q521644    |
+| moved            | Frank Capra        | Academy Award for Best Picture                                        | It Happened One Night               | 1934 | 1934 |  1935 | Q508451    |
+| moved            | Steve LaPorte      | Saturn Award for Best Make-up                                         | Beetlejuice                         | 1988 | 1989 |  1990 | Q2226411   |
+| moved            | NULL               | BAFTA Award for Best Adapted Screenplay                               | Out of Africa                       | 1985 | 1987 |  1988 | Q2087517   |
+| moved            | Sylvia Sidney      | Saturn Award for Best Supporting Actress                              | Beetlejuice                         | 1988 | 1989 |  1990 | Q2226411   |
+| moved            | Jacques Maumont    | Academy Award for Best Visual Effects                                 | The Longest Day                     | 1962 | 1962 |  1963 | Q917148    |
+| moved            | Walter M. Scott    | Academy Award for Best Production Design                              | Fantastic Voyage                    | 1966 | 1966 |  1967 | Q167214    |
+| moved            | Robert Short       | Saturn Award for Best Make-up                                         | Beetlejuice                         | 1988 | 1989 |  1990 | Q2226411   |
++------------------+--------------------+-----------------------------------------------------------------------+-------------------------------------+------+------+-------+------------+
