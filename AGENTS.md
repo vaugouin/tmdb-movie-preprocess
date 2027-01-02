@@ -87,8 +87,8 @@ Env vars: `.env.example` and README § Secrets handling. Secrets are never commi
 
 ---
 
-**Last Updated**: 2027-01-01
-**Current Version**: 1.1.241
+**Last Updated**: 2027-01-02
+**Current Version**: 1.1.242
 
 ## Backlog (Nestor second-brain)
 

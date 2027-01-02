@@ -173,6 +173,8 @@ DBL_CHARACTER_RESOLVE_TMDB_SHARE = 0.5
 # Off until the first answers are in and measured.
 ARR_CHARACTER_VERDICT_APPLIED = ()
 STR_CHARACTER_VERDICT_TABLE = "T_WC_T2S_CHARACTER_VERDICT"
+# Movies and series kept for each item of a character, in TOP_MOVIES and TOP_SERIES.
+LNG_CHARACTER_TOP_WORKS = 5
 STR_CHARACTER_VERDICT_MODEL = "claude-haiku-5-5"
 
 STR_CHR_TMP = ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
@@ -230,7 +232,7 @@ def _f_charcomponents(strexpr):
 STR_CHR_LIVE = "(st.`RANK` IS NULL OR st.`RANK` <> 'deprecated') AND COALESCE(st.DELETED, 0) = 0"
 
 
-def f_charactersteps(arrtables=None, strold=None, arrverdicts=()):
+def f_charactersteps(arrtables=None, strold=None, arrverdicts=(), blntopworks=False):
     """The statements of process 82, in order, as (count key, step name, SQL).
 
     arrtables gives the six tables under construction by short name ("character", "item",
@@ -240,6 +242,9 @@ def f_charactersteps(arrtables=None, strold=None, arrverdicts=()):
 
     arrverdicts lists the kinds of verdict of process 83 to apply ("fold", "spread"); the
     caller passes the ones of ARR_CHARACTER_VERDICT_APPLIED whose table exists.
+
+    blntopworks fills TOP_MOVIES and TOP_SERIES of the item table; the caller passes it once
+    the two columns exist, so that code deployed before the migration still rebuilds the rest.
 
     A step whose SQL is None is a marker for the caller: "@autoincrement" asks it to set
     the AUTO_INCREMENT of the character table under construction above every id ever given,
@@ -630,6 +635,20 @@ def f_charactersteps(arrtables=None, strold=None, arrverdicts=()):
         f"INSERT INTO {T['item']} (ID_CHARACTER, ID_WIKIDATA, IS_MAIN, ITEM_NAME, WORK_COUNT, DELETED, DAT_CREAT, TIM_UPDATED)\n"
         "SELECT m.ID_CHARACTER, m.ID_ITEM, (m.ID_ITEM = m.ID_MAIN), i.LABEL_EN, i.WORKS, 0, CURDATE(), NOW()\n"
         "FROM tmp_chr_main m INNER JOIN tmp_chr_item i ON i.ID_ITEM = m.ID_ITEM"))
+    # The best-known works of each item, as a list of ids. The API shows them to tell apart the
+    # versions of one character, which often share a name ("Batman" ten times). Stored here
+    # because the ties come from the Wikidata statements, which the public demo does not hold.
+    if blntopworks:
+        for strkind, strcolumn, strwork, stridcol in (
+                ("movie", "TOP_MOVIES", "T_WC_T2S_MOVIE", "ID_MOVIE"), ("serie", "TOP_SERIES", "T_WC_T2S_SERIE", "ID_SERIE")):
+            add(f"items_top_{strkind}", f"6h. UPDATE {strcolumn} of each item", (
+                f"UPDATE {T['item']} b INNER JOIN (\n"
+                "    SELECT r.ID_ITEM, GROUP_CONCAT(r.ID_WORK ORDER BY r.NUM SEPARATOR ',') AS IDS FROM (\n"
+                f"        SELECT t.ID_ITEM, t.ID_WORK, ROW_NUMBER() OVER (PARTITION BY t.ID_ITEM ORDER BY w.POPULARITY DESC, w.{stridcol}) AS NUM\n"
+                f"        FROM tmp_chr_tie t INNER JOIN {strwork} w ON w.{stridcol} = t.ID_WORK AND COALESCE(w.DELETED, 0) = 0\n"
+                f"        WHERE t.KIND = '{strkind}') r\n"
+                f"    WHERE r.NUM <= {LNG_CHARACTER_TOP_WORKS} GROUP BY r.ID_ITEM) x ON x.ID_ITEM = b.ID_WIKIDATA\n"
+                f"SET b.{strcolumn} = x.IDS"))
 
     # --- 7. The works Wikidata ties to each character, then the role links ------------
     add(None, "7a. CREATE tmp_chr_worktie", (
@@ -1262,7 +1281,13 @@ def f_buildcharactertables():
             print(f"82: verdicts of process 83 applied: {', '.join(arrverdicts) or 'none, the table is missing'}")
         arrresult["verdicts"] = ",".join(arrverdicts)
 
-        for strkey, strstep, strsql in f_charactersteps(arrverdicts=arrverdicts):
+        cursor.execute("SELECT COUNT(*) AS N FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
+                       f"AND TABLE_NAME = '{ARR_CHARACTER_TABLES['item']}' AND COLUMN_NAME IN ('TOP_MOVIES', 'TOP_SERIES')")
+        blntopworks = int(cursor.fetchone()["N"] or 0) == 2
+        if not blntopworks:
+            print("82: best-known works of the versions left out, doc/sql/migration-468-character-item-works.sql is not applied")
+
+        for strkey, strstep, strsql in f_charactersteps(arrverdicts=arrverdicts, blntopworks=blntopworks):
             print(f"82:   {strstep} ...", flush=True)
             if strkey == "@autoincrement":
                 # CREATE ... LIKE does not carry the counter, and no row is ever removed,
