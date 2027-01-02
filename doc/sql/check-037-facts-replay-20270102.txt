@@ -1,0 +1,212 @@
+-- check-037-facts-replay.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2027-01-02 11:11:36 +0100
+--
++---+--------------+--------------+------------+
+| K | DEATH_SOURCE | PERSONS_BOTH | SAME_ENTRY |
++---+--------------+--------------+------------+
+| A | P1196        |         1247 |       1124 |
+| A | P509         |         8809 |       6333 |
++---+--------------+--------------+------------+
++----+------------------------------------+-------------------------+----+
+| K  | WIKIPEDIA                          | WIKIDATA                | N  |
++----+------------------------------------+-------------------------+----+
+| A2 | congestive heart failure           | heart failure           | 75 |
+| A2 | heart failure                      | myocardial infarction   | 64 |
+| A2 | car collision                      | traffic collision       | 55 |
+| A2 | suicide by firearm                 | suicide                 | 52 |
+| A2 | cardiac arrest                     | myocardial infarction   | 51 |
+| A2 | acute myocardial infarction        | myocardial infarction   | 50 |
+| A2 | brain tumor                        | brain cancers           | 46 |
+| A2 | colon cancer                       | colorectal cancer       | 39 |
+| A2 | lung cancer                        | cancer                  | 37 |
+| A2 | falling                            | falling from height     | 30 |
+| A2 | complications of diabetes mellitus | diabetes                | 30 |
+| A2 | accidental death                   | natural causes          | 29 |
+| A2 | combined drug intoxication         | drug overdose           | 23 |
+| A2 | heart disease                      | myocardial infarction   | 23 |
+| A2 | cancer                             | lung cancer             | 22 |
+| A2 | single-vehicle accident            | traffic collision       | 21 |
+| A2 | myocardial infarction              | heart failure           | 20 |
+| A2 | suicide by jumping from height     | falling                 | 20 |
+| A2 | heart disease                      | cardiovascular disease  | 19 |
+| A2 | heart failure                      | disease                 | 19 |
+| A2 | pancreatic cancer                  | cancer                  | 18 |
+| A2 | myocardial infarction              | disease                 | 18 |
+| A2 | stroke                             | cerebrovascular disease | 18 |
+| A2 | myocardial infarction              | cardiovascular disease  | 16 |
+| A2 | cancer                             | pancreatic cancer       | 16 |
+| A2 | barbiturate overdose               | drug overdose           | 16 |
+| A2 | cancer                             | laryngeal cancer        | 15 |
+| A2 | aviation accident                  | aircraft crash          | 14 |
+| A2 | cancer                             | disease                 | 14 |
+| A2 | cerebral hemorrhage                | stroke                  | 14 |
+| A2 | cancer                             | esophageal cancer       | 14 |
+| A2 | myocardial infarction              | cardiac arrest          | 14 |
+| A2 | falling from height                | falling                 | 14 |
+| A2 | bronchopneumonia                   | pneumonia               | 13 |
+| A2 | cancer                             | prostate cancer         | 13 |
+| A2 | struck by vehicle                  | traffic collision       | 13 |
+| A2 | stroke                             | cerebral hemorrhage     | 12 |
+| A2 | cancer                             | breast cancer           | 12 |
+| A2 | heroin overdose                    | drug overdose           | 11 |
+| A2 | cardiac arrest                     | heart failure           | 11 |
++----+------------------------------------+-------------------------+----+
++----------+--------------+-------+---------+
+| K        | DEATH_SOURCE | LINKS | PERSONS |
++----------+--------------+-------+---------+
+| B before | P1196        | 21405 |   21347 |
+| B before | P509         | 21525 |   20778 |
++----------+--------------+-------+---------+
++-----------------------------------------------+-------+
+| STEP                                          | N     |
++-----------------------------------------------+-------+
+| not where Wikidata gives one of the same kind | 11146 |
++-----------------------------------------------+-------+
++----------------------+---+
+| STEP                 | N |
++----------------------+---+
+| rows no longer given | 0 |
++----------------------+---+
++----------+------+
+| STEP     | N    |
++----------+------+
+| new rows | 4785 |
++----------+------+
++-------------------+-----+
+| STEP              | N   |
++-------------------+-----+
+| persons per cause | 272 |
++-------------------+-----+
++---------+--------------+-----------+-------+---------+
+| K       | DEATH_SOURCE | SOURCE    | LINKS | PERSONS |
++---------+--------------+-----------+-------+---------+
+| B after | P1196        | wikidata  | 21405 |   21347 |
+| B after | P1196        | wikipedia |   743 |     742 |
+| B after | P509         | wikidata  | 21525 |   20778 |
+| B after | P509         | wikipedia |  4042 |    3691 |
++---------+--------------+-----------+-------+---------+
++----+--------------------------+----------+---------+
+| K  | DEATH_NAME               | BEFORE_N | AFTER_N |
++----+--------------------------+----------+---------+
+| B2 | myocardial infarction    |     3202 |    3719 |
+| B2 | cancer                   |     2571 |    2955 |
+| B2 | natural causes           |    18761 |   19109 |
+| B2 | accidental death         |     1059 |    1267 |
+| B2 | heart failure            |      721 |     914 |
+| B2 | stroke                   |      887 |    1077 |
+| B2 | cardiac arrest           |      313 |     461 |
+| B2 | pneumonia                |     1105 |    1249 |
+| B2 | heart disease            |       47 |     181 |
+| B2 | gunshot wound            |      271 |     367 |
+| B2 | suicide                  |     1082 |    1177 |
+| B2 | surgical complications   |      101 |     190 |
+| B2 | lung cancer              |     1104 |    1191 |
+| B2 | Alzheimer's disease      |      319 |     380 |
+| B2 | cerebral hemorrhage      |      224 |     283 |
+| B2 | congestive heart failure |        5 |      63 |
+| B2 | kidney failure           |      286 |     337 |
+| B2 | pancreatic cancer        |      418 |     468 |
+| B2 | falling                  |       95 |     144 |
+| B2 | homicide                 |      329 |     377 |
+| B2 | hanging to death         |      165 |     209 |
+| B2 | Parkinson's disease      |      221 |     265 |
+| B2 | COVID-19                 |      317 |     360 |
+| B2 | aviation accident        |       65 |     107 |
+| B2 | drug overdose            |      232 |     269 |
++----+--------------------------+----------+---------+
++----------------+---------------+------------+-------+-------+
+| K              | LOCATION_ROLE | SOURCE     | LINKS | WORKS |
++----------------+---------------+------------+-------+-------+
+| C before MOVIE | filming       | wikidata   | 34182 | 22064 |
+| C before MOVIE | narrative     | screenplay |   421 |   386 |
+| C before MOVIE | narrative     | wikidata   | 52463 | 46300 |
++----------------+---------------+------------+-------+-------+
++---------------+---------------+------------+-------+-------+
+| K             | LOCATION_ROLE | SOURCE     | LINKS | WORKS |
++---------------+---------------+------------+-------+-------+
+| C after MOVIE | filming       | wikidata   | 34182 | 22064 |
+| C after MOVIE | filming       | wikipedia  | 30345 | 11494 |
+| C after MOVIE | narrative     | screenplay |   421 |   386 |
+| C after MOVIE | narrative     | wikidata   | 52463 | 46300 |
++---------------+---------------+------------+-------+-------+
++---------+--------------------------+
+| K       | WORKS_WITHOUT_ANY_BEFORE |
++---------+--------------------------+
+| D MOVIE |                     7541 |
++---------+--------------------------+
++---------+--------------------+-------+
+| K       | LOCATION_NAME      | ADDED |
++---------+--------------------+-------+
+| E MOVIE | Los Angeles        |   783 |
+| E MOVIE | Paris              |   656 |
+| E MOVIE | London             |   506 |
+| E MOVIE | California         |   432 |
+| E MOVIE | New York City      |   387 |
+| E MOVIE | Mumbai             |   335 |
+| E MOVIE | Chennai            |   280 |
+| E MOVIE | Hyderabad          |   267 |
+| E MOVIE | Rome               |   201 |
+| E MOVIE | France             |   175 |
+| E MOVIE | England            |   174 |
+| E MOVIE | Italy              |   169 |
+| E MOVIE | United States      |   139 |
+| E MOVIE | Manhattan          |   138 |
+| E MOVIE | Toronto            |   136 |
+| E MOVIE | Île-de-France      |   126 |
+| E MOVIE | Shepperton Studios |   124 |
+| E MOVIE | Atlanta            |   123 |
+| E MOVIE | Canada             |   113 |
+| E MOVIE | United Kingdom     |   109 |
+| E MOVIE | Spain              |   109 |
+| E MOVIE | Vancouver          |   107 |
+| E MOVIE | Hollywood          |   107 |
+| E MOVIE | Brooklyn           |   106 |
+| E MOVIE | Belgium            |   104 |
++---------+--------------------+-------+
++----------------+---------------+----------+-------+-------+
+| K              | LOCATION_ROLE | SOURCE   | LINKS | WORKS |
++----------------+---------------+----------+-------+-------+
+| C before SERIE | filming       | wikidata |  4745 |  2659 |
+| C before SERIE | narrative     | wikidata |  6964 |  5825 |
++----------------+---------------+----------+-------+-------+
++---------------+---------------+-----------+-------+-------+
+| K             | LOCATION_ROLE | SOURCE    | LINKS | WORKS |
++---------------+---------------+-----------+-------+-------+
+| C after SERIE | filming       | wikidata  |  4745 |  2659 |
+| C after SERIE | filming       | wikipedia |  7547 |  2840 |
+| C after SERIE | narrative     | wikidata  |  6964 |  5825 |
++---------------+---------------+-----------+-------+-------+
++---------+--------------------------+
+| K       | WORKS_WITHOUT_ANY_BEFORE |
++---------+--------------------------+
+| D SERIE |                     2404 |
++---------+--------------------------+
++---------+------------------+-------+
+| K       | LOCATION_NAME    | ADDED |
++---------+------------------+-------+
+| E SERIE | Los Angeles      |   242 |
+| E SERIE | London           |   133 |
+| E SERIE | Paris            |   126 |
+| E SERIE | New York City    |   120 |
+| E SERIE | Vancouver        |   120 |
+| E SERIE | Toronto          |   108 |
+| E SERIE | California       |    60 |
+| E SERIE | Atlanta          |    60 |
+| E SERIE | Île-de-France    |    47 |
+| E SERIE | Mumbai           |    39 |
+| E SERIE | Ontario          |    38 |
+| E SERIE | Canada           |    38 |
+| E SERIE | British Columbia |    37 |
+| E SERIE | England          |    35 |
+| E SERIE | Chicago          |    34 |
+| E SERIE | Belgium          |    34 |
+| E SERIE | Bristol          |    32 |
+| E SERIE | Spain            |    32 |
+| E SERIE | Kent             |    31 |
+| E SERIE | Rome             |    31 |
+| E SERIE | Marseille        |    30 |
+| E SERIE | Budapest         |    29 |
+| E SERIE | Film City        |    27 |
+| E SERIE | United Kingdom   |    26 |
+| E SERIE | France           |    26 |
++---------+------------------+-------+
