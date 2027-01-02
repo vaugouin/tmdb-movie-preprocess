@@ -5,6 +5,7 @@ import os
 import pymysql.cursors
 import requests
 import citizenphil as cp
+from tmdb_preprocess_wikipedia_facts import f_factsschemamissing, f_wikipediaplacesql
 import pandas as pd
 import psutil
 import re
@@ -3261,6 +3262,23 @@ def f_buildlocationtables():
         arrresult["scenarios_manque"] = strscreenplaymissing
         if strscreenplaymissing:
             print("72: lieux des scenarios exclus : " + strscreenplaymissing)
+
+        # --- 3c-ter. Filming places read on the Wikipedia pages (WIKIPEDIA-CRAWLER-037) ---
+        # After the Wikidata links, whose rows stay when both give a place, and before the counters.
+        # Same guard as the screenplays: a missing column or table, or a failed INSERT, skips the step
+        # and says so, and the places of Wikidata are rebuilt all the same.
+        for strmajor in ("MOVIE", "SERIE"):
+            strwikimissing = f_factsschemamissing(cursor, f"T_WC_T2S_{strmajor}_LOCATION_BUILD", "T_WC_T2S_WIKIPEDIA_PLACE")
+            if not strwikimissing:
+                try:
+                    arrresult[strmajor.lower() + "_wikipedia"] = _f_locationstep(
+                        cursor, f"3c-ter. INSERT of the filming places of Wikipedia ({strmajor})", f_wikipediaplacesql(strmajor))
+                    connection.commit()
+                except Exception as wikierror:
+                    connection.rollback()
+                    strwikimissing = f"INSERT failed ({type(wikierror).__name__}: {wikierror})"
+            if strwikimissing:
+                print(f"72: filming places of Wikipedia left out ({strmajor}): " + strwikimissing)
 
         # --- 3d. La hierarchie (TMDB-MOVIE-PREPROCESS-048) -------------------
         # La table servie est creee ici si elle manque, comme T_WC_T2S_LOCATION_CLASS :

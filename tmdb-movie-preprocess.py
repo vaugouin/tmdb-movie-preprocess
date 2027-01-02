@@ -98,6 +98,7 @@ from tmdb_preprocess_helpers import (
 from tmdb_preprocess_movie_like import f_movielikebuild
 from tmdb_preprocess_occupations import f_buildoccupationtables
 from tmdb_preprocess_wikipedia_awards import f_mergewikipediaawards, f_wikipediaawardmissing
+from tmdb_preprocess_wikipedia_facts import f_factsschemamissing, f_wikipediadeathcarry
 from tmdb_preprocess_characters import (
     f_buildcharactertables,
     f_characterschemamissing,
@@ -4082,6 +4083,11 @@ SET
                     cp.f_setservervariable("strtmdbmoviepreprocessdeathcreatedcount","0","Number of deaths created/updated by the T2S death derivation (process 46)",0)
                     cp.f_setservervariable("strtmdbmoviepreprocessdeathdeletedcount","0","Number of singleton deaths deleted by the T2S death derivation (process 46)",0)
 
+                    # The causes read on the Wikipedia pages share the link table, told apart by SOURCE: this process
+                    # writes and deletes the 'wikidata' rows, and adds the others at the end (f_wikipediadeathcarry).
+                    cursor2.execute("SHOW COLUMNS FROM T_WC_T2S_PERSON_DEATH LIKE 'SOURCE'")
+                    blndeathsource = cursor2.fetchone() is not None
+
                     arrp1196excludeditems = ["Q110999040", "Q6682074"]
                     strp1196excludeditems = "'" + "','".join(arrp1196excludeditems) + "'"
 
@@ -4221,10 +4227,12 @@ SET
                                                     'ID_DEATH': lngdeathid,
                                                     'DISPLAY_ORDER': lngdisplayorder,
                                                 }
+                                                if blndeathsource:
+                                                    arrpersondeathcouples['SOURCE'] = 'wikidata'
                                                 strsqlupdatecondition2 = "ID_PERSON = " + str(lngpersonid) + " AND ID_DEATH = " + str(lngdeathid)
                                                 cp.f_sqlupdatearray("T_WC_T2S_PERSON_DEATH", arrpersondeathcouples, strsqlupdatecondition2, 1)
                                             if arrcurrentpersonids:
-                                                strsqldelete = "DELETE FROM T_WC_T2S_PERSON_DEATH WHERE ID_DEATH = " + str(lngdeathid) + " AND ID_PERSON NOT IN (" + ",".join(arrcurrentpersonids) + ") "
+                                                strsqldelete = "DELETE FROM T_WC_T2S_PERSON_DEATH WHERE ID_DEATH = " + str(lngdeathid) + " AND ID_PERSON NOT IN (" + ",".join(arrcurrentpersonids) + ") " + ("AND SOURCE = 'wikidata' " if blndeathsource else "")
                                                 print(strsqldelete)
                                                 cursor2.execute(strsqldelete)
                                                 strsqldelete = "DELETE pd1 FROM T_WC_T2S_PERSON_DEATH pd1 INNER JOIN T_WC_T2S_PERSON_DEATH pd2 ON pd1.ID_DEATH = pd2.ID_DEATH AND pd1.ID_PERSON = pd2.ID_PERSON AND pd1.ID_ROW > pd2.ID_ROW WHERE pd1.ID_DEATH = " + str(lngdeathid)
@@ -4269,6 +4277,12 @@ SET
                                 "      )\n")
                             print(strsqldelete)
                             cursor2.execute(strsqldelete)
+
+                        strdeathcarrymissing = f_factsschemamissing(cursor2, "T_WC_T2S_PERSON_DEATH", "T_WC_T2S_WIKIPEDIA_DEATH")
+                        if strdeathcarrymissing:
+                            print("46: causes of death from Wikipedia left out: " + strdeathcarrymissing)
+                        else:
+                            f_wikipediadeathcarry(cursor2, cp.connectioncp)
 
                         strsql = """UPDATE T_WC_T2S_DEATH t
 JOIN (
